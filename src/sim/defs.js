@@ -4,20 +4,20 @@ export const DT = 1 / 60;
 export const GRAVITY = 22;
 export const DEFS = {
   nailong: {
-    name: '奶蛙', hp: 150, r: 0.52, h: 1.95, eye: 1.74, speed: 5.6, jump: 7.8, weight: 1.25, belly: 0.5,   // belly：衝撞、壓頂途中受到狙擊的傷害倍率（厚肚皮）
-    cd: { primary: 3, secondary: 6, e: 0 },
+    name: '奶蛙', hp: 150, r: 0.52, h: 1.95, eye: 1.74, speed: 5.75, jump: 7.8, weight: 1.25, belly: 0.5,   // belly：衝撞、壓頂途中受到狙擊的傷害倍率（厚肚皮）
+    cd: { primary: 2.6, secondary: 5.0, e: 0 },
     charge: { windup: 0.14, time: 0.55, speed: 17, damage: 26, push: 10.5, up: 4.6 },
-    slam: { up: 12, forward: 7.5, fall: 27, radius: 5, max: 30, min: 10, push: 9, lift: 7.5, recover: 0.5 },
+    slam: { up: 13.8, forward: 8.0, steer: 18, fall: 27, radius: 5, max: 30, min: 10, push: 9, lift: 7.5, recover: 0.45 },
   },
   kangshen: {
     name: '康神', hp: 100, r: 0.36, h: 1.78, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,
-    cd: { primary: 0.95, secondary: 3, e: 10, g: 14 },
+    cd: { primary: 0.95, secondary: 4.4, e: 10, g: 14 },
     shot: { chargeTime: 0.65, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
       pierce: { base: 0.8, charge: 1.8, loss: 0.22, least: 0.4 } },      // 穿牆：能穿的總厚度（公尺）＝base＋charge×蓄力；每公尺少 loss 傷害，最少剩 least
     pistol: { damage: 6, every: 0.2, mag: 12, reload: 1.4, spread: 0.008, moveSpread: 0.022, near: 9, far: 24, farMult: 0.5, parts: { head: 1.7, body: 1, limb: 0.7 } },
     swap: 0.36,
     flash: { windup: 0.16, busy: 0.4, speed: 12, up: 3, fuse: 0.75, range: 18, blind: 2.4, self: 0.6 },
-    dash: { time: 0.18, speed: 33 },
+    dash: { time: 0.16, speed: 28 },
     gesture: { time: 1.1, at: 0.7, mult: 1.6, last: 8 },
   },
   jiyue: {

@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createMatch, emptyIntent, DEFS, DT } from '../src/sim.js';
 
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'] }, LEVELS = ['easy', 'normal', 'hard'];
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
 const args = { a: 'nailong:normal', b: 'kangshen:normal', map: 'lotus', n: '20', seed: '1', jobs: '4', set: [], ai: [] };
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '');
@@ -99,7 +99,8 @@ const COUNT = new Set(['shot', 'charge', 'slamUp', 'dash', 'buff', 'door', 'bonk
 // 統計以 A／B 兩個位置為準（同角色內戰也分得開）；side[i] = 場上第 i 位屬於 A(0) 或 B(1)
 function playMatch(layout, ids, ctrl, createAI, seed, st) {
   const rng = rngFrom(seed * 7919 + 17), side = seed % 2 === 1 ? [1, 0] : [0, 1];
-  const match = createMatch(layout, side.map(s => ids[s])); match.frozen = false;
+  const bossIdx = side.map((s, i) => ctrl[s] === 'shura' ? i : -1).filter(i => i >= 0);
+  const match = createMatch(layout, side.map(s => ids[s]), null, null, bossIdx); match.frozen = false;
   const ctl = side.map((s, i) => LEVELS.includes(ctrl[s]) ? createAI(match, i, ctrl[s], rng) : createScript(match, i, ctrl[s], rng));
   const intents = [null, null], lastHurt = [-99, -99], win = [0, 1].map(() => ({ x: 0, z: 0, t: 0, want: 0 }));
   let engage = 0, worst = 0;

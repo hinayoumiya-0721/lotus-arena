@@ -201,7 +201,8 @@ export function createWorld(layout) {
   function step(a, dt, res) {
     const { pos, vel, r, h } = a;
     pos.x += vel.x * dt; pos.z += vel.z * dt;
-    const climb = pos.y + (a.onGround ? STEP_UP : 0.12), head = pos.y + h;
+    const stepH = a.stepUp || STEP_UP;
+    const climb = pos.y + (a.onGround ? stepH : 0.12), head = pos.y + h;
     // 牆面推擠做兩輪，處理夾角
     for (let pass = 0; pass < 2; pass++) {
       for (const b of boxes) {
@@ -244,8 +245,8 @@ export function createWorld(layout) {
       }
       a.onGround = false;
     } else {
-      const g = world.groundAt(pos.x, pos.z, r * 0.45, y0 + (a.onGround ? STEP_UP : 0.12));
-      if (pos.y <= g || (a.onGround && y0 - g < STEP_UP && g > -Infinity)) {
+      const g = world.groundAt(pos.x, pos.z, r * 0.45, y0 + (a.onGround ? stepH : 0.12));
+      if (pos.y <= g || (a.onGround && y0 - g < stepH && g > -Infinity)) {
         if (!a.onGround) res.landed = Math.max(res.landed, -vel.y);
         pos.y = g; vel.y = 0; a.onGround = true;
       } else a.onGround = false;

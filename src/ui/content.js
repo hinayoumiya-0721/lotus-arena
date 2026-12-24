@@ -6,8 +6,8 @@ export const CHARS = {
   nailong: {
     name: '奶蛙', role: '近戰衝撞型', intro: '圓肚子就是武器：衝刺撞飛、躍起重摔。越靠近，對手越頭痛。', face: FACES.nailong,
     skills: [
-      { icon: 'charge', name: '大肚衝撞', keys: ['左鍵', 'Shift'], desc: '短暫蓄勢後高速衝刺，用大肚子把對手撞飛。' },
-      { icon: 'slam', name: '泰山壓頂', keys: ['右鍵'], desc: '高高躍起再重重摔下，震波掃過四周。' },
+      { icon: 'charge', name: '大肚衝撞', keys: ['左鍵', 'Shift'], desc: '短暫蓄勢後高速衝刺，可撞碎掩體、衝上矮階，並把對手撞飛。' },
+      { icon: 'slam', name: '泰山壓頂', keys: ['右鍵'], desc: '高高躍起再重重摔下，起跳後可用方向鍵微調落點，震波掃過四周。' },
       { icon: 'belly', name: '厚肚皮', keys: ['被動'], desc: '衝撞與壓頂途中，受到的狙擊傷害減半。' },
     ],
     slots: [
@@ -139,5 +139,5 @@ export const KEYS_TOUCH = {
   niko: [['攻擊鈕', 'AK：按住連射；沙鷹：點射（打完自動換彈）'], ['換槍鈕', '切換 AK、沙鷹'], ['急停鈕', '急停橫移，之後 0.8 秒精準'], ['跳躍鈕', '跳躍']],
 };
 
-export const DIFFS = [['easy', '簡單'], ['normal', '普通'], ['hard', '困難']];
+export const DIFFS = [['easy', '簡單'], ['normal', '普通'], ['hard', '困難'], ['shura', '修羅']];
 export const STORE = 'lotus-duel.v1';

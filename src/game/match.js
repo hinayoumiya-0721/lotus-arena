@@ -39,7 +39,9 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   G.me = opt.role === 'guest' ? 1 : 0;
   const ids = opt.foes ? [char, ...opt.foes] : opt.role === 'guest' ? [foeId, char] : [char, foeId], ffa = G.rule === 'ffa';
   G.train = train ? { ...train, brain: null, stat: newStat() } : null;
-  G.match = createMatch(ffa ? ffaLayout(LAYOUTS[mapId], mapId) : LAYOUTS[mapId], ids, train ? { noCd: train.noCd } : null, ffa ? FFA : null);
+  const bossIdx = !opt.role && difficulty === 'shura' && (!train || train.dummy === 'fight')
+    ? ids.map((_, i) => i).filter(i => i !== G.me) : null;
+  G.match = createMatch(ffa ? ffaLayout(LAYOUTS[mapId], mapId) : LAYOUTS[mapId], ids, train ? { noCd: train.noCd } : null, ffa ? FFA : null, bossIdx);
   G.series = createSeries(ids.length, ffa || train ? 1 : WINS); resetView();
   live.replica = opt.role === 'guest' ? createReplica(G.match, 1) : null; live.remote = newInput(); live.outbox = newInput(); live.sendT = live.snapT = 0; live.heardT = performance.now();
   if (vms[char]) live.vm = vms[char];
@@ -47,9 +49,9 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   live.actors = ids.map(id => { const a = new Actor(gltfs[id], id); stage.scene.add(a.root); return a; });
   live.actors.forEach((a, i) => { if (ids[i] !== 'nailong') fx.prepareAfterimage(a.root); });
   fx.groundY = (x, y, z) => { const g = G.match?.world.groundAt(x, z, 0.1, y + 0.5); return Number.isFinite(g) ? g : null; };
-  live.auras = live.actors.map((a, i) => ids[i] === 'kangshen' ? fx.aura(a.root) : null);
+  live.auras = live.actors.map((a, i) => { const au = ids[i] === 'kangshen' || G.match.fighters[i].boss ? fx.aura(a.root) : null; if (au && G.match.fighters[i].boss) au.set(true); return au; });
   input.setCharacter(char); input.setActive(true); input.lock();
-  ui.showPause(false); ui.showHUD(char, foeId, G.train, { mode: G.rule, foes: foes(), wins: WINS, goal: FFA.kills, online: !!G.role });
+  ui.showPause(false); ui.showHUD(char, foeId, G.train, { mode: G.rule, foes: foes(), wins: WINS, goal: FFA.kills, online: !!G.role, boss: !!bossIdx?.length });
   audio.music(train ? 'menu' : mapId === 'shinjuku' ? 'shinjuku' : 'battle');
   setPhase(PHASE.SELECT); setPhase(train ? PHASE.FIGHT : PHASE.INTRO);
 }
@@ -71,12 +73,12 @@ function resetView() {
 export function newRound() {
   for (const id of new Set(G.match.world.layout.boxes.map(b => b.brk ?? -1))) if (id >= 0) stage.setBroken?.(id, false);
   G.match.resetRound(); fx.reset(); live.laserSnd?.stop(0.05); live.laserSnd = null;
-  for (const a of live.auras) a?.set(false);
+  live.auras.forEach((a, i) => a?.set(!!G.match.fighters[i]?.boss));
   for (const a of live.actors) { a.root.visible = true; a.oneShot = null; a.yawS = undefined; }
   resetView(); makeBrains(); live.remote = newInput(); live.outbox = newInput(); live.replica?.clear();
   ui.setBlind(0); ui.setScope(false, 0); ui.toast(''); ui.clearFeed();
 }
-const tagOf = i => i === G.me ? '你' : G.role ? '對手' : '電腦';
+const tagOf = i => i === G.me ? '你' : G.role ? '對手' : G.difficulty === 'shura' ? '修羅' : '電腦';
 export const introTime = () => G.series.round === 1 ? INTRO_TIME : INTRO_AGAIN;
 export function setPhase(p) {
   if (!canGo(G.phase, p)) { console.warn('階段順序錯誤', G.phase, p); return; }

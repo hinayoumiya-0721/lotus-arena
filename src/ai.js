@@ -249,6 +249,11 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     const cd1 = me.cd.primary, cd2 = me.cd.secondary, shot = !laser && ((bulletT < 0.7 && bulletN > 1) || (visible && (p.state === CODE.tide || p.state === CODE.wall)) || me.slow > 0.3), threat = laser || shot;
     if (visible && cd1 < 0.4 && d < sk.chargeR + 3) { predict(def.charge.windup + Math.max(0, d - 1.1) / def.charge.speed, q); lookAt(q.x, q.y + 1.1, q.z, true); }
     else if (visible) lookAt(b.x, b.y + 1.1, b.z, true); else lookTravel();
+    if (me.state === 'slamUp') {
+      if (nav.edgeAt(me.pos.x + ux * 2.5, me.pos.z + uz * 2.5) > 0.8) move(ux, uz);
+      else { nav.inward(me.pos.x, me.pos.z, v2); move(v2.x, v2.z); }
+      return;
+    }
     if (me.state !== 'normal') { move(ux, uz); return; }
 
     if (tick === 0) {

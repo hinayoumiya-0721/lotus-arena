@@ -107,7 +107,7 @@ export function onEvent(e) {
     case 'dash': if (f.id === 'faker') fx.goldFlash(V(pos.x, pos.y, pos.z), e.dir, mine && G.blend < 0.5); audio.play({ jiyue: 'blink', faker: 'gold_flash' }[f.id] || 'dash', { pos, gain: f.id === 'niko' ? 0.6 : 1 }); if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods[f.id]?.vfxColors?.afterimage || { jiyue: 0x3fe0cc, niko: 0x54d878, faker: 0xffb52e, slash_fighter: 0xff1e3c }[f.id] || 0xff3344, life: 0.45, count: 4 }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), { x: e.dir.x, y: 0, z: e.dir.z }); fx.dust(pos, { count: 8, radius: 0.4, up: 0.4 }); break;
     case 'gesture': audio.play('gesture', { pos }); later(0.38, () => { if (f.state !== 'gesture') return; if (mine && G.blend < 0.5) { camera.getWorldDirection(D); fx.gestureFlash(V().copy(camera.position).addScaledVector(D, 1.6), camera); } else fx.gestureFlash(V(f.pos.x + Math.sin(f.yaw) * 0.7, f.pos.y + 1.35, f.pos.z + Math.cos(f.yaw) * 0.7), camera); }); break;
     case 'buff': live.auras[e.f]?.set(true); if (mine) ui.toast(ui.skillText('kangshen', '招牌手勢：下一槍傷害提升')); break;
-    case 'buffEnd': live.auras[e.f]?.set(false); break;
+    case 'buffEnd': if (!f.boss) live.auras[e.f]?.set(false); break;
     case 'door': audio.play('door', { pos: e.pos }); G.doorDust = { id: e.id, t: 3.2, n: 0 }; fx.shake(0.12 * clamp(1.4 - dist2me(e.pos) / 10, 0, 1)); break;
     case 'hurt': {
       if (byMe) { G.dealt += e.amount; if (G.train) trainHit(e.amount); }
@@ -135,7 +135,7 @@ export function onEvent(e) {
     }
     case 'falling': audio.play('fall', { pos }); break;
     case 'ko': fx.shake(0.3); if (!mine) ui.toast('擊倒！血量已補滿'); break;
-    case 'respawn': a.root.visible = true; if (mine) { G.yaw = f.yaw; G.pitch = 0; } live.auras[e.f]?.set(false); break;
+    case 'respawn': a.root.visible = true; if (mine) { G.yaw = f.yaw; G.pitch = 0; } if (!f.boss) live.auras[e.f]?.set(false); break;
     case 'abyss': fx.abyss(V(e.pos.x, -12.5, e.pos.z)); live.actors[e.f].root.visible = false; break;
     case 'death':
       if (near) fx.shake(0.6);

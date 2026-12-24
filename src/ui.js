@@ -101,7 +101,7 @@ export function createUI(rootEl, handlers = {}) {
   root.addEventListener('change', (e) => {
     if (e.target.name === 'vs-qual') { settings.quality = e.target.value; handlers.onSettings?.({ ...settings }); }
     else if (e.target.name === 'vs-boxes') { settings.boxes = e.target.value === 'on'; handlers.onSettings?.({ ...settings }); }
-    else if (e.target.name === 'vs-diff' || e.target.name === 'vs-tdiff') { difficulty = e.target.value; showTrain(); handlers.onTrain?.({ ...train, difficulty }); }
+    else if (e.target.name === 'vs-diff' || e.target.name === 'vs-tdiff') { difficulty = e.target.value; showTrain(); paintPick(); handlers.onTrain?.({ ...train, difficulty }); }
     else if (e.target.name === 'vs-dummy-a' || e.target.name === 'vs-dummy-b') ui.setTrain({ dummy: e.target.value });
     else if (e.target.name === 'vs-cd') ui.setTrain({ noCd: e.target.value === 'none' });
     else if (e.target.name === 'vs-mode') choose({ mode: e.target.value });
@@ -211,7 +211,7 @@ export function createUI(rootEl, handlers = {}) {
     root.dataset.side = side;
     root.dataset.pmode = pick.mode;
     selEl.dataset.char = id;
-    const foeTag = L ? '對手' : pick.mode === 'train' ? '木樁' : '電腦';
+    const foeTag = L ? '對手' : pick.mode === 'train' ? '木樁' : difficulty === 'shura' ? '修羅' : '電腦';
     $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
     $('.start').disabled = !!L && !!L.count; root.classList.toggle('picklock', room && (L.me.ready || !!L.count)); root.classList.toggle('maplock', room && L.role === 'guest');
     $$('input[name=vs-mode]').forEach((r) => { r.checked = r.value === pick.mode; });
@@ -625,7 +625,7 @@ export function createUI(rootEl, handlers = {}) {
     showHUD(char, foe, tr = null, opt = {}) {
       closePanel();
       if (tr) root.dataset.train = '1'; else delete root.dataset.train;
-      F.foe.tag.textContent = tr ? '木樁' : opt.online ? '對手' : '電腦';
+      F.foe.tag.textContent = tr ? (tr.dummy === 'fight' && difficulty === 'shura' ? '修羅' : '木樁') : opt.online ? '對手' : opt.boss ? '修羅' : '電腦';
       root.classList.toggle('online', !!opt.online);
       $('.pause [data-do=resume] span').textContent = tr ? '繼續訓練' : '繼續對戰';
       $('.pause [data-do=again] span').textContent = tr ? '重設位置' : '重新開始';

@@ -31,6 +31,8 @@
 }
 .vs-ui .seg3 label:hover span { color: #fff; }
 .vs-ui .seg3 input:checked + span { color: var(--ink); background: var(--sand); }
+.vs-ui .seg3 input[value=shura] + span { color: #ff8a96; font-weight: 700; }
+.vs-ui .seg3 input[value=shura]:checked + span { color: #fff4d6; background: linear-gradient(180deg, #e02438, #8c0c1c); box-shadow: 0 0 12px rgba(224, 36, 56, .55); font-weight: 900; }
 .vs-ui .seg3 input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--lotus); }
 .vs-ui .lab { white-space: nowrap; }
 
