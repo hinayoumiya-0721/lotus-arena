@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<!-- 介面測試頁：node tools/serve.mjs 4791 → http://localhost:4791/tools/ui-demo.html
+     #狀態名稱：select、hud、busy、low、scope、fx、pause、settings、end、end-l…；?me= ?foe= ?map= 指定角色與地圖
+     ?bare 隱藏測試面板；?live 模擬冷卻；?sandbox 模擬禁止指標鎖定 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>UI demo</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2018;touch-action:none;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}#ui{position:fixed;inset:0}
+#dev{position:fixed;z-index:99;left:4px;top:30%;display:grid;gap:2px;font:11px/1.3 monospace}
+#dev button{font:inherit;padding:2px 6px}#dev pre{margin:0;padding:4px;background:#000b;color:#9f9;max-width:240px;white-space:pre-wrap}
+.bare #dev{display:none}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="ui"></div>
+<div id="dev"></div>
+<script type="module">
+import { createUI } from '../src/ui.js';
+import { createInput } from '../src/input.js';
+import { createMinimap } from '../src/minimap.js';
+
+const q = new URLSearchParams(location.search);
+if (q.has('bare')) document.body.classList.add('bare');
+const canvas = document.getElementById('game');
+if (q.has('sandbox')) canvas.requestPointerLock = () => Promise.reject(new DOMException("Blocked pointer lock on an element because the element's frame is sandboxed", 'SecurityError'));
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: (await Promise.all(['01-base.css', '02-controls.css', '03-select.css', '04-hud.css', '05-hud-skins.css', '06-hud-feedback.css', '07-result.css', '08-match.css', '09-pause.css', '10-touch.css', '11-responsive.css'].map(async f => (await fetch('../src/style/' + f)).text()))).join('') }));
+
+// 假背景：明亮砂岩場景＋左右三分之一處的角色剪影
+const paint = () => {
+  const w = canvas.width = innerWidth, h = canvas.height = innerHeight, g = canvas.getContext('2d');
+  const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#9fcbe0'); s.addColorStop(.45, '#f3e3bd'); s.addColorStop(.46, '#d9bd86'); s.addColorStop(1, '#b8945a');
+  g.fillStyle = s; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#cda76b'; for (let i = 0; i < 9; i++) g.fillRect(w * (i / 8) - h * .035, h * .16, h * .07, h * .36);
+  g.fillStyle = '#e2c792'; g.fillRect(0, h * .12, w, h * .05);
+  if (st.name !== 'select' && !st.name.startsWith('end')) return;
+  // 正在選的那一邊站在正中央；直向時站在上半部
+  const col = { nailong: '#ffc21f', kangshen: '#1b1a1e', jiyue: '#efe6d0', niko: '#f3f7ea' }, up = h > w, r = up ? h * .1 : h * .17, cy = up ? h * .34 : h * .55;
+  g.fillStyle = col[pickNow[pickNow.side || 'char']]; g.beginPath(); g.ellipse(w / 2, cy, r * .7, r * 1.6, 0, 0, 7); g.ellipse(w / 2, cy - r * 1.9, r * .42, r * .5, 0, 0, 7); g.fill();
+};
+
+const log = [];
+const st = { name: '', auto: true, sim: null, last: null, live: q.has('live') };
+const pickNow = { char: q.get('me') || 'nailong', foe: q.get('foe') || 'kangshen', map: q.get('map') || 'lotus' };
+const note = (n) => (a) => { log.push(a === undefined ? [n] : [n, a]); if (log.length > 200) log.shift(); };
+const ui = createUI(document.getElementById('ui'), {
+  onSelect: (a) => { note('select')(a); Object.assign(pickNow, a); if (st.name) paint(); }, onSettings: note('settings'), onSound: note('sound'), onMusicFile: note('music'),
+  onStart: (a) => { note('start')(a); Object.assign(pickNow, a); go('hud', true); },
+  onRestart: () => { note('restart')(); go('hud', true); },
+  onMenu: () => { note('menu')(); go('select'); },
+  onResume: () => { note('resume')(); ui.showPause(false); input.setActive(true); input.lock(); },
+});
+const input = createInput(canvas, ui, document.getElementById('ui'));
+input.onLockLost = () => { note('lockLost')(); pause(); };
+const pause = () => { input.setActive(false); input.unlock(); ui.showPause(true); };
+
+const layout = await (await fetch('../src/layout.json')).json();
+const mini = createMinimap(layout, ui.el.querySelector('.hud'));
+const DEF = {
+  nailong: { hp: 150, cd: [3, 6, 1, 1] }, kangshen: { hp: 100, cd: [1.2, 3, 10, 9], weapon: 'sniper', mag: 12, reload: 1.2 },
+  jiyue: { hp: 100, cd: [1.3, 5.5, 22, 9] }, niko: { hp: 100, cd: [.12, 2.6, 12, 1], weapon: 'ak', mag: 30, reload: 2 },
+};
+const mk = (id) => { const d = DEF[id], [primary, secondary, e, g] = d.cd; return { id, hp: d.hp, maxHp: d.hp, cd: { primary: 0, secondary: 0, e: 0, g: 0 }, cdMax: { primary, secondary, e, g }, charge: 0, scoped: false, buffed: false, blind: 0, shield: 0, slow: 0, steady: 0, still: 0, weapon: d.weapon || null, ammo: d.mag || 0, mag: d.mag || 0, reload: 0, reloadMax: d.reload || 1 }; };
+const H = { me: null, foe: null, view: 'fp', time: 0 };
+const upd = () => {
+  ui.updateHUD(H);
+  const m = H.me;
+  if (m.weapon) input.setWeapon(m.weapon, m.weapon === 'sniper' ? '按住瞄準' : m.reload > 0 ? '換彈中' : `${m.weapon === 'ak' ? 'AK' : '手槍'} ${m.ammo}`);
+};
+function hud(play) {
+  H.me = mk(pickNow.char); H.foe = mk(pickNow.foe); H.time = 83; H.view = 'fp';
+  input.setCharacter(pickNow.char); input.setActive(true); if (play) input.lock();
+  ui.showHUD(pickNow.char, pickNow.foe); upd();
+  try { mini.draw({ me: { id: pickNow.char, pos: { x: -8, z: 2 } }, foe: { id: pickNow.foe }, yaw: 1.2, foeX: 7, foeZ: -2, foeA: 1, foeNow: true, doors: layout.doors.map((d) => ({ ...d, angle: 0 })), nades: [], orbs: [] }); } catch (e) { console.warn('minimap', e); }
+}
+const HUDS = ['hud', 'busy', 'low', 'reload', 'scope', 'full', 'tp', 'fx', 'count', 'go', 'pause'];
+function go(name, play) {
+  st.name = name; paint();
+  if (!HUDS.includes(name)) { input.setActive(false); input.unlock(); }
+  const S = {
+    load: () => ui.setLoading(0.45, '轉動石門'),
+    select: () => ui.showSelect({ ...pickNow }),
+    settings: () => { ui.showSelect({ ...pickNow }); ui.el.querySelector('.gearbtn').click(); },
+    hud: () => hud(play),
+    // 全部冷卻＋全部狀態標籤
+    busy: () => { hud(); for (const f of [H.me, H.foe]) Object.assign(f, { shield: 1, slow: 1, steady: .5, buffed: true, blind: 1, scoped: f === H.foe }); H.me.cd = { primary: .8, secondary: 2.1, e: 7.4, g: 4 }; H.foe.hp *= .6; ui.setPrompt('F 轉動石門'); upd(); ui.toast('招牌手勢：下一槍傷害提升'); },
+    low: () => { hud(); H.me.hp = 24; H.me.ammo = 4; ui.setPrompt('F 轉動石門'); upd(); },
+    reload: () => { hud(); if (H.me.weapon) { if (H.me.weapon === 'sniper') H.me.weapon = 'pistol'; H.me.reload = H.me.reloadMax * .4; } upd(); },
+    scope: () => { hud(); H.me.scoped = true; H.me.charge = .6; upd(); ui.setScope(true, .6); },
+    full: () => { hud(); H.me.scoped = true; H.me.charge = 1; upd(); ui.setScope(true, 1); },
+    tp: () => { hud(); H.view = 'tp'; H.me.scoped = true; H.me.charge = 1; upd(); },
+    fx: () => { hud(); ui.hitMarker({ amount: 16 }); ui.hitMarker({ amount: 40, big: true, part: 'head', crit: true }); ui.damageTaken({ angle: Math.PI / 2, amount: 26 }); ui.damageTaken({ angle: Math.PI, amount: 6 }); },
+    count: () => { hud(); ui.countdown(3); }, go: () => { hud(); ui.countdown('GO'); },
+    pause: () => { hud(); pause(); },
+    end: () => ui.showEnd({ win: true, reason: 'hp', char: pickNow.char, foe: pickNow.foe, time: 74 }),
+    'end-l': () => ui.showEnd({ win: false, reason: 'fall', char: pickNow.char, foe: pickNow.foe, time: 131 }),
+  };
+  S[name]();
+}
+
+const sum = { lookX: 0, lookY: 0, edges: {} };
+const dev = document.getElementById('dev');
+for (const n of ['load', 'select', 'settings', ...HUDS, 'end', 'end-l']) dev.append(Object.assign(document.createElement('button'), { textContent: n, onclick: () => go(n) }));
+const pre = dev.appendChild(document.createElement('pre'));
+let t0 = performance.now(), n = 0;
+const frame = (t) => {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (t - t0) / 1000); t0 = t;
+  if (!st.auto) return;
+  const i = input.poll();
+  sum.lookX += i.lookX; sum.lookY += i.lookY;
+  for (const k in i) if (/Pressed|Released/.test(k) && i[k]) sum.edges[k] = (sum.edges[k] || 0) + 1;
+  if (i.escPressed) pause();
+  if (++n % 10 === 0) pre.textContent = `${input.lockState} touch=${input.isTouch}\nmove ${i.moveX.toFixed(2)} ${i.moveY.toFixed(2)}\nlook ${sum.lookX.toFixed(2)} ${sum.lookY.toFixed(2)}\nprimary=${i.primary} jump=${i.jump}\n${JSON.stringify(sum.edges)}`;
+  if (st.live && H.me) {          // 模擬一場對戰：冷卻、受傷、蓄力
+    H.time += dt;
+    for (const f of [H.me, H.foe]) for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt);
+    if (i.primaryPressed && !H.me.cd.primary) { H.me.cd.primary = H.me.cdMax.primary; ui.hitMarker({ amount: 26, big: true }); H.foe.hp -= 26; }
+    if (i.secondaryPressed && !H.me.cd.secondary) H.me.cd.secondary = H.me.cdMax.secondary;
+    if (i.ePressed && !H.me.cd.e) H.me.cd.e = H.me.cdMax.e;
+    if (H.me.weapon === 'ak') {
+      const m = H.me; m.reload = Math.max(0, m.reload - dt); m.still = i.moveX || i.moveY ? 0 : m.still + dt;
+      if (i.primary && !m.reload && m.ammo > 0 && Math.random() < .2) m.ammo--;
+      if (!m.reload && (m.ammo === 0 || (i.rPressed && m.ammo < m.mag))) { m.reload = m.reloadMax; m.ammo = m.mag; }
+    }
+    upd();
+  }
+};
+requestAnimationFrame(frame);
+addEventListener('resize', paint);
+window.demo = { ui, input, go, pause, log, st, sum, H, pickNow };
+go(location.hash.slice(1) || 'select');
+</script>
+</body>
+</html>

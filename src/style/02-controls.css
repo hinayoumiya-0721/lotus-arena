@@ -1,0 +1,58 @@
+/* ── 按鈕 ── */
+.vs-ui .btn {
+  --bg: var(--ink2); --fg: var(--sand-hi); --ed: var(--sand-lo);
+  position: relative; display: flex; align-items: center; justify-content: center; gap: .6em;
+  min-height: max(44px, calc(var(--u) * 2.9)); padding: .3em 1.2em; border: 0; cursor: pointer; pointer-events: auto;
+  font: 900 max(15px, calc(var(--u) * 1.12)) / 1.2 var(--f); color: var(--fg); white-space: nowrap;
+  background: var(--ed); clip-path: var(--step); isolation: isolate; transition: transform .12s;
+}
+.vs-ui .btn::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--bg); clip-path: var(--step); transition: background .12s; }
+.vs-ui .btn.main { --bg: var(--terra); --fg: #fff6e2; --ed: #ffdca0; }
+.vs-ui .btn:hover { --bg: var(--ink3); }
+.vs-ui .btn.main:hover { --bg: #d95a30; }
+.vs-ui .btn:active { transform: scale(.97); }
+.vs-ui .btn:focus-visible { outline: none; --ed: #fff; }
+.vs-ui .btn:focus-visible::after { content: ""; position: absolute; inset: 5px; border: 2px solid #fff; pointer-events: none; }
+.vs-ui :is(.sq, .box, .fighter .face, .face .i, .toast, .lockhint) { --s: max(2px, calc(var(--u) * .2)); }
+.vs-ui .sq {
+  display: grid; place-items: center; width: max(44px, calc(var(--u) * 2.9)); aspect-ratio: 1; padding: max(10px, calc(var(--u) * .62));
+  color: var(--sand); background: var(--ink); border: 0; clip-path: var(--step); cursor: pointer; pointer-events: auto;
+}
+.vs-ui .sq:hover, .vs-ui .sq:focus-visible { color: var(--ink); background: var(--sand); outline: none; }
+
+/* 分段選擇 */
+.vs-ui .seg3 { display: flex; align-items: center; gap: .7em; }
+.vs-ui .seg3 > div { display: flex; flex: 1; background: var(--ink); padding: 3px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - .5em), calc(100% - .5em) 100%, 0 100%); }
+.vs-ui .seg3 label { flex: 1; cursor: pointer; position: relative; }
+.vs-ui .seg3 input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.vs-ui .seg3 label span {
+  display: grid; place-items: center; min-height: max(34px, calc(var(--u) * 2)); padding: 0 .5em;
+  font-size: max(13px, calc(var(--u) * .92)); white-space: nowrap; color: var(--sand-lo);
+}
+.vs-ui .seg3 label:hover span { color: #fff; }
+.vs-ui .seg3 input:checked + span { color: var(--ink); background: var(--sand); }
+.vs-ui .seg3 input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--lotus); }
+.vs-ui .lab { white-space: nowrap; }
+
+/* ── 畫面切換 ── */
+.vs-ui .scr { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity .22s, visibility 0s .22s; }
+.vs-ui[data-screen=loading] .load, .vs-ui[data-screen=select] .sel, .vs-ui[data-screen=end] .end, .vs-ui[data-panel] .pause { visibility: visible; opacity: 1; transition: opacity .22s; }
+.vs-ui .hud { position: absolute; inset: 0; visibility: hidden; }
+.vs-ui[data-screen=hud] .hud { visibility: visible; }
+
+/* ── 蓮花 ── */
+.vs-ui .lotus { display: block; width: 100%; height: 100%; overflow: visible; }
+.vs-ui .lotus path, .vs-ui .lotus circle { fill: none; stroke: var(--sand-lo); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.vs-ui .lotus .back path { opacity: .38; }
+.vs-ui .lotus .core { fill: var(--sand-lo); }
+
+/* ── 載入 ── */
+.vs-ui .load { background: radial-gradient(circle at 50% 44%, #3a291c 0, var(--ink) 62%); display: grid; place-content: center; justify-items: center; gap: calc(var(--u) * 1.6); }
+.vs-ui[data-screen=loading] .load { pointer-events: auto; }
+.vs-ui .bloom { width: min(46vh, 60vw); aspect-ratio: 1; }
+.vs-ui .load .front path { transition: fill .5s, stroke .5s; fill: rgba(226, 125, 146, 0); }
+.vs-ui .load .front path.on { fill: var(--lotus); stroke: var(--lotus-hi); }
+.vs-ui .lt { display: grid; justify-items: center; gap: .2em; text-align: center; }
+.vs-ui .lt b { font: 700 calc(var(--u) * 2.6) / 1 var(--fn); font-variant-numeric: tabular-nums; }
+.vs-ui .lt span { min-height: 1.35em; font-size: max(13px, calc(var(--u) * .95)); color: var(--sand-lo); }
+

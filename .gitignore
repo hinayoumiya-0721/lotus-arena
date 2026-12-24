@@ -1,0 +1,12 @@
+node_modules/
+backup-*/
+.cache/
+.claude/
+__pycache__/
+# 開發版打包輸出
+dev*.html
+# 參考圖（不是本專案的素材）
+ref/
+# Blender 檔可由 blender/ 的腳本重新產生
+*.blend
+*.blend1

@@ -1,0 +1,119 @@
+// 模型載入、頭像算圖、外觀與文字 Mod
+import nailongGlb from '../../assets/nailong.glb';
+import kangGlb from '../../assets/kangshen.glb';
+import jiyueGlb from '../../assets/jiyue.glb';
+import nikoGlb from '../../assets/niko.glb';
+import fakerGlb from '../../assets/faker.glb';
+import slashGlb from '../../assets/slash_fighter.glb';
+import arenaGlb from '../../assets/arena.glb';
+import shinjukuGlb from '../../assets/shinjuku.glb';
+import { renderFace, GUNS_OF, renderGun } from '../portraits.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ViewModel } from '../actor.js';
+import { adaptModel, disposeModel, parseMod, saveMods, clearMods } from '../mods.js';
+import { gltfs, vms, live, renderer, ui, G, menuPool, fields, input } from './core.js';
+import { nadeGeo, buildNade } from './props.js';
+import { baseRatio, resScale, resize } from './display.js';
+import { frame } from './loop.js';
+import { stage } from './maps.js';
+
+const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
+export const glbJobs = {}, mapKey = id => id === 'shinjuku' ? 'shinjuku' : id === 'training' ? 'training' : 'arena';
+
+export function ensureGlb(id) {
+  if (id === 'training') return Promise.resolve(gltfs.training ||= {});   // 訓練場由程式產生，不需要模型
+  if (gltfs[id]) return Promise.resolve(gltfs[id]);
+  if (glbJobs[id]) return glbJobs[id];
+  const raw = RAW_GLB[id];
+  if (!raw) return Promise.reject(new Error('Unknown asset: ' + id));
+  glbJobs[id] = parse(raw).then(g => {
+    gltfs[id] = g;
+    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1 }) baseGltf[id] = g;
+    if (id === 'kangshen' && !nadeGeo) buildNade();
+    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter') && !vms[id]) buildView(id);
+    if (id === 'kangshen' && !live.vm) live.vm = vms.kangshen;
+    return g;
+  }).finally(() => { delete glbJobs[id]; });
+  return glbJobs[id];
+}
+
+// 頭像與武器圖：模型載入後各算一次；換 Mod 時清掉重算
+const artOf = {};
+export function makeArt(ids) {
+  const todo = ids.filter(id => gltfs[id] && artOf[id] !== gltfs[id]); if (!todo.length) return;
+  const faces = {}, guns = {};
+  try {
+    for (const id of todo) { faces[id] = renderFace(renderer, gltfs[id], id); for (const k of GUNS_OF[id] || []) { const g = renderGun(renderer, gltfs[id], k); if (g) guns[k] = g; } artOf[id] = gltfs[id]; }
+    ui.setArt({ faces, guns });
+  } catch (e) { console.warn('頭像算圖失敗，改用內建圖示', e); }
+  renderer.setPixelRatio(baseRatio * resScale); resize();
+}
+export function warmRest() {
+  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
+  const next = () => {
+    const id = queue.shift();
+    if (!id) { if (G.mode === 'select') { makeArt(Object.keys(baseGltf)); frame(0); } return; }   // 全部載入後，選角頭像一起換成算圖
+    ensureGlb(id).catch(() => {}).finally(() => {
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(() => setTimeout(next, 60), { timeout: 600 });
+      else setTimeout(next, 80);
+    });
+  };
+  setTimeout(next, 120);
+}
+
+// ---------------------------------------------------------------- 外觀與文字 Mod（只換外觀，不改任何戰鬥數值）
+const baseGltf = {}, modModels = {};
+export let mods = {};
+const loader = new GLTFLoader();
+const parse = b => new Promise((ok, no) => loader.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no));
+function buildView(id) {
+  const v = vms[id] = new ViewModel(modModels[id]?.view || gltfs[id], id);
+  if (stage) v.sun.position.copy(stage.sunDir);
+  renderer.compile(v.scene, v.camera);
+}
+const BASE_COLORS = {
+  jiyue: { pull: '#0088ff', push: '#ff2233', beam: '#9933ff', beamCore: '#14062b', field: '#0a0520', shield: '#66ccff', crit: '#ff1144', heal: '#44aaff', afterimage: '#0088ff' },
+  slash_fighter: { slash: '#ff1e3c', cleave: '#1a0005', domain: '#4a000e', fire: '#ff6a00', afterimage: '#ff1e3c' },
+};
+export const modColors = () => {
+  const out = { ...BASE_COLORS };
+  for (const [id, m] of Object.entries(mods)) if (m.vfxColors) out[id] = { ...out[id], ...m.vfxColors };
+  return out;
+};
+// 模型全部解析成功才一次換上；任何一步失敗都維持原狀
+export async function applyMods(next) {
+  await Promise.all(Object.keys(next).map(id => ensureGlb(id)));
+  const fresh = {}, notes = [];
+  try {
+    for (const [id, m] of Object.entries(next)) if (m.glb && m.glb !== mods[id]?.glb) {
+      let g; try { g = await parse(m.glb); } catch { throw Error('模型無法使用：檔案損壞或格式不支援'); }
+      fresh[id] = { own: [] }; g.scene.traverse(o => { if (o.isMesh) fresh[id].own.push(o); });
+      fresh[id] = adaptModel(id, g, baseGltf[id]); notes.push(...fresh[id].warnings);
+    }
+  } catch (e) { for (const q of Object.values(fresh)) disposeModel(q); throw e; }
+  const prev = mods; mods = next;
+  for (const id of Object.keys(baseGltf)) {
+    if (!fresh[id] && (next[id]?.glb || null) === (prev[id]?.glb || null)) continue;
+    const old = modModels[id]; if (fresh[id]) modModels[id] = fresh[id]; else delete modModels[id];
+    gltfs[id] = modModels[id]?.gltf || baseGltf[id];
+    if (menuPool[id]) { menuPool[id].root.removeFromParent(); menuPool[id].dispose(); delete menuPool[id]; }
+    if (vms[id]) { const cur = live.vm === vms[id]; buildView(id); if (cur) live.vm = vms[id]; }
+    disposeModel(old);
+  }
+  for (const q of Object.values(fields)) q.fx.setColors(modColors());
+  if (stage) makeArt(Object.keys(artOf));
+  ui.setMods(mods); input.refreshLabels();
+  return notes;
+}
+export async function loadModFile(file) {
+  if (file.size > 80e6) throw Error('檔案太大（上限 80 MB）');
+  const { chars, warnings } = parseMod(await file.text());
+  const notes = [...warnings, ...await applyMods({ ...mods, ...chars })], who = Object.keys(chars).map(ui.charName).join('、');
+  let kept = true; try { await saveMods(mods); } catch { kept = false; }
+  return `已套用 Mod：${who}${kept ? '' : '（無法保存，只用於這次）'}${notes.length ? `。${notes.slice(0, 2).join('；')}` : ''}`;
+}
+export async function resetMods() {
+  await applyMods({});
+  try { await clearMods(); } catch { throw Error('外觀已還原，但清除保存的檔案失敗，重新整理後可能又出現'); }
+  return '已還原預設外觀與文字';
+}

@@ -1,0 +1,145 @@
+// 戰鬥事件 → 特效、音效與介面回饋
+import { forward } from '../sim.js';
+import { V, G, camera, live, me, audio, clamp, ui } from './core.js';
+import { fx, stage } from './maps.js';
+import { later } from './loop.js';
+import { mods } from './assets.js';
+import { trainHit } from './practice.js';
+
+// ---------------------------------------------------------------- 事件
+export const P = V(), Q = V(), D = V();
+function muzzlePos(i, out) {
+  if (i === G.me && G.blend < 0.5) { camera.getWorldDirection(D); return out.copy(camera.position).addScaledVector(D, 0.9).add(P.set(0, -0.16, 0)); }
+  const p = G.match.fighters[i];
+  return live.actors[i].boneWorld(p.id === 'jiyue' || p.id === 'faker' || p.id === 'slash_fighter' ? 'palm' : p.weapon === 'deagle' ? 'muzzleD' : p.weapon === 'pistol' ? 'muzzleP' : 'muzzle', out);
+}
+// 對手開槍或施法時，小地圖短暫標出位置
+const heard = (i, s) => { if (G.spots[i]) G.spots[i].shot = s; };
+export const dist2me = p => Math.hypot(p.x - me().pos.x, p.y - me().pos.y, p.z - me().pos.z);
+export function onEvent(e) {
+  const f = e.f >= 0 ? G.match.fighters[e.f] : null, a = e.f >= 0 ? live.actors[e.f] : null, mine = e.f === G.me, nl = f?.id === 'nailong';
+  const pos = f ? f.pos : null, byMe = e.by === G.me, near = mine || byMe || e.on === G.me || G.match.fighters.length === 2;   // near：和自己有關，才停格
+  fx.owner = f ? (e.type === 'hurt' ? G.match.fighters[e.by].id : f.id) : null;
+  switch (e.type) {
+    case 'jump': audio.play('jump', { pos, rate: nl ? 0.75 : 1.1 }); a.jolt(nl ? 3.6 : 1.2); fx.dust(pos, { count: nl ? 10 : 5, radius: 0.5, up: 0.6 }); break;
+    case 'land': audio.play('land', { pos, gain: clamp(e.speed / 12, 0.3, 1), rate: nl ? 0.8 : 1.15 }); a.jolt(-(nl ? 0.42 : 0.14) * e.speed); fx.dust(pos, { count: nl ? 14 : 6, radius: 0.6, up: 0.5 }); if (mine) G.dipV -= e.speed * (nl ? 0.16 : 0.09); if (nl) fx.shake(0.12 * clamp(1 - dist2me(pos) / 14, 0, 1)); break;
+    case 'charge': audio.play('charge', { pos }); a.jolt(-1.5, 2.6); fx.dust(pos, { count: 16, radius: 0.7, up: 0.8 }); break;
+    case 'bellyHit': audio.play('belly_hit', { pos: e.pos }); fx.hitSpark(e.pos, 1); if (near) { fx.shake(0.75); G.hitstop = 0.08; } a.jolt(2.2, -9); a.once('bump', 0.55); live.actors[e.on].jolt(-4, -3); a.jx.v += 6; break;
+    case 'bonk': audio.play('belly_hit', { pos: e.pos, rate: 0.7, gain: 0.8 }); audio.play('land', { pos: e.pos }); fx.impact(e.pos, e.n); fx.dust(e.pos, { count: 14, radius: 0.6, up: 0.6 }); a.jolt(3, -9); fx.shake(mine ? 0.5 : 0.2); break;
+    case 'slamUp': audio.play('slam_up', { pos }); a.jolt(4.5); fx.dust(pos, { count: 18, radius: 0.8, up: 0.5 }); break;
+    case 'slamLand': audio.play('slam_land', { pos }); fx.shockwave(V(e.pos.x, e.pos.y, e.pos.z), e.radius); fx.shake(mine ? 0.8 : 0.9 * clamp(1.2 - dist2me(e.pos) / 16, 0, 1)); a.jolt(-9); if (mine) G.dipV -= 5; break;
+    case 'scope': audio.play('scope', { pos, gain: mine ? 1 : 0.5, rate: e.on ? 1 : 0.8 }); break;
+    case 'charged': if (mine) audio.play('scope', { rate: 1.6, gain: 0.6 }); break;
+    case 'shot': {
+      if (!mine) heard(e.f, 1.2);
+      const m = muzzlePos(e.f, Q).clone(), to = V(e.to.x, e.to.y, e.to.z);
+      fx.muzzle(m, e.dir, e.buffed); fx.tracer(m, to, e.buffed); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
+      for (const h of Object.values(e.holes || {})) fx.impact(V(h.x, h.y, h.z), { x: h.nx, y: h.ny, z: h.nz });      // 穿牆：進出兩面都噴碎屑
+      audio.play(e.buffed ? 'shot_buffed' : 'shot', { pos, gain: 0.7 + 0.3 * e.power }); later(0.32, () => audio.play('bolt', { pos, gain: mine ? 0.8 : 0.4 }));
+      a.once('shoot', 0.45); if (mine) { live.vm.once('fp_shoot', 0.35); G.kick += 0.05 + 0.05 * e.power; } fx.shake(mine ? 0.35 : 0.12);
+      break;
+    }
+    case 'pistol': {
+      const m = muzzlePos(e.f, Q).clone(), to = V(e.to.x, e.to.y, e.to.z);
+      fx.muzzle(m, e.dir, false, 0.45); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
+      audio.play('pistol', { pos }); a.once('pshoot', 0.2); if (mine) { live.vm.once('fp_pshoot', 0.2); G.kick += 0.014; } else heard(e.f, 1.2);
+      break;
+    }
+    case 'swap': audio.play('swap', { pos, gain: mine ? 1 : 0.5 }); break;
+    case 'reload': audio.play(f.weapon === 'ak' ? 'ak_reload' : 'reload', { pos, gain: mine ? 1 : 0.6 }); break;
+    case 'windup': audio.play('throw', { pos }); a.once('throw', 0.5); if (mine) live.vm.once('fp_throw', 0.5); break;
+    case 'bounce': audio.play('bounce', { pos: e.pos, gain: clamp(e.speed / 9, 0.3, 1) }); break;
+    case 'flashbang': fx.flashbang(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('flashbang', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 14, 0, 1)); break;
+    case 'blinded': if (mine) audio.play('ringing', { gain: clamp(e.time / 2, 0.3, 1) }); else if (byMe) ui.toast(`閃光命中：${ui.charName(f.id)}失明 ${e.time.toFixed(1)} 秒`); break;
+    // 眼罩老師
+    case 'castStart': a.once('cast', 0.45); if (mine) live.vm.once('fp_cast', 0.45); break;
+    case 'cast': { const m = muzzlePos(e.f, Q).clone(); if (e.kind === 'bolt') { fx.boltCast(m, e.dir); audio.play('arc_cast', { pos }); if (mine) G.kick += 0.012; else heard(e.f, 1.2); break; } fx.orbCast(m, e.dir); audio.play('orb_cast', { pos }); if (mine) G.kick += 0.02; else heard(e.f, 1.2); break; }
+    case 'orbHit': if (e.kind === 'bolt') { fx.boltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('arc_hit', { pos: e.pos }); break; } if (e.kind === 'slash') { fx.slashHit(V(e.pos.x, e.pos.y, e.pos.z), null, e.n); audio.play('slash_hit', { pos: e.pos }); break; } fx.orbBurst(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('orb_hit', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 12, 0, 1)); break;
+    case 'shield': if (e.on) audio.play('shield_on', { pos }); break;
+    case 'blocked': {
+      const c = V(pos.x, pos.y + 1, pos.z), n = V(e.pos.x, e.pos.y, e.pos.z).sub(c); if (n.lengthSq() < 0.01) n.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); n.normalize();
+      fx.shieldBlock(c.addScaledVector(n, 1.25), n); audio.play('shield_block', { pos }); if (byMe) ui.toast('被護盾擋下'); fx.shake(mine ? 0.25 : 0.1); break;
+    }
+    case 'tideStart': audio.play('well', { pos, gain: 0.7, rate: 1.3 }); break;
+    case 'punch': {
+      const n = e.side ? 'punch' : 'punch2', p = V(e.pos.x, e.pos.y, e.pos.z);
+      a.once(n, 0.4); if (mine) { live.vm.once('fp_' + n, 0.4); G.kick += e.crit ? 0.03 : 0.01; }
+      if (!e.crit) fx.punchHit(p, forward(f.yaw, 0));
+      if (e.crit) { fx.critHit(p, forward(f.yaw, 0)); if (near) { G.hitstop = 0.07; fx.shake(0.55); } if (mine) ui.toast(ui.skillText('jiyue', '臨界重擊') + (e.end ? '・收尾' : '')); }
+      audio.play(e.crit ? 'crit_punch' : 'punch', { pos }); break;
+    }
+    case 'well': a.once('well', 0.5); if (mine) live.vm.once('fp_well', 0.5); audio.play('well', { pos: e.pos }); break;
+    case 'wellEnd': fx.wellBurst(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('well_end', { pos: e.pos }); break;
+    case 'heal': fx.heal(V(pos.x, pos.y, pos.z)); audio.play('heal', { pos, gain: mine ? 1 : 0.5 }); break;
+    case 'tide': fx.tide(V(e.pos.x, e.pos.y, e.pos.z), e.radius, 2.2); audio.play('tide', { pos }); break;
+    case 'tideHit': if (mine) ui.toast(ui.skillText('jiyue', '資訊過載：動作變慢，小心貫穿波')); break;
+    case 'beam': { const m = muzzlePos(e.f, Q).clone(); if (!(mine && G.blend < 0.5)) live.actors[e.f].boneWorld('sign', m); fx.moonBeam(m, V(e.to.x, e.to.y, e.to.z)); audio.play('beam', { pos }); fx.shake(mine ? 0.7 : 0.45); if (mine) G.kick += 0.05; else heard(e.f, 1.5); break; }
+    // Faker
+    case 'taunt': a.once('taunt', 1.25); if (mine) live.vm.once('fp_taunt', 1.25); audio.play('shh', { pos }); fx.hush(V(pos.x, pos.y, pos.z), e.f, mine && G.blend < 0.5); break;
+    case 'wallStart': audio.play('shh', { pos }); fx.hush(V(pos.x, pos.y, pos.z), e.f, mine && G.blend < 0.5); if (!mine) { heard(e.f, 1.5); ui.toast(ui.skillText('faker', '噓…禁軍之牆要來了，往旁邊閃')); } break;
+    case 'wall': fx.guardsRise(V(e.pos.x, e.pos.y, e.pos.z), e.yaw); audio.play('guards', { pos }); fx.shake(mine ? 0.6 : 0.5 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); if (mine) G.kick += 0.03; break;
+    case 'wallHit': fx.guardsHit(V(e.pos.x, e.pos.y, e.pos.z), e.dir); if (e.open) { audio.play('guards_hit', { pos: e.pos }); if (mine || G.match.fighters.length === 2) { G.hitstop = 0.08; fx.shake(0.8); } } break;
+    case 'wallEnd': fx.guardsEnd(V(e.pos.x, e.pos.y, e.pos.z), e.yaw); break;
+    case 'evaded': fx.evade(V(pos.x, pos.y, pos.z)); if (mine || byMe) ui.toast(mine ? '極限閃避' : `${ui.charName(f.id)}閃開了`); break;
+    // 斬擊者／兩面宿儺
+    case 'slashStart': { const n = e.step ? 'slash2' : 'slash'; a.once(n, 0.34); if (mine) live.vm.once('fp_' + n, 0.34); break; }
+    case 'slash': { const m = muzzlePos(e.f, Q).clone(); fx.slashCast(m, e.dir, e.tilt); audio.play('slash_cast', { pos }); if (mine) G.kick += 0.015; else heard(e.f, 1.2); break; }
+    case 'cleaveHit': fx.cleaveHit(V(e.pos.x, e.pos.y, e.pos.z), e.dir, e.step); audio.play('cleave', { pos: e.pos, rate: 0.92 + e.step * 0.14 }); if (near && e.hit) { fx.shake(e.step === 2 ? 0.55 : 0.25); if (e.step === 2) G.hitstop = 0.055; } break;
+    case 'shrineStart': audio.play('shrine_open', { pos }); if (!mine) { heard(e.f, 2.0); ui.toast(ui.skillText('slash_fighter', '領域展開！快拉開距離')); } break;
+    case 'shrine': fx.shrineOpen(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.radius); fx.shake(mine ? 0.55 : 0.45 * clamp(1.3 - dist2me(e.pos) / 16, 0, 1)); break;
+    case 'shrineCut': fx.shrineCut(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('shrine_cut', { pos: e.pos }); break;
+    case 'fugaDraw': fx.fugaCharge(muzzlePos(e.f, Q).clone(), e.dir); audio.play('fuga_charge', { pos }); break;
+    case 'fuga': audio.play('fuga_fire', { pos }); fx.shake(mine ? 0.45 : 0.25); if (mine) G.kick += 0.04; break;
+    case 'fugaHit': fx.fugaBlast(V(e.pos.x, e.pos.y, e.pos.z), e.radius); audio.play('fuga_blast', { pos: e.pos }); fx.shake(0.85 * clamp(1.3 - dist2me(e.pos) / 18, 0, 1)); break;
+    // NiKo
+    case 'ak': case 'deagle': {
+      const dg = e.type === 'deagle', m = muzzlePos(e.f, Q).clone(), to = V(e.to.x, e.to.y, e.to.z);
+      fx.muzzle(m, e.dir, false, dg ? 0.9 : 0.6); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
+      audio.play(e.type, { pos }); a.once(dg ? 'pshoot' : 'shoot', dg ? 0.28 : 0.18); if (mine) live.vm.once(dg ? 'fp_pshoot' : 'fp_shoot', dg ? 0.28 : 0.18);
+      if (mine) { G.kick += dg ? 0.06 : e.crit ? 0.016 : 0.011; fx.shake(dg ? 0.3 : 0.05); } else heard(e.f, 1.2);
+      break;
+    }
+    case 'strafe': audio.play('strafe', { pos }); break;
+    case 'steady': fx.steady(V(pos.x, pos.y, pos.z)); break;
+    case 'deagleDraw': audio.play('swap', { pos }); break;
+    case 'slap': fx.slap(V(e.pos.x, e.pos.y, e.pos.z), forward(f.yaw, 0)); audio.play('slap', { pos }); fx.shake(mine || e.hit ? 0.5 : 0.15); break;
+    case 'break': stage.setBroken?.(e.id, true); fx.shatter(V(e.pos.x, e.pos.y, e.pos.z), e.size); audio.play('shatter', { pos: e.pos }); fx.shake(0.5 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break;
+    case 'dash': if (f.id === 'faker') fx.goldFlash(V(pos.x, pos.y, pos.z), e.dir, mine && G.blend < 0.5); audio.play({ jiyue: 'blink', faker: 'gold_flash' }[f.id] || 'dash', { pos, gain: f.id === 'niko' ? 0.6 : 1 }); if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods[f.id]?.vfxColors?.afterimage || { jiyue: 0x3fe0cc, niko: 0x54d878, faker: 0xffb52e, slash_fighter: 0xff1e3c }[f.id] || 0xff3344, life: 0.45, count: 4 }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), { x: e.dir.x, y: 0, z: e.dir.z }); fx.dust(pos, { count: 8, radius: 0.4, up: 0.4 }); break;
+    case 'gesture': audio.play('gesture', { pos }); later(0.38, () => { if (f.state !== 'gesture') return; if (mine && G.blend < 0.5) { camera.getWorldDirection(D); fx.gestureFlash(V().copy(camera.position).addScaledVector(D, 1.6), camera); } else fx.gestureFlash(V(f.pos.x + Math.sin(f.yaw) * 0.7, f.pos.y + 1.35, f.pos.z + Math.cos(f.yaw) * 0.7), camera); }); break;
+    case 'buff': live.auras[e.f]?.set(true); if (mine) ui.toast(ui.skillText('kangshen', '招牌手勢：下一槍傷害提升')); break;
+    case 'buffEnd': live.auras[e.f]?.set(false); break;
+    case 'door': audio.play('door', { pos: e.pos }); G.doorDust = { id: e.id, t: 3.2, n: 0 }; fx.shake(0.12 * clamp(1.4 - dist2me(e.pos) / 10, 0, 1)); break;
+    case 'hurt': {
+      if (byMe) { G.dealt += e.amount; if (G.train) trainHit(e.amount); }
+      if (mine || byMe) ui.feed({ by: G.match.fighters[e.by].id, mine: byMe, kind: e.kind, amount: e.amount, head: e.part === 'head', through: e.through });
+      a.flash = 1; audio.play(nl ? 'hit_n' : 'hit_k', { pos });
+      if (e.kind === 'ak' && e.crit) audio.play('ak_crit', { pos }); else if (e.part === 'head' && e.kind !== 'orb' && e.kind !== 'beam' && e.kind !== 'punch') audio.play('headshot', { pos, gain: e.kind === 'shot' ? 1 : 0.6 });
+      if (e.kind === 'pistol' || e.kind === 'ak') { fx.bulletHit(e.at ? V(e.at.x, e.at.y, e.at.z) : V(pos.x, pos.y + f.h * 0.6, pos.z), 0.12); a.jolt(0.3, -0.8); }
+      if (e.kind === 'shot' || e.kind === 'deagle') { fx.bulletHit(e.at ? V(e.at.x, e.at.y, e.at.z) : V(pos.x, pos.y + f.h * 0.62, pos.z), clamp(e.amount / 45, 0.35, 1)); a.jolt(1.2, -4 * clamp(e.amount / 40, 0.3, 1)); }
+      if (e.kind === 'beam') { fx.orbBurst(V(e.at.x, e.at.y, e.at.z), null, 'beam'); a.jolt(1.2, -4); }
+      if (e.kind === 'slam') fx.hitSpark(V(pos.x, pos.y + 0.7, pos.z), 0.6);
+      if (mine) {
+        const dx = e.from.x - pos.x, dz = e.from.z - pos.z, s = Math.sin(G.yaw), c = Math.cos(G.yaw);
+        ui.damageTaken({ angle: Math.atan2(-dx * c + dz * s, dx * s + dz * c), amount: e.amount }); fx.shake(clamp(e.amount / 45, 0.25, 0.8));
+        if (f.hp > 0 && f.hp / f.maxHp < 0.3) audio.play('low_hp');
+      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga'].includes(e.kind) ? undefined : e.part, crit: e.crit });
+      break;
+    }
+    case 'edge': {
+      const p = V(e.pos.x, e.pos.y, e.pos.z); stage.zap?.(p); if (!mine || G.blend > 0.5) fx.bulletHit(p, 0.4); a.flash = 1; a.jolt(1, -3); audio.play('arc_hit', { pos: e.pos, rate: 0.7 });
+      if (!mine) break;
+      const s = Math.sin(G.yaw), c = Math.cos(G.yaw), dx = -e.n.x, dz = -e.n.z; ui.damageTaken({ angle: Math.atan2(-dx * c + dz * s, dx * s + dz * c), amount: e.amount }); fx.shake(0.35);
+      if ((G.zapT ?? -9) < performance.now() - 6000) ui.toast('別碰結界，貼著會一直扣血'); G.zapT = performance.now();
+      if (f.hp > 0 && f.hp / f.maxHp < 0.3) audio.play('low_hp');
+      break;
+    }
+    case 'falling': audio.play('fall', { pos }); break;
+    case 'ko': fx.shake(0.3); if (!mine) ui.toast('擊倒！血量已補滿'); break;
+    case 'respawn': a.root.visible = true; if (mine) { G.yaw = f.yaw; G.pitch = 0; } live.auras[e.f]?.set(false); break;
+    case 'abyss': fx.abyss(V(e.pos.x, -12.5, e.pos.z)); live.actors[e.f].root.visible = false; break;
+    case 'death':
+      if (near) fx.shake(0.6);
+      if (G.rule === 'ffa') { const by = e.by >= 0 ? G.match.fighters[e.by].id : null; ui.match.kill(by, f.id, e.reason, mine ? 'foe' : byMe ? 'mine' : ''); if (mine) G.killer = e.by; }
+      break;
+  }
+}

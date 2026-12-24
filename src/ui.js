@@ -1,0 +1,840 @@
+// 遊戲介面：載入、選角、戰鬥 HUD、暫停、結算。樣式在 style.css，由主程式自行注入。
+import { fillFoes } from './rules.js';
+import { createMatchUI } from './ui-match.js';
+import { createLobbyUI } from './ui-lobby.js';
+import { TEMPLATE, OVER, kbds, SIDES } from './ui/template.js';
+import { CHAR_IDS, CHARS, MODES, TRAIN_MAPS, MAPS, STORE, DIFFS, DUMMIES, MOVE_T, KEYS_TOUCH, TAIL_T, MOVE_D, KEYS_DESKTOP, TAIL_D, esc, RATE, DEFAULT_TEXT, SKILL_KEYS } from './ui/content.js';
+import { idb, clamp01, fmtClock } from './ui/util.js';
+import { SKIN, ICONS, HP_ICON, GUNS, ART_DEFS, ART, KIND_SKILL } from './ui/icons.js';
+export { icon } from './ui/icons.js';
+export { CHARS, CHAR_IDS, MAPS } from './ui/content.js';
+
+export function createUI(rootEl, handlers = {}) {
+  const reduce = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const root = document.createElement('div');
+  root.className = 'vs-ui';
+  root.dataset.screen = 'none';
+  root.innerHTML = TEMPLATE;
+  const over = document.createElement('div');
+  over.className = 'vs-ui vs-over';
+  over.innerHTML = OVER;
+  rootEl.append(root, over);
+  const $ = (s, el = root) => el.querySelector(s);
+  const $$ = (s, el = root) => [...el.querySelectorAll(s)];
+  const sound = (n) => handlers.onSound?.(n);
+
+  // 預先建立、可重複播放的動畫，播放時不配置記憶體也不強制重排
+  const fx = (el, frames, reduced, opts) => {
+    if (!el.animate) return { play() {}, stop() {} };
+    const a = el.animate(reduce ? reduced : frames, { fill: 'none', ...opts });
+    a.cancel();
+    return { play() { a.cancel(); a.play(); }, stop() { a.cancel(); } };
+  };
+  const FADE = [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }];
+
+  // ── 設定 ──
+  const coarse = !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const settings = { sens: 1, volume: 0.7, quality: coarse ? 'low' : 'high', boxes: false };
+  let difficulty = 'normal';
+  const pick = { char: 'nailong', foe: 'kangshen', f1: 'jiyue', f2: 'niko', map: 'lotus', mode: 'duel', tmap: 'training' };   // 目前選擇，會記住；tmap 是訓練模式的場地
+  const train = { dummy: 'still', noCd: false };
+  const lob = () => (pick.mode === 'online' ? ui.lobby.state : null);
+  const curMap = () => (pick.mode === 'train' ? pick.tmap : lob()?.stage === 'room' ? lob().map : pick.map);
+  const idOf = (k) => (k !== 'char' && lob() ? lob().foe?.char || null : pick[k]);      // 線上時對手由對方決定，還沒加入就是 null
+  const chosen = () => ({ char: pick.char, foe: pick.foe, foes: [pick.foe, pick.f1, pick.f2], map: curMap(), mode: pick.mode });
+  const FOUR = ['char', 'foe', 'f1', 'f2'];
+  // 大亂鬥四個角色不重複：選到別人用的就互換
+  const spread = (was, o) => {
+    for (const k of FOUR) if (o?.[k]) { const j = FOUR.find((q) => q !== k && pick[q] === pick[k]); if (j) pick[j] = was[k]; }
+    [pick.foe, pick.f1, pick.f2] = fillFoes(CHAR_IDS, pick.char, [pick.foe, pick.f1, pick.f2]);
+  };
+  const setPick = (o) => {
+    if (CHARS[o?.char]) pick.char = o.char;
+    for (const k of ['foe', 'f1', 'f2']) if (CHARS[o?.[k]]) pick[k] = o[k];
+    if (MODES.some(([v]) => v === o?.mode)) pick.mode = o.mode;
+    if (TRAIN_MAPS.some(([v]) => v === o?.tmap)) pick.tmap = o.tmap;
+    if (MAPS.some(([v]) => v === o?.map)) pick.map = o.map;
+  };
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s) {
+      if (s.sens >= 0.2 && s.sens <= 3) settings.sens = +s.sens;
+      if (s.volume >= 0 && s.volume <= 1) settings.volume = +s.volume;
+      if (s.quality === 'high' || s.quality === 'low') settings.quality = s.quality;
+      settings.boxes = s.boxes === true;
+      if (DIFFS.some(([v]) => v === s.difficulty)) difficulty = s.difficulty;
+      setPick(s);
+      if (DUMMIES.some(([v]) => v === s.dummy)) train.dummy = s.dummy;
+      train.noCd = s.noCd === true;
+    }
+  } catch { /* 無法使用 localStorage 時用預設值 */ }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ ...settings, difficulty, ...pick, ...train })); } catch { /* 忽略 */ } };
+
+  const ranges = $$('input[type=range]');
+  const showRange = (r) => {
+    const v = settings[r.dataset.set];
+    r.value = v;
+    r.style.setProperty('--f', `${((v - r.min) / (r.max - r.min)) * 100}%`);
+    r.nextElementSibling.textContent = r.dataset.set === 'sens' ? v.toFixed(2) : `${Math.round(v * 100)}%`;
+  };
+  const showTrain = () => {
+    $$('input[name=vs-diff], input[name=vs-tdiff]').forEach((r) => { r.checked = r.value === difficulty; });
+    $$('input[name^=vs-dummy]').forEach((r) => { r.checked = r.value === train.dummy; });
+    $$('input[name=vs-cd]').forEach((r) => { r.checked = (r.value === 'none') === train.noCd; });
+    root.dataset.dummy = train.dummy;
+  };
+  const showSettings = () => {
+    ranges.forEach(showRange);
+    $$('input[name=vs-qual]').forEach((r) => { r.checked = r.value === settings.quality; });
+    $$('input[name=vs-boxes]').forEach((r) => { r.checked = (r.value === 'on') === settings.boxes; });
+    showTrain();
+    showMusic();
+  };
+  root.addEventListener('input', (e) => {
+    const key = e.target.dataset?.set;
+    if (!key) return;
+    settings[key] = +e.target.value;
+    showRange(e.target);
+    save();
+    handlers.onSettings?.({ ...settings });
+  });
+  root.addEventListener('change', (e) => {
+    if (e.target.name === 'vs-qual') { settings.quality = e.target.value; handlers.onSettings?.({ ...settings }); }
+    else if (e.target.name === 'vs-boxes') { settings.boxes = e.target.value === 'on'; handlers.onSettings?.({ ...settings }); }
+    else if (e.target.name === 'vs-diff' || e.target.name === 'vs-tdiff') { difficulty = e.target.value; showTrain(); handlers.onTrain?.({ ...train, difficulty }); }
+    else if (e.target.name === 'vs-dummy-a' || e.target.name === 'vs-dummy-b') ui.setTrain({ dummy: e.target.value });
+    else if (e.target.name === 'vs-cd') ui.setTrain({ noCd: e.target.value === 'none' });
+    else if (e.target.name === 'vs-mode') choose({ mode: e.target.value });
+    else if (e.target.name === 'vs-char') { skill = 0; choose({ [side]: e.target.value }); }
+    else if (e.target.name === 'vs-map') choose({ [mapKey()]: e.target.value });
+    else if (e.target.name === 'vs-music') { if (e.target.value === 'off') useMusic(false); else if (music.blob) useMusic(true); else pickFile.click(); }
+    else return;
+    save();
+    sound('ui_click');
+  });
+
+  // ── 新宿音樂：內建或自選音檔 ──
+  const music = { on: false, blob: null, name: '' };
+  const pickFile = $('.mpick');
+  function showMusic() {
+    $$('input[name=vs-music]').forEach((r) => { r.checked = (r.value === 'on') === music.on; });
+    $('.mfile').hidden = !music.on;
+    $('.mfile span').textContent = music.name;
+  }
+  const useMusic = async (on) => {
+    music.on = on;
+    showMusic();
+    idb('readwrite', (s) => s.put(on, 'musicOn')).catch(() => {});
+    const blob = on ? music.blob : null;
+    // 主程式若回傳會失敗的 Promise（無法解碼），就退回內建曲
+    try { await handlers.onMusicFile?.(blob); return true; }
+    catch { if (blob && music.blob === blob) { music.blob = null; useMusic(false); ui.toast('這個音檔無法播放，改用內建音樂'); } return false; }
+  };
+  pickFile.addEventListener('cancel', () => showMusic());
+  pickFile.addEventListener('change', async (e) => {
+    e.stopPropagation();
+    const f = pickFile.files[0];
+    pickFile.value = '';
+    if (!f || (f.type && !/^(audio|video)\/|ogg/.test(f.type))) { showMusic(); if (f) ui.toast('請選擇音樂檔'); return; }
+    music.blob = f; music.name = f.name;
+    if (!await useMusic(true)) return;
+    idb('readwrite', (s) => { s.put(f, 'music'); return s.put(f.name, 'musicName'); }).then(() => ui.toast('新宿音樂已換成你的音檔'), () => ui.toast('已換成你的音檔，但無法保存，只用於這次'));
+  });
+  Promise.all(['music', 'musicName', 'musicOn'].map((k) => idb('readonly', (s) => s.get(k)))).then(([blob, name, on]) => {
+    if (!blob || music.blob) return;
+    music.blob = blob; music.name = name || '自選音檔';
+    if (on) useMusic(true); else showMusic();
+  }).catch(() => {});
+
+  const markTouch = () => { for (const el of [root, over]) el.classList.toggle('is-touch', touch); applySkin(); };
+  const applySkin = () => { ui.hudSkin = touch ? '' : SKIN[meChar] || ''; root.dataset.hud = ui.hudSkin; };
+
+  // ── 畫面切換 ──
+  let screen = 'none';
+  let paused = false;      // 暫停面板開著（含選角畫面的設定模式）
+  let shownAt = 0;
+  let meChar = pick.char;
+  let touch = coarse;
+  const setScreen = (s) => {
+    screen = s;
+    shownAt = performance.now();
+    root.dataset.screen = s;
+    if (root.contains(document.activeElement)) document.activeElement.blur();
+  };
+  const focusBtn = (sel) => { if (!touch) $(sel).focus({ preventScroll: true }); };
+
+  const tbody = $('.pause tbody');
+  const buildKeys = () => {
+    const c = screen === 'hud' ? meChar : pick.char, door = curMap() === 'lotus';
+    $('.kc').textContent = CHARS[c].name;
+    const rows = touch ? [...MOVE_T, ...KEYS_TOUCH[c], ...TAIL_T] : [...MOVE_D, ...KEYS_DESKTOP[c], ...TAIL_D];
+    if (root.dataset.train && !touch) rows.splice(-1, 0, ['X', '切換木樁動作'], ['C', '無限技能開關'], ['T', '重設位置與掩體']);
+    tbody.innerHTML = rows.filter((r) => r[2] !== 'door' || door).map(([k, a]) => `<tr><th scope="row"><kbd>${k}</kbd></th><td>${esc(ui.skillText(c, a))}</td></tr>`).join('');
+  };
+  const openPanel = (mode) => {
+    paused = true;
+    buildKeys();
+    for (const s of ['.sel', '.end']) $(s).inert = true;   // 面板開著時，Tab 不會跑到後面的畫面
+    shownAt = performance.now();
+    root.dataset.panel = root.dataset.mode = mode;
+    $('#vs-pause-t').textContent = mode === 'settings' ? '設定' : '暫停';
+    showSettings();
+    focusBtn(mode === 'settings' ? '[data-do=close]' : '[data-do=resume]');
+  };
+  const closePanel = () => {
+    paused = false;
+    for (const s of ['.sel', '.end']) $(s).inert = false;
+    delete root.dataset.panel;
+    if ($('.pause').contains(document.activeElement)) document.activeElement.blur();
+  };
+
+  // ── 選角與選圖 ──
+  let side = 'char';       // 目前分頁：正在選你或電腦
+  let skill = 0;           // 右側分頁：0＝介紹，其餘為技能
+  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster');
+  const showSkill = (i) => {
+    const c = CHARS[pick[side]], s = c.skills[i - 1];
+    $('.about h3 b').textContent = s ? s.name : '角色介紹';
+    $('.about h3 span').innerHTML = s ? kbds(s.keys) : '';
+    $('.about p').textContent = ui.skillText(pick[side], s ? s.desc : c.intro);
+    [...skillsEl.children].forEach((b, k) => { b.classList.toggle('peek', k === i); });
+  };
+  const setSkill = (i) => {
+    skill = i;
+    [...skillsEl.children].forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; });
+    showSkill(i);
+  };
+  const selEl = $('.sel');
+  const swapFx = fx(rp, [{ opacity: 0, transform: 'translateX(-18px)' }, { opacity: 1, transform: 'none' }], [{ opacity: 0.4 }, { opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  const paintPick = () => {
+    const id = pick[side], c = CHARS[id], L = lob(), room = L?.stage === 'room' && !!L.foe;
+    root.dataset.side = side;
+    root.dataset.pmode = pick.mode;
+    selEl.dataset.char = id;
+    const foeTag = L ? '對手' : pick.mode === 'train' ? '木樁' : '電腦';
+    $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
+    $('.start').disabled = !!L && !!L.count; root.classList.toggle('picklock', room && (L.me.ready || !!L.count)); root.classList.toggle('maplock', room && L.role === 'guest');
+    $$('input[name=vs-mode]').forEach((r) => { r.checked = r.value === pick.mode; });
+    for (const [k] of SIDES) {
+      const pid = idOf(k), p = CHARS[pid] || { name: '等待加入', face: '' }, tag = k === 'char' ? '你' : foeTag;
+      for (const b of $$(`.sel [data-side=${k}]`)) {
+        b.dataset.char = pid || ''; b.disabled = !!L; $('small', b).textContent = room ? `${tag}　${(k === 'char' ? L.me : L.foe).ready ? '已準備' : '選角中'}` : tag; b.classList.toggle('rdy', room && (k === 'char' ? L.me : L.foe).ready);
+        b.classList.toggle('on', k === side || !!L);
+        $('b', b).textContent = p.name;
+        const f = $('.fc', b);
+        f.innerHTML = p.face; b.setAttribute('aria-label', `${tag}：${p.name}${L ? '' : '，點選更換'}`);
+        b.setAttribute('aria-selected', k === side); b.tabIndex = k === side ? 0 : -1;
+      }
+    }
+    roster.setAttribute('aria-label', side === 'char' ? '選擇你的角色' : `選擇${foeTag}`);
+    for (const l of roster.children) {
+      const v = l.dataset.char;
+      $('input', l).checked = v === id;
+      l.classList.toggle('is-me', v === pick.char);
+      l.classList.toggle('is-foe', v === idOf('foe') || (pick.mode === 'ffa' && (v === pick.f1 || v === pick.f2)));
+      $('.mk.foe', l).textContent = foeTag;
+    }
+    $$('input[name=vs-map]').forEach((r) => { r.checked = r.value === curMap(); });
+    if (rp.dataset.char !== id) {
+      rp.dataset.char = id;
+      $('.role', rp).textContent = c.role;
+      $('h2', rp).textContent = c.name;
+      const wide = [...c.name].reduce((n, k) => n + (k.charCodeAt(0) < 256 ? 0.6 : 1), 0);
+      $('h2', rp).style.zoom = wide > 4.1 ? Math.max(0.28, 4.1 / wide) : '';     // 長名字縮小，不截斷
+      $$('.traits dd').forEach((d, i) => { const n = RATE[id][i]; d.setAttribute('aria-label', `${n}／5`); [...d.children].forEach((p, k) => p.classList.toggle('on', k < n)); });
+      swapFx.play();
+      skillsEl.innerHTML = [{ icon: 'info', name: '角色介紹', keys: ['介紹'] }, ...c.skills].map((s, i) => `<button type="button" role="tab" aria-controls="vs-about" data-skill="${i}" aria-label="${esc(s.name)}">${ICONS[s.icon]}<b>${s.keys[0]}</b></button>`).join('');
+    }
+    setSkill(Math.min(skill, c.skills.length));
+  };
+  const choose = (o) => {
+    const was = { ...pick };
+    if (lob()?.stage === 'room' && ((o?.char && root.classList.contains('picklock')) || (o?.map && (lob().role === 'guest' || lob().count)))) { paintPick(); return; }
+    setPick(o);
+    if (pick.mode !== was.mode && was.mode === 'online') handlers.onLobby?.('leave');
+    if (pick.mode === 'ffa') spread(was, o);
+    if (FOUR.includes(o?.side)) side = o.side;
+    if (pick.mode === 'online' || (pick.mode !== 'ffa' && side.length === 2)) side = 'char';
+    if (pick.mode === 'online') { handlers.onLobby?.('pick', pick.char); if (o?.map || lob().stage !== 'room') handlers.onLobby?.('map', pick.map); }
+    paintPick();
+    handlers.onSelect?.({ ...chosen(), show: pick[side] });
+  };
+  const mapKey = () => (pick.mode === 'train' ? 'tmap' : 'map');
+  const setSide = (s) => { if (s === side) return; skill = 0; choose({ side: s }); sound('ui_click'); };
+  const step = (key, list, d) => {
+    if (key === side) skill = 0;
+    if (key === 'map') key = mapKey();
+    choose({ [key]: list[(list.indexOf(pick[key]) + d + list.length) % list.length] });
+    save();
+    sound('ui_click');
+  };
+  const mouseIn = (el, fn) => el.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') fn(e); });
+  for (const l of roster.children) l.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sound('ui_hover'); });
+  mouseIn(skillsEl, (e) => { const b = e.target.closest('[data-skill]'); if (b) showSkill(+b.dataset.skill); });
+  skillsEl.addEventListener('pointerleave', () => showSkill(skill));
+  $('.sel').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-side], [data-skill]');
+    if (!b) return;
+    if (b.dataset.side) setSide(b.dataset.side); else { setSkill(+b.dataset.skill); sound('ui_click'); }
+  });
+  const start = () => { if (modBusy) return; if (pick.mode === 'online') { if (lob().stage === 'room') { sound('ui_click'); handlers.onLobby?.('ready'); } return; } sound('ui_click'); save(); handlers.onStart?.({ ...chosen(), difficulty, train: pick.mode === 'train' ? { ...train, difficulty } : null }); };
+
+  // ── 外觀與文字 Mod ──
+  let modBusy = false, modText = {};           // modText：角色 → { 預設文字: 新文字 }
+  const modFile = $('.modfile');
+  const modRun = async (fn) => {
+    if (modBusy) return;
+    modBusy = true; $('.sel').inert = true; root.classList.add('modbusy');
+    try { ui.toast(await fn()); } catch (err) { ui.toast(`Mod 沒有套用：${err?.message || '檔案無法讀取'}`); }
+    modBusy = false; root.classList.remove('modbusy'); if (!paused) $('.sel').inert = false;
+  };
+  modFile.addEventListener('change', (e) => {
+    e.stopPropagation();
+    const f = modFile.files[0]; modFile.value = '';
+    if (f) modRun(() => handlers.onModFile(f));
+  });
+
+  // ── 按鈕 ──
+  const actions = {
+    modpick: () => { sound('ui_click'); modFile.click(); },
+    modreset: () => { sound('ui_click'); modRun(() => handlers.onModReset()); },
+    start,
+    settings: () => { sound('ui_click'); openPanel('settings'); },
+    close: () => { sound('ui_click'); closePanel(); },
+    resume: () => { sound('ui_click'); handlers.onResume?.(); },
+    again: () => { sound('ui_click'); handlers.onRestart?.(); },
+    menu: () => { sound('ui_click'); handlers.onMenu?.(); },
+    mpick: () => pickFile.click(),
+    reroll: () => { sound('ui_click'); const f = fillFoes(CHAR_IDS, pick.char); side = 'char'; choose({ foe: f[0], f1: f[1], f2: f[2] }); save(); },
+    onew: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create'); },
+    oleave: () => { sound('ui_click'); handlers.onLobby?.('leave'); },
+    ocopy: () => { sound('ui_click'); ui.lobby.copy(); },
+    noticeok: () => { sound('ui_click'); ui.match.closeNotice(); },
+    rot: () => { over.classList.add('rot-ok'); },
+  };
+  const onClick = (e) => {
+    const b = e.target.closest?.('button[data-do]');
+    if (b && !b.disabled) actions[b.dataset.do]();
+  };
+  root.addEventListener('click', onClick);
+  over.addEventListener('click', onClick);
+  for (const b of $$('button')) b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sound('ui_hover'); });
+  root.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ── 選單鍵盤操作（戰鬥中的按鍵由 input.js 處理）──
+  addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    const used = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const t = e.target;
+    if (ui.match.noticeOpen) { if (e.code === 'Enter' || e.code === 'Escape') { used(); actions.noticeok(); } return; }
+    if (t.type === 'text') return;      // 正在輸入房號
+    if (paused) {
+      if (e.code === 'Escape' && performance.now() - shownAt > 250) {
+        used();
+        if (root.dataset.panel === 'settings') actions.close(); else actions.resume();
+      }
+    } else if (screen === 'end') {
+      if (e.code === 'KeyR') { used(); actions.again(); }
+    } else if (screen === 'select') {
+      const dir = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.code];
+      const arrows = t.tagName !== 'INPUT';      // 單選鈕自己處理方向鍵
+      if (dir && t.getAttribute?.('role') === 'tab') {      // 分頁列：方向鍵在分頁間移動
+        used();
+        const tabs = [...t.parentNode.children].filter((q) => q.getAttribute('role') === 'tab'), n = tabs[(tabs.indexOf(t) + dir + tabs.length) % tabs.length];
+        n.click();
+        n.focus({ preventScroll: true });
+      } else if (e.code === 'KeyA' || (arrows && dir === -1)) { used(); step(side, CHAR_IDS, -1); }
+      else if (e.code === 'KeyD' || (arrows && dir === 1)) { used(); step(side, CHAR_IDS, 1); }
+      else if (e.code === 'KeyQ') { used(); if (pick.mode === 'ffa') setSide(FOUR[(FOUR.indexOf(side) + 1) % 4]); else if (pick.mode !== 'online') setSide(side === 'char' ? 'foe' : 'char'); }
+      else if (e.code === 'KeyM') { used(); step('map', (pick.mode === 'train' ? TRAIN_MAPS : MAPS).map(([v]) => v), 1); }
+      else if (e.code === 'KeyT') { used(); step('mode', MODES.map(([v]) => v), 1); }
+      else if (e.code === 'Enter' && t.tagName !== 'BUTTON') { used(); start(); }
+    }
+  });
+
+  // ── HUD ──
+  const hud = $('.hud');
+  const slotsEl = $('.slots');
+  const mkFighter = (sel) => {
+    const el = $(sel);
+    return { el, face: $('.face', el), name: $('.name', el), tag: $('.tag', el), num: $('.hpn b', el), max: $('.hpn i', el), fill: $('.fill', el), trail: $('.trail', el), seg: $('.seg', el), id: '', hp: -1, mx: -1, q: -1 };
+  };
+  const F = { me: mkFighter('.fighter.me'), foe: mkFighter('.fighter.foe') };
+  F.me.tag.textContent = '你';
+  const clockEl = $('.clock span');
+  const lowEl = $('.low');
+  const blindEl = $('.blind');
+  const aimer = $('.aimer');
+  const aimProg = $('.aimer .prog');
+  const scopeEl = $('.scope');
+  const scopeProg = $('.scope .prog');
+  const buffEl = $('.buffed');
+
+  const FLASH = [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1)', offset: 0.25 }, { opacity: 0, transform: 'scale(1.35)' }];
+  const views = { primary: [], secondary: [], e: [], g: [], pistol: [] };   // 每個技能的顯示元件（HUD 與觸控鈕各一）
+  let hudViews = {};
+  let slotEls = {}, ammoEls = {};
+  const mkView = (el) => ({ el, cd: $('.cd', el), txt: $('.cdt', el), flash: fx($('.flash', el), FLASH, FADE, { duration: 520, easing: 'ease-out' }), q: 0, t: 0, busy: false });
+  const paintCd = (v, cd, max) => {
+    const on = cd > 0.001;
+    const q = on ? Math.ceil(clamp01(cd / (max || 1)) * 180) : 0;
+    if (q !== v.q) { v.q = q; v.cd.style.setProperty('--p', q / 180); }
+    const t = !on ? 0 : cd >= 1 ? Math.ceil(cd) * 10 : Math.ceil(cd * 10);
+    if (t !== v.t) { v.t = t; v.txt.textContent = t === 0 ? '' : t >= 10 ? String(t / 10) : `0.${t}`; }
+    if (on !== v.busy) { v.busy = on; v.el.classList.toggle('busy', on); if (!on) v.flash.play(); }
+  };
+  const paintSlot = (slot, me) => {
+    const list = views[slot];
+    if (!me.cd) return;
+    const rl = slot === 'pistol' || (slot === 'primary' && me.weapon === 'ak') || (slot === 'e' && me.weapon === 'deagle');   // 有彈匣的武器顯示換彈，不顯示射速
+    const cd = rl ? me.reload || 0 : me.cd[slot] || 0;
+    const mx = rl ? me.reloadMax : me.cdMax ? me.cdMax[slot] || 1 : 1;
+    if (hudViews[slot]) paintCd(hudViews[slot], cd, mx);
+    if (skinViews[slot]) paintCd(skinViews[slot], cd, mx);
+    // 觸控攻擊鈕：拿手槍／沙鷹／AK 時顯示換彈進度
+    const pi = slot === 'primary' && (me.weapon === 'pistol' || me.weapon === 'deagle' || me.weapon === 'ak');
+    for (let i = 0; i < list.length; i++) paintCd(list[i], pi ? me.reload : cd, pi ? me.reloadMax : mx);
+  };
+
+  // ── 角色專屬佈局 ──
+  const skinEl = $('.skin');
+  let skinViews = {}, K = {}, kv = {};
+  const put = (key, v, fn) => { if (kv[key] !== v) { kv[key] = v; fn(v); } };      // 值有變才寫入 DOM
+  const BOX = '<div class="cd"></div><b class="cdt"></b><div class="flash"></div>';
+  const STATES = $('.fighter.me .states').outerHTML;
+  const buildSkin = () => {
+    const c = CHARS[meChar], kind = SKIN[meChar];
+    skinViews = {}; K = {}; kv = {}; feedRows.length = 0; F.me.el2 = null;
+    skinEl.className = `skin ${kind || ''}`;
+    if (!kind) { skinEl.innerHTML = ''; return; }
+    const by = Object.fromEntries(c.slots.map((s) => [s.slot, s])), key = (s) => `<kbd>${s.keys[0]}</kbd>`;
+    if (kind === 'cs') {
+      const arms = meChar === 'niko' ? ['primary', 'e'] : ['primary', 'pistol'], util = meChar === 'niko' ? ['secondary'] : ['g', 'secondary', 'e'];
+      skinEl.innerHTML = `<div class="cs-mid"><div class="cs-hp">${HP_ICON}<div><b>100</b><div class="ub"><i></i></div></div></div><div class="cs-em">${c.face}</div>
+        <div class="cs-am"><div><b></b><span></span></div><div class="ub"><i></i></div></div>${STATES}</div>
+        <div class="cs-arms">${arms.map((k) => `<div class="gun v-${k}"><div class="gi">${gunHTML(by[k].icon, GUNS[by[k].icon])}<span class="sn">${esc(by[k].name)}</span></div>${key(by[k])}<div class="rl"><div class="cd"></div><b class="cdt"></b><div class="flash"></div></div></div>`).join('')}
+        <div class="util">${util.map((k) => `<div class="ut v-${k}"><div class="ub2">${gunHTML(by[k].icon, ICONS[by[k].icon])}${BOX}</div><kbd>${k === 'secondary' ? 'Shift' : by[k].keys[0]}</kbd></div>`).join('')}</div></div>
+        <div class="cs-low"><div class="feed"></div><div class="cs-dmg"><small>造成傷害</small><b>0</b></div></div><div class="cs-place"></div>`;
+      for (const k of [...arms, ...util]) skinViews[k] = mkView($(`.v-${k}`, skinEl));
+      K = { hp: $('.cs-hp b', skinEl), hpBox: $('.cs-hp', skinEl), hpBar: $('.cs-hp i', skinEl), am: $('.cs-am b', skinEl), amBox: $('.cs-am', skinEl), mag: $('.cs-am span', skinEl), amBar: $('.cs-am i', skinEl), dmg: $('.cs-dmg b', skinEl), place: $('.cs-place', skinEl), guns: { sniper: $('.v-primary', skinEl), ak: $('.v-primary', skinEl), pistol: $('.v-pistol', skinEl), deagle: $('.v-e', skinEl) } };
+      F.me.el2 = $('.cs-mid', skinEl);
+    } else {
+      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl) ? [] : ['pas'];
+      const labels = sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
+      skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
+        <div class="lo-face">${c.face}</div>
+        <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}<kbd>${by[k].keys[0]}</kbd><span class="sn">${esc(by[k].name)}</span></div>`).join('')}</div>
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+        <div class="lo-items"><div class="ab v-pun">${sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}<kbd>左鍵</kbd></div><div class="ab">${ART.jump}<kbd>空白</kbd></div></div></div>`;
+      for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
+      K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
+      F.me.el2 = $('.lo', skinEl);
+    }
+    F.me.el2.classList.add('me');
+  };
+  const paintSkin = (me, s) => {
+    if (!ui.hudSkin || !me.def || !K.hp) return;
+    const hp = me.hp > 0 ? Math.max(1, Math.round(me.hp)) : 0, mx = me.maxHp;
+    put('hpw', Math.round(clamp01(me.hp / mx) * 200), (v) => { K.hpBar.style.transform = `scaleX(${v / 200})`; if (K.hpLag) K.hpLag.style.transform = `scaleX(${v / 200})`; });
+    put('low', hp <= mx * 0.3, (v) => K.hpBox.classList.toggle('few', v));
+    if (ui.hudSkin === 'cs') {
+      put('hp', hp, (v) => { K.hp.textContent = v; });
+      const sn = me.weapon === 'sniper', n = sn ? (me.cd.primary > 0 ? 0 : 1) : me.ammo, mag = sn ? 1 : me.mag, rl = me.reload > 0;
+      put('am', n, (v) => { K.am.textContent = v; });
+      put('mag', sn ? '/ ∞' : `/ ${mag}`, (v) => { K.mag.textContent = v; });
+      put('amw', Math.round(clamp01(rl ? 1 - me.reload / (me.reloadMax || 1) : sn ? 1 - me.cd.primary / (me.cdMax.primary || 1) : n / (mag || 1)) * 100), (v) => { K.amBar.style.transform = `scaleX(${v / 100})`; });
+      put('amf', !sn && n <= mag * 0.25, (v) => K.amBox.classList.toggle('few', v));
+      put('arm', me.weapon, (v) => { for (const g of new Set(Object.values(K.guns))) g?.classList.toggle('held', g === K.guns[v]); });
+      put('dmg', Math.round(me.dealt || 0), (v) => { K.dmg.textContent = v; });
+      put('map', s.map, (v) => { K.place.textContent = TRAIN_MAPS.find(([m]) => m === v)?.[1] || ''; });
+    } else if (me.def.slash) {      // 斬擊者：節奏條改為瞬步連斬充能
+      const d = me.def, cd = me.cd.secondary || 0;
+      put('atk', d.slash.damage, (v) => { K.atk.textContent = v; });
+      put('crit', d.cleave.damages.reduce((a, b) => a + b, 0), (v) => { K.crit.textContent = v; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0, (v) => K.spd.classList.toggle('few', v));
+      put('reg', d.shrine.fugaMax, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      put('rhy', Math.round(clamp01(1 - cd / (me.cdMax?.secondary || 1)) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', cd <= 0, (v) => K.rhy.classList.toggle('hot', v));
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
+    } else if (me.def.bolt) {      // Faker：節奏條改為閃現的充能與無敵時間
+      const d = me.def, gh = me.ghost > 0, cd = me.cd.secondary || 0;
+      put('atk', d.bolt.damage, (v) => { K.atk.textContent = v; });
+      put('crit', d.bolt.parts.head, (v) => { K.crit.textContent = `×${v}`; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0, (v) => K.spd.classList.toggle('few', v));
+      put('reg', d.wall.push, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      put('rhy', Math.round(clamp01(gh ? me.ghost / d.ghost : 1 - cd / (me.cdMax?.secondary || 1)) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', gh, (v) => K.rhy.classList.toggle('hot', v));
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
+    } else {
+      const d = me.def, p = d.punch, end = p.every + p.window, t = me.sincePunch, wait = Math.max(0, d.regen.delay - me.sinceHurt), hot = t >= p.every && t <= end;
+      put('atk', p.damage, (v) => { K.atk.textContent = v; });
+      put('crit', p.crit, (v) => { K.crit.textContent = `×${v}`; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0, (v) => K.spd.classList.toggle('few', v));
+      const reg = wait <= 0 ? `+${d.regen.rate}` : '0';
+      put('reg', reg, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('hpr', wait <= 0 && hp < mx ? reg : '', (v) => { K.hpr.textContent = v; });
+      put('zone', p.every / end, (v) => { K.zone.style.left = `${v * 100}%`; });
+      put('rhy', t < end ? Math.round((t / end) * 100) : 0, (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', hot, (v) => { K.rhy.classList.toggle('hot', v); K.pun.classList.toggle('hot', v); });
+      const n = me.chainT > 0 ? me.chain : 0;
+      put('chain', n, (v) => { K.chain.classList.toggle('on', v > 0); if (v) { K.chainN.textContent = `${v} 連段`; K.chainX.textContent = `下一招 +${Math.round(Math.min(v, d.chain.max) * d.chain.step * 100)}%`; } });
+      put('chainT', n ? Math.round(me.chainT / d.chain.hold * 100) : 0, (v) => { K.chainBar.style.transform = `scaleX(${v / 100})`; });
+      paintCd(skinViews.pas, wait, d.regen.delay);
+    }
+  };
+  const feedRows = [], gunArt = {};
+  const gunHTML = (n, fallback) => (gunArt[n] ? `<img class="i" alt="" src="${gunArt[n].url}" style="aspect-ratio:${gunArt[n].ratio.toFixed(3)}">` : fallback);
+
+  const setFighterId = (f, id) => {
+    if (f.id === id || !CHARS[id]) return;
+    f.id = id;
+    f.el.dataset.char = id;
+    f.face.innerHTML = CHARS[id].face;
+    f.name.textContent = CHARS[id].name;
+  };
+  const paintFighter = (f, d) => {
+    if (f.id !== d.id) setFighterId(f, d.id);
+    if (d.maxHp !== f.mx) {
+      f.mx = d.maxHp;
+      f.max.textContent = `/ ${Math.round(d.maxHp)}`;
+      f.seg.style.setProperty('--n', Math.max(1, d.maxHp / 25));
+    }
+    if (d.hp !== f.hp) {
+      const hp = d.hp > 0 ? Math.max(1, Math.round(d.hp)) : 0;
+      f.num.textContent = hp;
+      const q = clamp01(d.hp / (d.maxHp || 1));
+      const heal = q > f.q;
+      f.trail.classList.toggle('snap', heal);
+      f.fill.style.transform = f.trail.style.transform = `scaleX(${q.toFixed(4)})`;
+      f.hp = d.hp;
+      f.q = q;
+      f.el.classList.toggle('danger', q > 0 && q <= 0.3);
+    }
+  };
+
+  const setStatus = (f, d) => {
+    const flag = (k, on) => { if (on !== !!f[k]) { f[k] = on; f.el.classList.toggle(`is-${k}`, on); f.el2?.classList.toggle(`is-${k}`, on); } };
+    flag('aim', !!d.scoped);
+    flag('buff', !!d.buffed);
+    flag('blind', d.blind > 0);
+    flag('shield', d.shield > 0);
+    flag('slow', d.slow > 0);
+    flag('steady', d.steady > 0);
+    flag('safe', d.safe > 0);
+  };
+
+  // HUD 上次寫入的值；-1／null 代表尚未寫入
+  const last = { sec: -1, low: false, aim: false, aq: -1, afull: false, buff: false, view: '', scope: false, sq: -1, sfull: false };
+
+  const hitFx = fx($('.hm'), [{ opacity: 1, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: 0.35 }, { opacity: 0, transform: 'scale(.95)' }], FADE, { duration: 340, easing: 'ease-out' });
+  const hm = $('.hm');
+  const pool = (sel, frames, opts) => $$(sel).map((el) => ({ el, fx: fx(el, frames, FADE, opts) }));
+  const dmgs = pool('.dmg', [{ opacity: 0, translate: '0 .4em' }, { opacity: 1, translate: '0 0', offset: 0.12 }, { opacity: 1, translate: '0 -.7em', offset: 0.6 }, { opacity: 0, translate: '0 -1.300em' }], { duration: 800, easing: 'ease-out' });
+  const arcs = pool('.arc', [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 0.9, offset: 0.5 }, { opacity: 0 }], { duration: 1100, easing: 'linear' });
+  let dmgI = 0, arcI = 0;
+
+  const promptEl = $('.prompt');
+  const toastEl = $('.toast', over);
+  let toastT = 0;
+
+  // ── 載入 ──
+  const petals = $$('.load .front path');
+  const loadPct = $('.lt b');
+  const loadTxt = $('.lt span');
+  let lit = -1, pct = -1;
+
+  const trLast = {}, trEl = Object.fromEntries($$('.tr [data-t]').map((e) => [e.dataset.t, e]));
+
+  const ui = {
+    settings,
+    el: root,
+
+    setLoading(p, text) {
+      if (screen !== 'loading') { closePanel(); setScreen('loading'); }
+      p = clamp01(p);
+      const n = Math.round(p * petals.length);
+      if (n !== lit) { lit = n; petals.forEach((el, i) => el.classList.toggle('on', i < n)); }
+      const q = Math.round(p * 100);
+      if (q !== pct) { pct = q; loadPct.textContent = `${q}%`; }
+      if (text !== undefined && text !== loadTxt.textContent) loadTxt.textContent = text;
+    },
+
+    // 套用 Mod 的名稱：{ 角色: { displayName, skillNames } }；沒列出的一律回到預設文字
+    setMods(mods = {}) {
+      modText = {};
+      for (const id of CHAR_IDS) {
+        const c = CHARS[id], d = DEFAULT_TEXT[id], m = mods[id] || {}, sk = m.skillNames || {}, map = {};
+        c.name = m.displayName || d.name;
+        c.skills.forEach((s, i) => { const v = sk[SKILL_KEYS[id][i]]; s.name = v || d.skills[i]; if (v) map[d.skills[i]] = v; });
+        c.slots.forEach((s, i) => { const v = sk[s.slot]; s.name = v || d.slots[i]; if (v) map[d.slots[i]] ??= v; });
+        if (m.displayName) map[d.name] = m.displayName;
+        modText[id] = { map, names: sk, re: Object.keys(map).length ? new RegExp(Object.keys(map).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null };
+        const l = $(`.roster [data-char=${id}]`);
+        $('b', l).textContent = c.name; $('input', l).setAttribute('aria-label', `${c.name}，${c.role}`);
+      }
+      delete rp.dataset.char; delete slotsEl.dataset.for; F.me.id = F.foe.id = '';
+      $('[data-do=modreset]').disabled = !Object.keys(mods).length;
+      if (screen === 'select') choose({ side });
+    },
+    // 主程式算好的 3D 頭像與武器圖
+    setArt({ faces = {}, guns = {} }) {
+      Object.assign(gunArt, guns);
+      for (const [id, url] of Object.entries(faces)) {
+        CHARS[id].face = `<img class="i" alt="" src="${url}">`;
+        $(`.roster [data-char=${id}] .i`).outerHTML = CHARS[id].face;
+      }
+      F.me.id = F.foe.id = '';
+      if (screen === 'select') paintPick();
+    },
+    charName: (id) => CHARS[id]?.name || '',
+    // 句子裡的預設技能名換成 Mod 的名稱
+    skillText: (id, s) => { const t = modText[id]; return t?.re ? s.replace(t.re, (k) => t.map[k]) : s; },
+    shortName: (id, key) => { const v = modText[id]?.names[key]; return v ? [...v].slice(0, 4).join('') : ''; },
+
+    // 目前（或上次記住的）選擇，建立後即可讀
+    get selection() { return chosen(); },
+
+    // 訓練選項：介面與快捷鍵共用
+    setTrain(o) { Object.assign(train, o); showTrain(); save(); handlers.onTrain?.({ ...train, difficulty }); },
+    paintTraining(v) {
+      const w = (k, t) => { if (trLast[k] !== t) { trLast[k] = t; trEl[k].textContent = t; } };
+      for (const k of ['sum', 'n', 'last', 'best']) w(k, String(Math.round(v[k])));
+      w('dps', String(Math.round(v.dps))); w('dist', `${v.dist.toFixed(1)} m`);
+      w('dummy', DUMMIES.find(([k]) => k === v.dummy)?.[1] || ''); w('noCd', v.noCd ? '開' : '關');
+    },
+
+    // 省略的欄位沿用上次選擇；顯示後會呼叫一次 onSelect 讓背景同步
+    showSelect(o) {
+      closePanel();
+      delete root.dataset.train;
+      showSettings();
+      setScreen('select'); ui.match.phase('SELECT'); ui.match.ping(null);
+      skill = 0;
+      choose({ side: 'char' });
+    },
+
+    // opt：{ mode: 'duel'|'ffa'|'train', foes: [{ id }], online }
+    showHUD(char, foe, tr = null, opt = {}) {
+      closePanel();
+      if (tr) root.dataset.train = '1'; else delete root.dataset.train;
+      F.foe.tag.textContent = tr ? '木樁' : opt.online ? '對手' : '電腦';
+      root.classList.toggle('online', !!opt.online);
+      $('.pause [data-do=resume] span').textContent = tr ? '繼續訓練' : '繼續對戰';
+      $('.pause [data-do=again] span').textContent = tr ? '重設位置' : '重新開始';
+      $('.pause [data-do=menu] span').textContent = opt.online ? '離開對戰' : '返回選角';
+      if (CHARS[char]) meChar = char;
+      setScreen('hud');
+      root.dataset.me = meChar;
+      if (slotsEl.dataset.for !== meChar) {
+        slotsEl.dataset.for = meChar;
+        slotsEl.innerHTML = CHARS[meChar].slots.map((s) => `<div class="slot s-${s.slot}"><div class="box">${ICONS[s.icon]}<div class="cd"></div><b class="cdt"></b><div class="flash"></div>${s.ammo ? '<b class="ammo"></b>' : ''}</div>${kbds(s.keys)}<span class="sn">${esc(s.name)}</span></div>`).join('');
+        hudViews = {}; slotEls = {}; ammoEls = {}; last.ammo = last.ammoE = last.weapon = null;
+        for (const s of CHARS[meChar].slots) {
+          slotEls[s.slot] = $(`.s-${s.slot}`, slotsEl);
+          if (s.slot !== 'jump') hudViews[s.slot] = mkView(slotEls[s.slot]);
+          if (s.ammo) ammoEls[s.slot] = $('.ammo', slotEls[s.slot]);
+        }
+      }
+      buildSkin(); applySkin();
+      ui.match.setup({ mode: opt.mode || 'duel', meId: meChar, foeId: CHARS[foe] ? foe : pick.foe, foes: opt.foes, wins: opt.wins, goal: opt.goal });
+      for (const k of ['aim', 'buff', 'blind', 'shield', 'slow', 'steady', 'safe']) { F.me[k] = false; F.me.el.classList.remove(`is-${k}`); }
+      setFighterId(F.me, meChar);
+      setFighterId(F.foe, CHARS[foe] ? foe : pick.foe);
+      ui.setPrompt(null);
+      ui.setScope(false, 0);
+      ui.setBlind(0);
+      ui.setLockHint(false);
+      hitFx.stop();
+      for (const d of dmgs) d.fx.stop();
+      for (const a of arcs) a.fx.stop();
+    },
+
+    showPause(on) {
+      if (on) openPanel('pause'); else closePanel();
+    },
+
+    // rows：結算表的每一列；title 大字；why 一句說明；score 回合比數
+    showEnd({ win, title, why, char, time, rows, score, online } = {}) {
+      closePanel();
+      if (CHARS[char]) meChar = char;
+      setScreen('end'); ui.setRematch(false, false);
+      root.dataset.me = meChar;
+      root.dataset.win = win ? '1' : '0';
+      $('.res strong').textContent = title || (win ? '勝利' : '落敗');
+      $('.why b').textContent = why;
+      ui.match.results(rows, score, time > 0 ? time : 0);
+      root.classList.toggle('online', !!online);
+      $('.why q').textContent = CHARS[meChar][win ? 'win' : 'lose'];
+      focusBtn('.end [data-do=again]');
+    },
+    clearFeed() { for (const r of feedRows) { clearTimeout(r.t); r.el.remove(); } feedRows.length = 0; },
+    // 線上再來一局要雙方同意
+    setRematch(me, foe) {
+      const b = $('.end [data-do=again]'); b.disabled = !!me;
+      $('span', b).textContent = me ? '等待對手同意…' : foe ? '對手想再來一局' : '再來一局（Rematch）';
+    },
+    // 大廳狀態改變
+    setLobby(s) { ui.lobby.paint(s); if (screen === 'end') ui.setRematch(s.again[0], s.again[1]); if (screen === 'select' && pick.mode === 'online') { if (s.me.char !== pick.char) setPick({ char: s.me.char }); paintPick(); if (s.stage === 'room') handlers.onSelect?.({ ...chosen(), show: pick.char }); } },
+    setMode(mode) { setPick({ mode }); },
+
+    // 每幀呼叫：只有數值真的改變時才寫入 DOM
+    updateHUD(s) {
+      const me = s.me, foe = s.foe;
+      if (me) {
+        paintFighter(F.me, me);
+        paintSlot('primary', me);
+        paintSlot('secondary', me);
+        paintSlot('e', me);
+        paintSlot('g', me);
+        setStatus(F.me, me);
+        paintSkin(me, s);
+        put('gap', me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
+        const prec = me.steady > 0 || me.still >= 0.15;
+        if (prec !== last.prec) { last.prec = prec; aimer.classList.toggle('prec', prec); }
+        const rel = me.reload > 0;
+        if (rel !== last.rel) { last.rel = rel; aimer.classList.toggle('reloading', rel); }
+        if (me.weapon) {
+          if (hudViews.pistol) paintSlot('pistol', me);
+          if (me.weapon !== last.weapon) {
+            last.weapon = me.weapon;
+            slotEls.primary?.classList.toggle('held', me.weapon === 'sniper' || me.weapon === 'ak');
+            slotEls.pistol?.classList.toggle('held', me.weapon === 'pistol');
+            slotEls.e?.classList.toggle('held', me.weapon === 'deagle');
+          }
+          if (ammoEls.pistol && me.ammo !== last.ammo) { last.ammo = me.ammo; ammoEls.pistol.textContent = me.ammo; ammoEls.pistol.classList.toggle('few', me.ammo <= 12 * 0.25); }
+          if (ammoEls.primary) {
+            const ak = me.mags?.ak ?? me.ammo;
+            if (ak !== last.ammo) { last.ammo = ak; ammoEls.primary.textContent = ak; ammoEls.primary.classList.toggle('few', ak <= 30 * 0.25); }
+          }
+          if (ammoEls.e) {
+            const dg = me.mags?.deagle ?? me.ammo;
+            if (dg !== last.ammoE) { last.ammoE = dg; ammoEls.e.textContent = dg; ammoEls.e.classList.toggle('few', dg <= 7 * 0.25); }
+          }
+        }
+        const low = me.hp > 0 && me.hp <= me.maxHp * 0.3;
+        if (low !== last.low) { last.low = low; lowEl.classList.toggle('on', low); }
+        const aim = !!me.scoped;
+        if (aim !== last.aim) { last.aim = aim; aimer.classList.toggle('on', aim); }
+        const q = Math.round(clamp01(rel ? 1 - me.reload / (me.reloadMax || 1) : me.charge) * 100);
+        if (q !== last.aq) { last.aq = q; aimProg.style.strokeDashoffset = 100 - q; }
+        const full = aim && q >= 100;
+        if (full !== last.afull) { last.afull = full; aimer.classList.toggle('fullc', full); }
+        const buff = !!me.buffed;
+        if (buff !== last.buff) { last.buff = buff; buffEl.classList.toggle('on', buff); hud.classList.toggle('has-buff', buff); }
+      }
+      if (foe) { paintFighter(F.foe, foe); setStatus(F.foe, foe); }
+      const sec = s.time > 0 ? Math.floor(s.time) : 0;
+      if (sec !== last.sec) { last.sec = sec; clockEl.textContent = fmtClock(sec); }
+      if (s.view !== last.view) { last.view = s.view; hud.dataset.view = s.view || 'fp'; }
+    },
+
+    // 技能還在冷卻時按下：圖示晃一下
+    deny(slot) {
+      for (const v of [hudViews[slot], skinViews[slot], ...(views[slot] || [])]) if (v && !reduce) v.el.animate?.([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '-2px' }, { translate: '0' }], { duration: 200 });
+    },
+    // 左下角戰況：同一招短時間內連續命中會合併成一列
+    feed({ by, mine, kind, amount, head, through }) {
+      const box = $('.feed', skinEl);
+      if (!box) return;
+      const now = performance.now(), prev = feedRows.at(-1), i = SKILL_KEYS[by].indexOf(KIND_SKILL[kind]);
+      const merge = prev && prev.mine === mine && prev.kind === kind && now - prev.at < 1500, r = merge ? prev : { el: document.createElement('p'), mine, kind, sum: 0, n: 0, head: false, through: false };
+      r.at = now; r.sum += amount; r.n++; r.head ||= !!head; r.through ||= !!through;
+      if (!merge) { r.el.className = mine ? 'mine' : 'foe'; feedRows.push(r); box.append(r.el); if (feedRows.length > 4) feedRows.shift().el.remove(); }
+      r.el.innerHTML = `<b>${mine ? '你' : esc(CHARS[by].name)}</b> ${esc(CHARS[by].skills[i]?.name || '')}${r.n > 1 ? ` ×${r.n}` : ''}${r.through ? ' 穿牆' : ''}${r.head ? ' 爆頭' : ''} <em>-${r.sum}</em>`;
+      clearTimeout(r.t); r.t = setTimeout(() => { const k = feedRows.indexOf(r); if (k >= 0) feedRows.splice(k, 1); r.el.remove(); }, 5000);
+    },
+
+    setPrompt(text) {
+      const str = text || null;
+      if (str === ui.promptText) return;
+      ui.promptText = str;
+      promptEl.classList.toggle('on', !!str);
+      if (str) {
+        // 「F 轉動石門」「按 F 轉動石門」「轉動石門」都可以
+        const m = /^\s*按?\s*([A-Za-z])\s*[：:]?\s+?(.+)$|^\s*按?\s*([A-Za-z])(?=[^\x00-\x7f])(.+)$/.exec(str);
+        const key = (m && (m[1] || m[3])) || 'F';
+        const label = ((m && (m[2] || m[4])) || str).trim();
+        promptEl.firstElementChild.textContent = key.toUpperCase();
+        promptEl.lastElementChild.textContent = label;
+        ui.promptLabel = label;
+      }
+      ui.onPrompt?.(str ? ui.promptLabel : null);
+    },
+
+    toast(text) {
+      clearTimeout(toastT);
+      if (!text) { toastEl.classList.remove('on'); return; }
+      toastEl.firstElementChild.textContent = text;
+      toastEl.classList.add('on');
+      toastT = setTimeout(() => toastEl.classList.remove('on'), Math.min(6000, 1800 + text.length * 110));
+    },
+
+    damageTaken({ angle = 0, amount = 0 } = {}) {
+      const a = arcs[arcI = (arcI + 1) % arcs.length];
+      a.el.style.transform = `rotate(${angle.toFixed(3)}rad)`;
+      a.el.style.setProperty('--w', (0.55 + clamp01(amount / 40) * 0.45).toFixed(2));
+      a.fx.play();
+    },
+
+    // 閃光彈：k 為 0~1 的白幕強度
+    setBlind(k) {
+      const q = Math.round(clamp01(k) * 50) / 50;
+      if (q !== last.blind) { last.blind = q; blindEl.style.opacity = q; }
+    },
+    toggleBoxes() { settings.boxes = !settings.boxes; save(); showSettings(); handlers.onSettings?.({ ...settings }); return settings.boxes; },
+
+    hitMarker({ amount, big, part, crit } = {}) {
+      hm.classList.toggle('head', part === 'head');
+      hm.classList.toggle('big', !!big);
+      hm.classList.toggle('crit', !!crit);
+      hitFx.play();
+      if (amount > 0) {
+        const d = dmgs[dmgI = (dmgI + 1) % dmgs.length];
+        d.el.textContent = Math.round(amount);      // 只留數字，要害用顏色與大小區分；連射時四個位置輪流，不會疊字
+        d.el.classList.toggle('head', part === 'head');
+        d.el.classList.toggle('big', !!big);
+        d.el.classList.toggle('crit', !!crit);
+        d.el.style.marginLeft = `${[1.6, 3.1, 2.2, 3.8][dmgI]}em`; d.el.style.marginBottom = `${[0, 0.9, 1.9, 2.6][dmgI]}em`;
+        d.fx.play();
+      }
+    },
+
+    setScope(on, charge = 0) {
+      on = !!on;
+      if (on !== last.scope) { last.scope = on; hud.classList.toggle('scoping', on); }
+      const q = on ? Math.round(clamp01(charge) * 100) : 0;
+      if (q !== last.sq) { last.sq = q; scopeProg.style.strokeDashoffset = 100 - q; }
+      const full = q >= 100;
+      if (full !== last.sfull) { last.sfull = full; scopeEl.classList.toggle('fullc', full); }
+    },
+
+    // ── 以下供 input.js 使用 ──
+    promptText: null,
+    promptLabel: '',
+    onPrompt: null,
+    setTouch(on) {
+      if (on === touch) return;
+      touch = on;
+      markTouch();
+      buildKeys();
+    },
+    setLockHint(on) { root.classList.toggle('need-lock', !!on); },
+    // 讓觸控鈕共用冷卻顯示；el 內需有 .cd、.cdt、.flash
+    setSkillViews(map) { for (const k of ['primary', 'secondary', 'e', 'g']) views[k] = map[k] ? [mkView(map[k])] : []; },
+  };
+
+  ui.match = createMatchUI({ $, root, over, chars: CHARS, esc, fmtClock, reduce });
+  ui.lobby = createLobbyUI({ $, root, toast: (t) => ui.toast(t), handlers });
+  markTouch();
+  buildKeys();
+  showSettings();
+  return ui;
+}

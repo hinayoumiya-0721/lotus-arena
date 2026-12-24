@@ -1,0 +1,18 @@
+// 戰鬥規則檢查：部位傷害、手槍、換彈、換槍、閃光彈。node tools/combat-test.mjs
+import { readFileSync } from 'node:fs';
+import { createMatch, emptyIntent, DT, hitboxes, hitPart, forward } from '../src/sim.js';
+const L = JSON.parse(readFileSync(new URL('../src/layout.json', import.meta.url), 'utf8'));
+let bad = 0; const ok = (n, c, x = '') => { console.log(c ? '通過' : '失敗', n, x); if (!c) bad++; };
+const setup = (dist = 9) => { const m = createMatch(L, ['nailong', 'kangshen']); m.frozen = false; const [n, k] = m.fighters; Object.assign(n.pos, { x: -7 - dist, y: 0, z: 0 }); Object.assign(k.pos, { x: -7, y: 0, z: 0 }); const a = emptyIntent(), b = emptyIntent(); a.yaw = Math.PI / 2; b.yaw = -Math.PI / 2; return { m, n, k, a, b, ev: [], step(c = 1) { while (c--) { m.step([a, b], DT); this.ev.push(...m.drain()); for (const q in b) if (/Pressed|Released/.test(q)) a[q] = b[q] = false; b.slot = 0; } } }; };
+const aim = (s, h) => { s.b.pitch = Math.atan2(h - s.k.pos.y - s.k.def.eye, Math.hypot(s.k.pos.x - s.n.pos.x, s.k.pos.z - s.n.pos.z)); };
+const snipe = (h, side) => { const s = setup(); s.step(5); aim(s, h); if (side) s.a.yaw = 0; const hp = s.n.hp; s.b.primary = s.b.primaryPressed = true; s.step(60); s.b.primary = false; s.b.primaryReleased = true; s.step(3); return [hp - s.n.hp, s.ev.find(e => e.type === 'hurt')?.part]; };
+for (const [h, p, d] of [[1.75, 'head', 60], [1, 'body', 40], [0.2, 'limb', 26]]) { const r = snipe(h); ok('狙擊 ' + p, r[1] === p && r[0] === d, r.join(' ')); }
+ok('側面打肚子不被手擋', snipe(1, true)[1] === 'body');
+ok('打過頭頂不中', snipe(2.3)[0] === 0);
+{ const s = setup(6); s.step(5); aim(s, 1); s.b.slot = 2; s.step(1); ok('按 2 換手槍', s.k.weapon === 'pistol'); s.b.primaryPressed = true; s.step(1); ok('換槍中不能開火', s.k.ammo === 12); s.step(30);
+  const hp = s.n.hp; for (let i = 0; i < 12; i++) { s.b.primaryPressed = true; s.step(13); } ok('手槍 12 發打完', s.ev.filter(e => e.type === 'pistol').length === 12, `傷害 ${hp - s.n.hp}`); ok('自動換彈', s.k.reload > 0); s.step(90); ok('換彈完成', s.k.ammo === 12 && s.k.reload === 0); s.b.swapPressed = true; s.step(30); ok('Q 換回大狙', s.k.weapon === 'sniper'); }
+const flash = (yaw, dist = 12) => { const s = setup(dist); s.step(5); s.a.yaw = yaw; s.b.pitch = 0.05; s.b.gPressed = true; s.step(2); let b = 0; for (let i = 0; i < 120; i++) { s.step(1); b = Math.max(b, s.n.blind); } return [b, s]; };
+{ const [f, s] = flash(Math.PI / 2), [r] = flash(-Math.PI / 2); ok('看著閃光彈會致盲', f > 1.2, f.toFixed(2) + ' 秒'); ok('背對影響很小', r < f * 0.4, r.toFixed(2) + ' 秒'); ok('閃光彈只爆一次並移除', s.ev.filter(e => e.type === 'flashbang').length === 1 && !s.m.nades.length); ok('冷卻中不能再丟', s.k.cd.g > 10); s.step(200); ok('致盲會結束', s.n.blind === 0); }
+{ const s = setup(3); s.k.pos.x = 7; s.n.pos.x = -7; s.n.pos.z = s.k.pos.z = 0; s.step(5); s.b.pitch = -0.3; s.b.gPressed = true; s.step(140); ok('隔著祭壇不致盲', s.n.blind === 0, '奶蛙 ' + s.n.blind); }
+{ let worst = 0; for (let i = 0; i < 400; i++) { const s = setup(); s.k.pos.x = -20 + (i % 20) * 2; s.k.pos.z = -13 + Math.floor(i / 20) * 1.3; s.k.pos.y = Math.max(0, s.m.world.groundAt(s.k.pos.x, s.k.pos.z, 0.3, 4)); s.b.yaw = i * 1.7; s.b.gPressed = true; s.step(100); if (s.m.nades.length) worst++; for (const e of s.ev) if (e.type === 'flashbang' && !Number.isFinite(e.pos.x + e.pos.y + e.pos.z)) worst++; } ok('400 個位置丟閃光彈都正常引爆', worst === 0, worst); }
+if (bad) process.exit(1);

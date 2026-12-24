@@ -1,0 +1,159 @@
+// 外觀與文字 Mod：讀取、檢查、保存，以及把外部模型接到原本的骨架與動畫上。不影響任何戰鬥數值。
+import * as THREE from 'three';
+
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺' };
+const ALIAS = { gojo: 'jiyue', space_fighter: 'jiyue', spacefighter: 'jiyue', teacher: 'jiyue', frog: 'nailong', sniper: 'kangshen', rifler: 'niko', unkillable_demon_king: 'faker', mage: 'faker', sukuna: 'slash_fighter', slasher: 'slash_fighter', slashfighter: 'slash_fighter' };
+
+// 技能鍵，順序與選角畫面的技能列相同；後面是可用的別名
+export const SKILLS = {
+  nailong: { primary: ['charge', 'lmb'], secondary: ['slam', 'rmb'], passive: ['belly'] },
+  kangshen: { primary: ['sniper', 'lmb'], pistol: [], g: ['flash', 'flashbang'], secondary: ['dash', 'rmb', 'shift'], e: ['gesture', 'ultimate'] },
+  jiyue: { primary: ['push', 'punch', 'repulsion', 'lmb'], secondary: ['shield', 'dash', 'blink', 'rmb', 'shift'], g: ['well', 'pull', 'gravity'], e: ['beam', 'field', 'domain', 'tide', 'ultimate'], passive: ['heal', 'regen'], crit: ['critical'] },
+  faker: { primary: ['pulse', 'arcane', 'lmb'], secondary: ['flash', 'dash', 'rmb', 'shift'], e: ['wall', 'guards', 'shuffle', 'ultimate'], g: ['taunt', 'shhh', 'shh'] },
+  slash_fighter: { primary: ['dismantle', 'slash', '解', 'lmb'], secondary: ['cleave', 'dash', '捌', 'rmb', 'shift'], e: ['shrine', 'domain', 'fuga', 'ultimate', '領域'] },
+  niko: { primary: ['ak', 'lmb'], secondary: ['strafe', 'dash', 'rmb', 'shift'], e: ['deagle', 'ultimate'], passive: ['slap'] },
+};
+// 特效配色鍵與別名
+export const COLORS = {
+  nailong: { hit: [], shock: ['shockwave', 'slam'] },
+  kangshen: { muzzle: [], tracer: [], hit: [], laser: [], aura: ['gesture'], afterimage: ['dash'] },
+  jiyue: { pull: ['gravity', 'well', 'attraction', '引力'], push: ['repulsion', 'orb', '斥力'], beam: ['pierce', 'collapse', '貫穿波', '光束'], beamCore: ['beam_core', 'core'], field: ['domain', 'tide', 'overload', '領域'], shield: ['buffer', '護盾'], crit: ['critical', '臨界重擊'], heal: ['regen', '自癒'], afterimage: ['dash', 'blink', '殘影'] },
+  faker: { bolt: ['pulse', 'orb', '脈衝'], flash: ['blink', '閃現'], wall: ['guards', '禁軍之牆'], afterimage: ['dash', '殘影'] },
+  slash_fighter: { slash: ['dismantle', '解', '斬擊'], cleave: ['heavy', 'black', '捌', '重斬'], domain: ['shrine', 'field', '領域'], fire: ['fuga', 'arrow', '火焰'], afterimage: ['dash', 'blink', '殘影'] },
+  niko: { muzzle: [], tracer: [], hit: [], slap: [], steady: ['strafe'], afterimage: ['dash'] },
+};
+const FIELDS = ['displayName', 'skillNames', 'vfxColors', 'glbBase64'];
+const NOTE = new Set(['id', 'character', 'characterId', 'target', 'name', 'version', 'author', 'description', 'format', 'comment', '$schema']);
+const MAX_JSON = 80e6;
+
+const charId = k => { const s = String(k).trim().toLowerCase(); return has(NAMES, s) ? s : has(ALIAS, s) ? ALIAS[s] : null; };
+const find = (table, k) => { const s = String(k).trim().toLowerCase(); for (const id of Object.keys(table)) if (id.toLowerCase() === s || table[id].includes(s)) return id; return null; };
+const text = (v, max, what, warn) => {
+  if (typeof v !== 'string') throw Error(`${what} 必須是文字`);
+  const s = [...v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim()];
+  if (!s.length) throw Error(`${what} 不能是空白`);
+  if (s.length > max) warn.push(`${what} 超過 ${max} 字，已截短`);
+  return s.slice(0, max).join('');
+};
+
+function readChar(id, o, warn) {
+  if (!isObj(o)) throw Error(`「${id}」的內容格式不對`);
+  const out = {}, who = NAMES[id];
+  for (const k of Object.keys(o)) if (!FIELDS.includes(k) && !NOTE.has(k)) warn.push(`略過不認得的欄位 ${k}`);
+  if (o.displayName != null) out.displayName = text(o.displayName, 16, 'displayName', warn);
+  if (o.skillNames != null) {
+    const list = Object.keys(SKILLS[id]), src = Array.isArray(o.skillNames) ? Object.fromEntries(o.skillNames.map((v, i) => [list[i] ?? `第 ${i + 1} 個技能`, v])) : o.skillNames;
+    if (!isObj(src)) throw Error('skillNames 必須是物件或陣列');
+    out.skillNames = {};
+    for (const [k, v] of Object.entries(src)) { if (v == null) continue; const s = find(SKILLS[id], k); if (s) out.skillNames[s] = text(v, 20, `skillNames.${k}`, warn); else warn.push(`${who}沒有技能 ${k}`); }
+  }
+  if (o.vfxColors != null) {
+    if (!isObj(o.vfxColors)) throw Error('vfxColors 必須是物件');
+    out.vfxColors = {};
+    for (const [k, v] of Object.entries(o.vfxColors)) {
+      if (v == null) continue;
+      const m = typeof v === 'string' && /^\s*(?:#|0x)?([0-9a-f]{3}|[0-9a-f]{6})\s*$/i.exec(v);
+      if (!m) throw Error(`vfxColors.${k} 不是十六進位色碼，例如 #3FB5A6`);
+      const s = find(COLORS[id], k); if (!s) { warn.push(`${who}沒有特效 ${k}`); continue; }
+      out.vfxColors[s] = '#' + (m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]).toLowerCase();
+    }
+  }
+  if (o.glbBase64) out.glb = decode(o.glbBase64);
+  return out;
+}
+
+function decode(v) {
+  if (typeof v !== 'string') throw Error('glbBase64 必須是文字');
+  const s = v.replace(/^\s*data:[^,]{0,200},/, '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  let bin; try { bin = atob(s); } catch { throw Error('glbBase64 不是有效的 Base64'); }
+  const b = new Uint8Array(bin.length); for (let i = 0; i < b.length; i++) b[i] = bin.charCodeAt(i);
+  glbHeader(b);
+  return b;
+}
+
+// 只接受自我包含、不需額外解碼器的 GLB：離線也能用，也不會連到外部網址
+function glbHeader(b) {
+  const bad = m => { throw Error('模型無法使用：' + m); };
+  if (b.length < 20) bad('檔案不完整');
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength), n = d.getUint32(12, true);
+  if (d.getUint32(0, true) !== 0x46546c67) bad('內容不是 .glb');
+  if (d.getUint32(4, true) !== 2) bad('只支援 glTF 2.0');
+  if (d.getUint32(8, true) > b.length || 20 + n > b.length) bad('檔案不完整');
+  let j; try { j = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + n))); } catch { bad('檔頭損壞'); }
+  if ([...(j.buffers || []), ...(j.images || [])].some(q => q.uri && !/^data:/i.test(q.uri))) bad('貼圖要打包在 .glb 裡，不能連到外部檔案');
+  const ext = [...(j.extensionsRequired || []), ...(j.extensionsUsed || [])].find(e => /draco|meshopt|basisu/i.test(e));
+  if (ext) bad(`不支援壓縮格式 ${ext}，匯出時請關閉壓縮`);
+  if (!j.skins?.length) bad('沒有骨架');
+}
+
+/** 解析 Mod 文字，回傳 { chars, warnings }；內容有誤時丟出可直接顯示的錯誤 */
+export function parseMod(str) {
+  if (str.length > MAX_JSON) throw Error('檔案太大（上限 80 MB）');
+  let o; try { o = JSON.parse(str.replace(/^\ufeff/, '')); } catch { throw Error('不是有效的 JSON'); }
+  if (!isObj(o)) throw Error('JSON 最外層必須是物件');
+  const warnings = [], chars = {}, one = o.id ?? o.character ?? o.characterId ?? o.target;
+  const add = (k, v) => { const id = charId(k); if (!id) throw Error(`找不到角色「${String(k).slice(0, 24)}」，可用：nailong、kangshen、jiyue（space_fighter）、niko、faker、slash_fighter`); const c = readChar(id, v, warnings); if (Object.keys(c).length) chars[id] = { ...chars[id], ...c }; };
+  if (typeof one === 'string') add(one, o);
+  else if (isObj(o.characters)) for (const [k, v] of Object.entries(o.characters)) add(k, v);
+  else if (Array.isArray(o.characters)) for (const v of o.characters) add(v?.id ?? v?.character ?? '', v);
+  else for (const [k, v] of Object.entries(o)) { if (NOTE.has(k)) continue; if (FIELDS.includes(k)) throw Error('請用 "id" 指定要套用的角色'); add(k, v); }
+  if (!Object.keys(chars).length) throw Error('檔案裡沒有可套用的內容');
+  return { chars, warnings: [...new Set(warnings)] };
+}
+
+// ───────── 模型 ─────────
+const CORE = /^(hips|spine|chest|neck|head|upperarm_[LR]|forearm_[LR]|hand_[LR]|thigh_[LR]|shin_[LR]|foot_[LR])$/;
+const WEAPON = /^[KN]_(Gun|Pistol|Flash|AK|Deagle)/;
+const partOf = o => [o.name, o.parent?.name || ''].find(n => /^([KJNFS]_|Body|Face)/.test(n)) || '';
+
+/** 讓外部模型沿用原角色的動畫：缺的動畫、輔助骨、武器由原模型補上。回傳可直接取代原本的 gltf */
+export function adaptModel(id, gltf, base) {
+  const warnings = [], scene = gltf.scene, bones = {}, nodes = new Set(), own = [];
+  scene.traverse(o => { nodes.add(o.name); if (o.isBone) bones[o.name] = o; if (o.isMesh) own.push(o); });
+  if (!own.some(o => o.isSkinnedMesh)) throw Error('模型無法使用：網格沒有綁定骨架');
+  const baseBones = []; base.scene.traverse(o => { if (o.isBone) baseBones.push(o); });
+  const lack = baseBones.filter(b => CORE.test(b.name) && !bones[b.name]).map(b => b.name);
+  if (lack.length) throw Error(`模型無法使用：缺少骨頭 ${lack.slice(0, 4).join('、')}${lack.length > 4 ? ` 等 ${lack.length} 根` : ''}`);
+  // 輔助骨（槍口、眼睛、手指…）：依原模型的位置補上
+  for (const b of baseBones) if (!bones[b.name] && bones[b.parent?.name]) {
+    const n = new THREE.Bone(); n.name = b.name; n.position.copy(b.position); n.quaternion.copy(b.quaternion); n.scale.copy(b.scale);
+    bones[b.parent.name].add(n); bones[b.name] = n; nodes.add(b.name);
+  }
+  // 原本的武器網格
+  scene.updateMatrixWorld(true);
+  const parts = new Set(own.map(o => WEAPON.exec(partOf(o))?.[0]).filter(Boolean)), graft = [];
+  base.scene.traverse(o => { const p = o.isSkinnedMesh && WEAPON.exec(partOf(o))?.[0]; if (p && !parts.has(p)) graft.push(o); });
+  graft.forEach((o, i) => {
+    const list = o.skeleton.bones.map(b => bones[b.name]); if (list.some(b => !b)) return;
+    const m = new THREE.SkinnedMesh(o.geometry, o.material); m.name = `${WEAPON.exec(partOf(o))[0]}_${90 + i}`;
+    scene.add(m); m.bind(new THREE.Skeleton(list, o.skeleton.boneInverses.map(q => q.clone())), o.bindMatrix.clone());
+  });
+  // 動畫：同名的用外部模型的，其餘沿用原本的；指向不存在骨頭的軌道先去掉，避免警告
+  const mine = new Map();
+  for (const c of gltf.animations) { const n = c.name.split('|').pop(); const t = c.tracks.filter(q => nodes.has(q.name.slice(0, q.name.lastIndexOf('.')))); if (t.length) mine.set(n, new THREE.AnimationClip(n, c.duration, t)); }
+  const animations = base.animations.map(c => mine.get(c.name) || new THREE.AnimationClip(c.name, c.duration, c.tracks.filter(q => nodes.has(q.name.slice(0, q.name.lastIndexOf('.'))))));
+  const arms = id === 'nailong' || own.some(o => /^[KJNFS]_Arms/.test(partOf(o)));
+  if (!arms) warnings.push(`沒有名為 ${{ kangshen: 'K', jiyue: 'J', niko: 'N', faker: 'F', slash_fighter: 'S' }[id]}_Arms 的網格，第一人稱沿用原本的手`);
+  return { gltf: { scene, animations }, view: arms ? { scene, animations } : base, own, warnings };
+}
+export function disposeModel(q) {
+  for (const o of q?.own || []) { o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } }
+}
+
+// ───────── 本機保存（IndexedDB）─────────
+const run = (mode, fn) => new Promise((ok, no) => {
+  const t = setTimeout(() => no(Error('timeout')), 5000), end = f => v => { clearTimeout(t); f(v); };
+  const r = indexedDB.open('lotus-duel-mods', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onerror = r.onblocked = end(() => no(r.error || Error('blocked')));
+  r.onsuccess = () => {
+    const db = r.result, tx = db.transaction('kv', mode), q = fn(tx.objectStore('kv'));
+    tx.oncomplete = end(() => { db.close(); ok(q.result); });
+    tx.onerror = tx.onabort = end(() => { db.close(); no(tx.error || Error('abort')); });
+  };
+});
+export const saveMods = chars => run('readwrite', s => s.put(chars, 'mods'));
+export const clearMods = () => run('readwrite', s => s.delete('mods'));
+export const loadMods = () => run('readonly', s => s.get('mods'));

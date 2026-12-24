@@ -1,0 +1,81 @@
+// 角色數值與共用常數（調平衡改這裡）
+
+export const DT = 1 / 60;
+export const GRAVITY = 22;
+export const DEFS = {
+  nailong: {
+    name: '奶蛙', hp: 150, r: 0.52, h: 1.95, eye: 1.74, speed: 5.6, jump: 7.8, weight: 1.25, belly: 0.5,   // belly：衝撞、壓頂途中受到狙擊的傷害倍率（厚肚皮）
+    cd: { primary: 3, secondary: 6, e: 0 },
+    charge: { windup: 0.14, time: 0.55, speed: 17, damage: 26, push: 10.5, up: 4.6 },
+    slam: { up: 12, forward: 7.5, fall: 27, radius: 5, max: 30, min: 10, push: 9, lift: 7.5, recover: 0.5 },
+  },
+  kangshen: {
+    name: '康神', hp: 100, r: 0.36, h: 1.78, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,
+    cd: { primary: 0.95, secondary: 3, e: 10, g: 14 },
+    shot: { chargeTime: 0.65, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
+      pierce: { base: 0.8, charge: 1.8, loss: 0.22, least: 0.4 } },      // 穿牆：能穿的總厚度（公尺）＝base＋charge×蓄力；每公尺少 loss 傷害，最少剩 least
+    pistol: { damage: 6, every: 0.2, mag: 12, reload: 1.4, spread: 0.008, moveSpread: 0.022, near: 9, far: 24, farMult: 0.5, parts: { head: 1.7, body: 1, limb: 0.7 } },
+    swap: 0.36,
+    flash: { windup: 0.16, busy: 0.4, speed: 12, up: 3, fuse: 0.75, range: 18, blind: 2.4, self: 0.6 },
+    dash: { time: 0.18, speed: 33 },
+    gesture: { time: 1.1, at: 0.7, mult: 1.6, last: 8 },
+  },
+  jiyue: {
+    name: '五條悟', hp: 100, r: 0.36, h: 1.8, eye: 1.66, speed: 6.2, jump: 8.6, weight: 1,
+    cd: { primary: 1.6, secondary: 5.5, e: 22, g: 9 },
+    // window：上一拳收勢後這段時間內再按＝臨界重擊；early：提早這麼多按也算數；chase：連拳時多出的追身距離；finish：第三拳起的重擊收尾，傷害再乘上這個倍率並打飛
+    punch: { range: 2.3, every: 0.42, window: 0.22, early: 0.22, chase: 0.8, damage: 9, crit: 2.2, push: 2.2, stun: 0.1, critStun: 0.3, heal: 4, finish: 1.3, finishPush: 10, finishUp: 4 },
+    chain: { hold: 2.5, step: 0.12, max: 5 },   // 連段：hold 秒內接上下一招，傷害每段 +step；同一招（體術除外）連用不累積
+    well: { range: 14, radius: 5.5, time: 1.4, pull: 6.5, busy: 0.3, damage: 8, stun: 0.45 },
+    regen: { delay: 4, rate: 1.5 },
+    orb: { speed: 34, r: 0.3, life: 2.2, damage: 10, push: 7, up: 4.2, stun: 0 },
+    dash: { time: 0.1, speed: 52 }, shield: 1,
+    hover: { time: 0.9, fall: 1.6 },
+    tide: { time: 1.7, at: 0.45, beamAt: 1.15, radius: 12, slow: 2, stagger: 0.35, width: 0.4, damage: 34, push: 9, up: 4, stun: 0.35 },
+  },
+  niko: {
+    name: 'NiKo', hp: 100, r: 0.36, h: 1.83, eye: 1.68, speed: 6.3, jump: 8.4, weight: 1,
+    cd: { primary: 0, secondary: 2.6, e: 0 },
+    ak: { damage: 5.5, every: 0.12, mag: 30, reload: 2, spread: 0.008, heatSpread: 0.03, moveSpread: 0.035, near: 16, far: 36, farMult: 0.7, crit: 2, still: 0.15, gap: 0.32, parts: { head: 1.8, body: 1, limb: 0.75 } },
+    swap: 0.32,
+    dash: { time: 0.16, speed: 26 }, steady: 0.8,
+    deagle: { damage: 20, every: 0.42, mag: 7, reload: 1.65, spread: 0.012, heatSpread: 0.06, moveSpread: 0.055, near: 14, far: 34, farMult: 0.65, still: 0.15, gap: 0.52, push: 5.5, up: 1.8, stun: 0, headStun: 0.14, slapRange: 3.2, slapCd: 6, parts: { head: 2.0, body: 1, limb: 0.65 } },
+    slap: { at: 0.12, time: 0.5, damage: 5, push: 12, up: 4, stun: 0.35 },
+  },
+  faker: {
+    name: 'Faker', hp: 100, r: 0.36, h: 1.76, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,
+    cd: { primary: 0.45, secondary: 3, e: 8, g: 1.6 },
+    bolt: { windup: 0.08, speed: 52, r: 0.14, life: 1.1, damage: 14, parts: { head: 1.5, body: 1, limb: 0.75 } },   // 奧術脈衝：細而快，按住會連發
+    dash: { time: 0.1, speed: 46 }, ghost: 0.3,   // ghost：閃現後完全無敵的秒數（攻擊會直接穿過去）
+    // 禁軍之牆：先噓一聲，at 秒後推出；half 半寬、high 高度、range 推進距離
+    wall: { time: 0.74, at: 0.42, speed: 13, range: 10, half: 1.9, high: 2.4, damage: 40, push: 16, up: 4.5, stun: 0.6 },
+  },
+  slash_fighter: {
+    name: '兩面宿儺', hp: 100, r: 0.36, h: 1.8, eye: 1.66, speed: 6.3, jump: 8.6, weight: 1,
+    cd: { primary: 0.48, secondary: 4.6, e: 23 },
+    slash: { windup: 0.06, speed: 58, r: 0.18, life: 0.52, damage: 11, coverDmg: 2, pierceMult: 0.65, push: 2.2, parts: { head: 1.25, body: 1, limb: 0.8 } },
+    dash: { time: 0.13, speed: 40 },
+    cleave: { triggerRange: 2.6, range: 3.15, time: 0.52, hits: [0.08, 0.22, 0.36], damages: [7, 8, 12], push: 6.2, up: 2.3, stun: 0.25, coverRadius: 2.4 },
+    shrine: { time: 2.6, at: 0.42, endAt: 1.87, tickEvery: 0.27, radius: 11, coverRadius: 8.5, tickDmg: 4, slow: 0.42, fugaDrawAt: 1.87, fugaAt: 2.22, fugaSpeed: 44, fugaR: 0.35, fugaLife: 1.3, fugaRadius: 4.8, fugaMax: 28, fugaMin: 14, fugaPush: 12, fugaUp: 4.8, fugaStun: 0.32 },
+  },
+};
+export const SLOW = 0.4;                                        // 資訊過載減速時的速度倍率
+export const moveBlur = f => Math.min(1, Math.hypot(f.vel.x, f.vel.z) / f.def.speed + (f.onGround ? 0 : 0.6));   // 移動、騰空造成的失準 0~1
+// 手上槍枝此刻的散布角（弧度）；開火與準星共用，準星才會跟實際彈著一致
+export function spreadOf(f) {
+  const s = f.def[f.weapon]; if (!s?.spread) return 0;
+  if (s.gap && f.sinceShot >= s.gap && (f.steady > 0 || f.still >= s.still) && f.onGround) return f.weapon === 'ak' ? 0 : 0.002;
+  return s.spread + (s.heatSpread || 0) * f.heat + s.moveSpread * moveBlur(f);
+}
+export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2 };   // 施放中仍可緩步移動的狀態與速度倍率
+
+export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
+
+export const forward = (yaw, pitch = 0) => ({ x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) });
+export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// ids: [玩家0角色, 玩家1角色]
+// training：訓練場規則，沒有人會倒下（打空就補滿、掉落就回到起點）；{ noCd } 為玩家技能幾乎不用等
+// ffa：大亂鬥規則 { lives, kills, wait, safe }（見 rules.js）；兩人對戰不傳
+export const VEIL = { damage: 8, every: 0.6, touch: 0.12, push: 6 };      // 結界：每次扣血、間隔秒數、觸發距離、彈開速度

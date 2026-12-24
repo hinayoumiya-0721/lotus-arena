@@ -1,0 +1,18 @@
+// 角色在場上的初始狀態
+import { DEFS } from './defs.js';
+
+export function createFighter(id, index, spawn) {
+  const def = DEFS[id];
+  return {
+    id, index, def, r: def.r, h: def.h,
+    pos: { x: spawn.x, y: spawn.y, z: spawn.z }, prev: { x: spawn.x, y: spawn.y, z: spawn.z }, vel: { x: 0, y: 0, z: 0 },
+    yaw: spawn.yaw, pitch: 0, onGround: true,
+    hp: def.hp, maxHp: def.hp, dead: false,
+    state: 'normal', t: 0,          // normal charge slamUp slamFall slamLand dash gesture stun dead
+    cd: { primary: 0, secondary: 0, e: 0, g: 0, p: 0 }, cdMax: def.cd,
+    charge: 0, scoped: false, buff: 0, fireBuf: 0, dir: { x: 0, z: 1 }, hitDone: false, stun: 0, air: 0, move: { x: 0, y: 0 }, lastHitBy: null,
+    weapon: id === 'kangshen' ? 'sniper' : id === 'niko' ? 'ak' : null, ammo: (def.pistol || def.ak)?.mag ?? 0, mags: id === 'niko' ? { ak: def.ak.mag, deagle: def.deagle.mag } : id === 'kangshen' ? { pistol: def.pistol.mag } : null, reload: 0, swapT: 0, busy: 0, throwT: 0, blind: 0, blindMax: 1, shots: 0, pBuf: 0, slapCd: 0,
+    shield: 0, ghost: 0, shoved: 0, slow: 0, steady: 0, still: 0, heat: 0, sinceShot: 9, hover: def.hover?.time ?? 0, gliding: false, phase: 0, sincePunch: 9, sinceHurt: 9, combo: 0, rush: 0, punchBuf: 0, chain: 0, chainT: 0, chainKind: '', slashStep: 0, shrineTick: 0, dashCleave: false,
+    dealt: 0, kills: 0, lives: 1, respawnT: 0, safe: 0, edgeT: 0, lastFrom: -1, mark: -1,   // 本回合數據；safe：復活後的保護時間
+  };
+}

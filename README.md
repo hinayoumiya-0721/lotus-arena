@@ -1,0 +1,59 @@
+# 奶蛙大亂鬥
+
+在瀏覽器裡玩的 3D 對戰遊戲。六個角色、兩張地圖，整個遊戲就是一個 `index.html`。
+
+![選角畫面](docs/select.jpg)
+![四人大亂鬥](docs/battle.jpg)
+
+> 非官方、非營利的同人作品，與文中提到的選手、戰隊、Riot Games、Valve、《咒術迴戰》及其權利人無關，也未經其授權。
+
+## 開始玩
+
+下載 [`index.html`](index.html)（約 27 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+
+- **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難
+- **4 人大亂鬥**：每人 2 條命，先拿 3 擊殺或最後存活者獲勝
+- **線上對戰**：建立房間後把 6 碼房號給朋友。兩邊要用同一版 `index.html`
+- **訓練場**：練技能、看傷害
+
+線上對戰是兩台電腦直接連線，**對手有辦法看到你的 IP**，請只跟認識的人玩。沒有中繼伺服器，部分網路可能連不上。
+
+## 操作
+
+`WASD` 移動、滑鼠轉視角、空白鍵跳、左右鍵與 `E`／`G` 放技能、`F` 轉石門、`V` 切換第一／第三人稱、`Esc` 暫停。各角色的按鍵在暫停畫面有說明。手機有虛擬搖桿。
+
+## 自己改
+
+需要 Node.js。
+
+```sh
+npm install
+npm run build   # 產生 index.html
+npm run dev     # http://localhost:4780
+```
+
+測試：
+
+```sh
+node tools/match-test.mjs
+node tools/combat-test.mjs
+node tools/combat-test2.mjs
+```
+
+| 要改什麼 | 檔案 |
+|---|---|
+| 角色傷害、冷卻、血量 | `src/sim/defs.js` |
+| 電腦強弱 | `src/ai/tuning.js` |
+| 角色與技能文字 | `src/ui/content.js` |
+| 外觀 Mod | `mods/說明.md` |
+
+完整對照表在 [HANDOFF.md](HANDOFF.md)。模型由 `blender/` 裡的 Python 腳本產生，專案只附輸出的 `.glb`。
+
+## 授權
+
+程式碼採用 [MIT](LICENSE)。以下**不在**授權範圍內，權利屬於各自的權利人：
+
+- 選手姓名與形象、戰隊名稱與標誌、動漫角色與其造型
+- `assets/shinjuku-bgm.mp3`（也包在 `index.html` 裡）：《五條悟の小曲》【雨愛DJ】，標籤作者 Mtknthserrr9527。刪掉這個檔案再打包，就會改用內建配樂
+
+權利人若希望移除內容，請開 issue。第三方元件見 [THIRD_PARTY.md](THIRD_PARTY.md)。

@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.glb binary
+*.mp3 binary
+*.webp binary
+*.png binary
+*.jpg binary
+index.html -diff linguist-generated

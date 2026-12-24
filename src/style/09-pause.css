@@ -1,0 +1,49 @@
+/* ── 暫停、設定 ── */
+.vs-ui .pause { z-index: 3; display: grid; place-items: center; background: rgba(20, 13, 9, .66); padding: var(--st) var(--sr) var(--sb) var(--sl); }
+.vs-ui[data-panel] .pause { pointer-events: auto; }
+.vs-ui .panel { position: relative; display: grid; grid-template-columns: 5fr 7fr; width: min(100%, calc(var(--u) * 62)); max-height: 100%; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--ink); border: 2px solid var(--stone); }
+.vs-ui .col-a, .vs-ui .col-b { padding: calc(var(--u) * 1.7); min-width: 0; }
+.vs-ui .col-b { color: var(--ink); background: linear-gradient(172deg, var(--sand-hi), var(--sand)); }
+.vs-ui h2 { font-size: calc(var(--u) * 2.3); font-weight: 900; line-height: 1.1; margin-bottom: calc(var(--u) * 1); }
+.vs-ui h3 { font-size: max(14px, calc(var(--u) * 1.2)); font-weight: 900; margin-bottom: calc(var(--u) * .5); }
+.vs-ui .pause .acts, .vs-ui .acts2 { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .6); }
+.vs-ui .pause .acts .main, .vs-ui .acts2 .main { grid-column: 1 / -1; }
+.vs-ui .pause .btn { padding-inline: .5em; }
+.vs-ui .acts2, .vs-ui[data-mode=settings] .pause .acts { display: none; }
+.vs-ui[data-mode=settings] .acts2 { display: grid; order: 3; margin-top: calc(var(--u) * 1.2); }
+.vs-ui[data-mode=settings] .col-a { display: flex; flex-direction: column; }
+.vs-ui .set { display: grid; gap: calc(var(--u) * .3); margin-top: calc(var(--u) * 1.1); font-size: max(13px, calc(var(--u) * .95)); }
+.vs-ui[data-mode=settings] .set { margin-top: 0; }
+.vs-ui .rng { display: grid; grid-template-columns: 5.4em 1fr 3.2em; align-items: center; gap: .5em; min-height: max(40px, calc(var(--u) * 2.4)); }
+.vs-ui .rng output { text-align: right; font-family: var(--fn); font-variant-numeric: tabular-nums; }
+.vs-ui .set .lab { width: 5.4em; }
+.vs-ui .set .seg3 { gap: .5em; min-height: max(40px, calc(var(--u) * 2.4)); }
+.vs-ui .set .seg3 > div { background: #000; }
+.vs-ui .mfile { display: flex; align-items: center; gap: .6em; padding-left: 5.9em; }
+.vs-ui .mfile[hidden] { display: none; }
+.vs-ui .mfile > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sand-lo); }
+.vs-ui .mfile .btn { flex: none; min-height: 40px; padding: 0 1em; font-size: max(13px, calc(var(--u) * .92)); }
+.vs-ui input[type=range] { --f: 50%; -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: none; }
+.vs-ui input[type=range]::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, var(--frog) var(--f), var(--ink3) var(--f)); }
+.vs-ui input[type=range]::-moz-range-track { height: 6px; background: linear-gradient(90deg, var(--frog) var(--f), var(--ink3) var(--f)); }
+.vs-ui input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; background: var(--sand-hi); border: 0; transform: rotate(45deg); }
+.vs-ui input[type=range]::-moz-range-thumb { width: 18px; height: 18px; background: var(--sand-hi); border: 0; border-radius: 0; transform: rotate(45deg); }
+.vs-ui input[type=range]:focus-visible { outline: 2px solid var(--lotus); outline-offset: -4px; }
+.vs-ui table { width: 100%; border-collapse: collapse; font-size: max(12px, calc(var(--u) * .92)); }
+.vs-ui tbody th { text-align: left; width: 1%; padding: calc(var(--u) * .24) .5em calc(var(--u) * .24) 0; }
+.vs-ui tbody td { font-weight: 500; padding: calc(var(--u) * .24) .5em; line-height: 1.3; }
+.vs-ui tbody tr { border-top: 1px solid rgba(163, 127, 79, .55); }
+
+/* ── 直向提示 ── */
+.vs-ui .rotate { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .vs-ui.is-touch:not(.rot-ok) .rotate {
+    display: flex; align-items: center; gap: 10px; position: absolute; z-index: 9; left: 12px; right: 12px; top: 28%; padding: 12px 14px;
+    color: var(--ink); background: var(--sand-hi); clip-path: var(--step); --i2: var(--terra);
+  }
+  .vs-ui .rotate > .i { flex: none; width: 44px; height: 44px; }
+  .vs-ui .rotate div { flex: 1; display: grid; font-size: 12px; font-weight: 500; }
+  .vs-ui .rotate b { font-size: 15px; font-weight: 900; }
+  .vs-ui .rotate .btn { font-size: 13px; padding: 0 .8em; }
+}
+

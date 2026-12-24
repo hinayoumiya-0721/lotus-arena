@@ -1,0 +1,192 @@
+// 介面圖示：全部手繪 SVG
+
+// ───────────────────────── 圖示（全部手繪 SVG） ─────────────────────────
+// 主色用 currentColor，點綴色用 --i2，深色分隔線用 --i3。
+const svg = (body, vb = '0 0 48 48') => `<svg class="i" viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
+
+const RUNNER = '<circle cx="31" cy="8.5" r="4.6" fill="currentColor" stroke="none"/><path d="M28 16 22.5 27M27.5 17.5 35 23l5-4.500M26.500 17.500 17 18l-4 6M22.500 27l8.500 4-1 10M22.500 27 16 34.500l-9-.5"/>';
+
+export const ICONS = {
+  // 大肚衝撞：前傾的大肚身形＋速度線＋撞擊弧
+  charge: svg(`<path d="M2 17h9M0 25h9M3 33h9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".6"/>
+    <path d="M30 3.500c5.200 0 8 3.600 7.800 8 3.800 3.200 5.200 8 4 13.500C40.300 32.500 34.500 37 27 37c-8.500 0-14-5.500-14-12.500 0-6 3.600-9.600 7.600-12.200C22 7 25 3.500 30 3.500Z" fill="currentColor"/>
+    <path d="M37.500 14.500c3 3 3.800 7 2.800 11.200-1.200 5-4.600 8-8.300 8-4.200 0-6-4-5.200-9.200.8-5.400 5-10.500 10.700-10Z" fill="var(--i2)"/>
+    <circle cx="34.200" cy="8.800" r="1.900" fill="var(--i3)"/>
+    <path d="M19 36l-3 7h7M30 36.500l1 6.500h6" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44.500 11c3 7.500 3 15.500 0 23" fill="none" stroke="var(--i2)" stroke-width="2.600" stroke-linecap="round"/>`),
+  // 泰山壓頂：從上方落下＋地面震波
+  slam: svg(`<path d="M9 5v9M39 5v9M14 2v6M34 2v6" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" opacity=".55"/>
+    <path d="M24 3c4.400 0 7 2.800 7.200 6.500C35.500 12 38 15.800 38 20c0 7-6 11.500-14 11.500S10 27 10 20c0-4.200 2.500-8 6.800-10.500C17 5.800 19.600 3 24 3Z" fill="currentColor"/>
+    <ellipse cx="24" cy="22" rx="9.500" ry="7.600" fill="var(--i2)"/>
+    <circle cx="20.300" cy="8.600" r="1.700" fill="var(--i3)"/><circle cx="27.700" cy="8.600" r="1.700" fill="var(--i3)"/>
+    <path d="M13 37.500c-5 .7-9 2-11 3.800M35 37.500c5 .7 9 2 11 3.800" fill="none" stroke="var(--i2)" stroke-width="2.800" stroke-linecap="round"/>
+    <path d="M24 35l-3 4.500 5 1.500-3 5M15 41l-4 5M33 41l4 5" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>`),
+  // 厚肚皮（被動）
+  belly: svg(`<path d="M24 3c5 0 8 3.200 8.200 7.600C38.500 14 42 20 42 27c0 10-8 17-18 17S6 37 6 27c0-7 3.500-13 9.800-16.400C16 6.200 19 3 24 3Z" fill="currentColor"/>
+    <ellipse cx="24" cy="28.500" rx="12.500" ry="11.500" fill="var(--i2)"/>
+    <circle cx="20" cy="9.800" r="2" fill="var(--i3)"/><circle cx="28" cy="9.800" r="2" fill="var(--i3)"/>
+    <path d="M24 22.500v12M18 28.500h12" stroke="var(--i3)" stroke-width="3.200" stroke-linecap="round"/>`),
+  // 大狙：長槍身、瞄準鏡、紅雷射
+  sniper: svg(`<g transform="rotate(-27 24 24)"><path d="M0 21.500 12.500 20H27v2.200h15V20.500h5v5.600h-5V24.800H27V27h-1.200v6h-5.400v-6h-2.200l-2.600 7.500h-4.200L13 27H9.500l-3.200 4.500H0Z" fill="currentColor"/>
+    <path d="M13 13.200c0-.7.500-1.200 1.200-1.200h3.300l1.500 1h6l1.500-1h2.300c.7 0 1.200.5 1.200 1.200v4c0 .7-.5 1.200-1.200 1.200h-2.300l-1.500-1h-6l-1.500 1h-3.300c-.7 0-1.200-.5-1.200-1.200ZM18 17h2v4h-2ZM24 17h2v4h-2Z" fill="currentColor"/></g>
+    <path d="M44.500 13.500 47 12.200" stroke="var(--i2)" stroke-width="2"/><circle cx="41.500" cy="38.500" r="3" fill="var(--i2)"/><path d="M41.500 31.500v3M41.500 42.500v3M34.500 38.500h3M45.500 38.500h2.500" stroke="var(--i2)" stroke-width="2" stroke-linecap="round"/>`),
+  // 手槍、閃光彈、換彈
+  pistol: svg(`<path d="M4 12h36l3 3v7H25l-2 4h-4l-1 14H7l3-17-6-3Z" fill="currentColor"/><path d="M16 16h20v3H16Z" fill="var(--i2)"/><path d="M6 40h13v4H6Z" fill="var(--i2)"/><path d="M25 22v4c0 2-1 3-3 3" fill="none" stroke="currentColor" stroke-width="2.400"/><path d="M8 9h4v3H8ZM37 9h3v3h-3Z" fill="currentColor"/>`),
+  flash: svg(`<path d="M17 16h14l2 4v20l-3 4H18l-3-4V20Z" fill="currentColor"/><path d="M15 25h18v5H15Z" fill="var(--i2)"/><path d="M20 11h8v5h-8Z" fill="currentColor"/><path d="M28 12c5 0 7 3 7 8v7" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M10 8 6 4M7 15H2M14 5V1M38 8l4-4M41 15h5M34 5V1" stroke="var(--i2)" stroke-width="2.600" stroke-linecap="round"/>`),
+  // 側向瞬移：奔跑身影＋殘影
+  dash: svg(`<g fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(-6 0)" style="color:var(--i2)" opacity=".5">${RUNNER}</g><g transform="translate(5 0)">${RUNNER}</g></g>
+    <path d="M1 12h8M0 43h12" stroke="var(--i2)" stroke-width="2.400" stroke-linecap="round"/>`),
+  // 招牌手勢：左手兩指向下、右手兩指向上
+  gesture: svg(`<g stroke="var(--i3)" stroke-width="1.300" stroke-linejoin="round">
+    <path d="M1 9.500 8 7.500v9L1 16Z" fill="var(--i2)" stroke="none"/>
+    <rect x="9.200" y="17" width="5.200" height="24" rx="2.600" fill="currentColor"/><rect x="14.800" y="17" width="5.200" height="26" rx="2.600" fill="currentColor"/>
+    <path d="M8 9.500C9.500 7 13 6 17 6.500c3.800.5 5.500 3 5.500 6.500v6c0 2.800-1.800 4.500-4.500 4.500h-6C9 23.500 7.200 21.500 7.200 18.500Z" fill="currentColor"/>
+    <path d="M22 13.500c1.600.8 2 2.800 1.200 4.800l-1.700 4.200" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/>
+    <path d="M47 41.500 40 43.500v-9l7 .5Z" fill="var(--i2)" stroke="none"/>
+    <rect x="28" y="5" width="5.200" height="26" rx="2.600" fill="currentColor"/><rect x="33.600" y="7" width="5.200" height="24" rx="2.600" fill="currentColor"/>
+    <path d="M40.800 41c-1.500 2.500-5 3.200-9 2.800-3.800-.5-5.800-3-5.800-6.500V31c0-2.800 1.800-4.500 4.500-4.500h6c3 0 5 2 5 5Z" fill="currentColor"/>
+    <path d="M27.500 36.500c3.500 1 6.500.2 9-2.700" fill="none" stroke-width="1.600" stroke-linecap="round"/></g>`),
+  // 斥力衝擊：往前推的同心六角壓力面
+  push: svg(`<path d="M2 17h8M0 24h11M2 31h8" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".7"/><g fill="none" stroke-linejoin="round"><path d="m17 15 5 9-5 9" stroke="currentColor" stroke-width="3.600"/><path d="m25 9 8 15-8 15" stroke="#e0a055" stroke-width="3.600"/><path d="m34 3 11 21-11 21" stroke="#f6d7a4" stroke-width="3.600"/></g>`),
+  // 緩衝閃現：六角緩衝場＋位移箭頭
+  buffer: svg(`<path d="m29 6 15.500 9v18L29 42l-15.500-9V15Z" fill="var(--i2)" fill-opacity=".22" stroke="var(--i2)" stroke-width="3" stroke-linejoin="round"/><path d="m21 17 8 7-8 7M31 17l8 7-8 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 18h7M0 24h9M2 30h7" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" opacity=".6"/>`),
+  // 引力點：向內收縮的多面體線框
+  well: svg(`<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="m24 12 10.500 6v12L24 36l-10.500-6V18Z" stroke="var(--i2)" stroke-width="3"/><path d="M24 12v24M13.500 18l21 12M34.500 18l-21 12" stroke="var(--i2)" stroke-width="1.600" opacity=".7"/><path d="M3 4l8 8M12 6v6H6M45 4l-8 8M36 6v6h6M3 44l8-8M12 42v-6H6M45 44l-8-8M36 42v-6h6" stroke="currentColor" stroke-width="2.800"/></g><path d="m24 20 4 4-4 4-4-4Z" fill="currentColor"/>`),
+  // 坍縮波：等高線被壓向中央，射出多角光束
+  collapse: svg(`<g fill="none" stroke="var(--i2)" stroke-width="2.200" stroke-linejoin="round"><path d="M2 6 14 18 26 6M2 42l12-12 12 12M2 14l7 7M2 34l7-7"/></g><path d="M8 24l10-7h22l8 7-8 7H18Z" fill="#0d1413" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><path d="M20 21h19" stroke="var(--i2)" stroke-width="2"/><path d="M20 27h19" stroke="#e0a055" stroke-width="2"/>`),
+  // 逆流自癒：上升的環與加號
+  mend: svg(`<g fill="none" stroke="var(--i2)" stroke-width="3" stroke-linejoin="round"><path d="m6 36 9 7h18l9-7"/><path d="m9 28 7 5h16l7-5" opacity=".7"/></g><path d="M24 4v20M14 14h20" stroke="currentColor" stroke-width="5.500"/>`),
+  // 臨界重擊：拳面與碎裂的平面稜角
+  critical: svg(`<path d="M3 17h17l5 4v10l-5 4H3Z" fill="currentColor"/><path d="M8 17v7M14 17v7M20 18v6" stroke="var(--i3)" stroke-width="2"/><path d="m29 20 8-14 1 11ZM31 25l16-4-9 8ZM29 31l13 11-13-5Z" fill="#e0a055"/><path d="m28 14 2-10 3 8ZM30 40l2 7 3-6Z" fill="var(--i2)"/>`),
+  // 奧術脈衝：帶尾跡的能量彈
+  arc: svg(`<path d="M2 15h17M0 24h20M2 33h17" stroke="var(--i2)" stroke-width="3" stroke-linecap="round" opacity=".75"/><path d="M18 11c14-3 26 4 28 13-2 9-14 16-28 13 5-8 5-18 0-26Z" fill="currentColor"/><path d="M32.0 16.0L34.0 21.3L39.6 21.5L35.2 25.0L36.7 30.5L32.0 27.4L27.3 30.5L28.8 25.0L24.4 21.5L30.0 21.3Z" fill="var(--i2)"/>`),
+  // 極限閃現：閃電箭頭＋星
+  gflash: svg(`<path d="M29 2 9 27h12l-5 19 23-27H26Z" fill="currentColor"/><path d="M39.0 30.0L41.0 35.3L46.6 35.5L42.2 39.0L43.7 44.5L39.0 41.4L34.3 44.5L35.8 39.0L31.4 35.5L37.0 35.3Z" fill="var(--i2)"/><path d="M1 14h9M0 36h9" stroke="var(--i2)" stroke-width="2.800" stroke-linecap="round"/>`),
+  // 禁軍之牆：並排的盾
+  guards: svg(`<path d="M1.9000000000000004 8.5h16.2v12.6c0 8.1-3.6 12.6-8.1 16.2-4.5-3.6-8.1-8.1-8.1-16.2ZM29.9 8.5h16.2v12.6c0 8.1-3.6 12.6-8.1 16.2-4.5-3.6-8.1-8.1-8.1-16.2Z" fill="currentColor" opacity=".7"/><path d="M12.75 5.25h22.5v17.5c0 11.25-5 17.5-11.25 22.5-6.25-5-11.25-11.25-11.25-22.5Z" fill="currentColor" stroke="var(--i3)" stroke-width="2"/><path d="M24.0 12.0L26.0 17.3L31.6 17.5L27.2 21.0L28.7 26.5L24.0 23.4L19.3 26.5L20.8 21.0L16.4 17.5L22.0 17.3Z" fill="var(--i2)"/>`),
+  // 噓：唇前一指
+  hush: svg(`<path d="M8 33c7-6 12-7 16-5 4-2 9-1 16 5-6 7-11 9-16 9s-10-2-16-9Z" fill="var(--i2)"/><path d="M10 33h28" stroke="var(--i3)" stroke-width="2"/><rect x="19.500" y="5" width="9" height="34" rx="4.500" fill="currentColor" stroke="var(--i3)" stroke-width="1.600"/><path d="M21.500 9.500c1-2 4-2 5 0" fill="none" stroke="var(--i3)" stroke-width="1.400"/>`),
+  // 解：銳利弧形斬擊波
+  dismantle: svg(`<path d="M5 39C14 14 28 7 43 6c-8 8-14 16-18 28-6 1-13 2-20 5Z" fill="currentColor"/><path d="M11 41c7-12 16-21 30-28-9 9-15 18-19 29Z" fill="var(--i2)"/><path d="M4 26l14-8M26 42l14-12" stroke="var(--i2)" stroke-width="2.6" stroke-linecap="round"/>`),
+  // 捌：三連交叉黑紅重斬
+  cleave: svg(`<path d="M7 9l34 30M41 9L7 39" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/><path d="M13 6l22 36" stroke="var(--i2)" stroke-width="3.6" stroke-linecap="round"/>`),
+  // 領域：神龕剪影與火焰
+  shrine: svg(`<path d="M6 21h36l-4-6H10ZM12 24h24v16H12ZM18 29h12v11H18Z" fill="currentColor"/><path d="M3 16c9-3 14-5 21-8 7 3 12 5 21 8-7 2-14 2-21 0-7 2-14 2-21 0Z" fill="var(--i2)"/><path d="M10 42h28" stroke="var(--i2)" stroke-width="3.2" stroke-linecap="round"/>`),
+  // 步槍
+  ak: svg(`<g transform="rotate(-24 24 24)"><path d="M0 20h9l3-2h16v2h9v-3h3v3h8v3h-8v1H28v2h-3c0 6 2 10 5 14l-6 3c-4-5-6-10-6-17h-2l-3 8H8l2-8-5 1-5 4Z" fill="currentColor"/><path d="M29 17h8v2h-8ZM10 21.500h10v2H10Z" fill="var(--i2)"/></g>`),
+  // 急停橫移：左右箭頭＋停止線
+  strafe: svg(`<path d="M15 14 5 24l10 10M33 14l10 10-10 10M6 24h12M30 24h12" fill="none" stroke="currentColor" stroke-width="4.400" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 8v32" stroke="var(--i2)" stroke-width="4.400" stroke-linecap="round"/>`),
+  // 重型手槍＋槍口火光
+  deagle: svg(`<path d="M2 17h30v9H19l-2 4h-3l-2 13H3l2.500-15L2 26Z" fill="currentColor"/><path d="M5 20h20v2.500H5Z" fill="var(--i2)"/><path d="m35 21.500 5-2-2-5 5 3 4-4-1 6 2 2-2 2 1 6-4-4-5 3 2-5Z" fill="#ffc94d"/>`),
+  // 怒拍：手掌＋震波
+  slap: svg(`<path d="M13 41c-5-3-7-8-7-13v-9a2.500 2.500 0 0 1 5 0v6-14a2.500 2.500 0 0 1 5 0v11-13a2.500 2.500 0 0 1 5 0v13-10a2.500 2.500 0 0 1 5 0v17c0 6-3 10-6 12Z" fill="currentColor"/><path d="M31 14c4 6 4 14 0 20M37 9c7 9 7 21 0 30" fill="none" stroke="var(--i2)" stroke-width="3.200" stroke-linecap="round"/>`),
+  // 跳躍
+  jump: svg(`<path d="M24 5 38 20h-8v11H18V20h-8Z" fill="currentColor"/><path d="M10 37h28M15 43h18" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/>`),
+  // 旋轉石門
+  door: svg(`<circle cx="24" cy="24" r="13.500" fill="currentColor"/><g fill="var(--i3)">${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M24 22.500c-3-2.600-3-6 0-9 3 3 3 6.400 0 9Z" transform="rotate(${a} 24 24)"/>`).join('')}</g>
+    <path d="M5.500 28A19 19 0 0 1 14 7.800M42.500 20A19 19 0 0 1 34 40.200" fill="none" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/><path d="M9.500 5.800 17 5.400l-3 6.800ZM38.500 42.200l-7.500.4 3-6.800Z" fill="var(--i2)"/>`),
+  view: svg(`<path d="M3 24C9 14 16 10 24 10s15 4 21 14c-6 10-13 14-21 14S9 34 3 24Z" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linejoin="round"/><circle cx="24" cy="24" r="6.500" fill="currentColor"/>`),
+  info: svg('<path d="M10 6h28v36H10Z" fill="none" stroke="currentColor" stroke-width="3.400"/><circle cx="24" cy="17" r="4.500" fill="var(--i2)"/><path d="M16 28h16M16 34h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'),
+  pause: svg('<path d="M13 9h8v30h-8ZM27 9h8v30h-8Z" fill="currentColor"/>'),
+  gear: svg(`<g fill="currentColor">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M20.500 3h7l1.200 8h-9.400Z" transform="rotate(${a} 24 24)"/>`).join('')}</g><circle cx="24" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="7"/>`),
+  phone: svg(`<rect x="4" y="15" width="40" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38.500 23v6" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path d="M14 9A14 14 0 0 1 32 7.500" fill="none" stroke="var(--i2)" stroke-width="2.600" stroke-linecap="round"/><path d="m29 3 7 5-7.500 3.500Z" fill="var(--i2)"/>`),
+};
+
+export const FACES = {
+  nailong: svg(`<rect width="64" height="64" fill="#b9770b"/><path d="M0 64V46l64-22v40Z" fill="#a3650a"/>
+    <path d="M10 66C7 38 14 9 32 8c18 1 25 30 22 58Z" fill="#ffc21f"/><path d="M32 8c18 1 25 30 22 58h-9C50 40 46 16 32 8Z" fill="#eda30f"/>
+    <ellipse cx="32" cy="68" rx="17" ry="13" fill="#f4e4c4"/>
+    <g><circle cx="19" cy="27" r="7.600" fill="#1f5d1c"/><circle cx="19" cy="27" r="6.200" fill="#49b63c"/><circle cx="19.800" cy="27" r="3.500" fill="#14110d"/><circle cx="21.200" cy="25.200" r="1.300" fill="#fff"/>
+    <circle cx="45" cy="27" r="7.600" fill="#1f5d1c"/><circle cx="45" cy="27" r="6.200" fill="#49b63c"/><circle cx="44.200" cy="27" r="3.500" fill="#14110d"/><circle cx="45.600" cy="25.200" r="1.300" fill="#fff"/></g>
+    <path d="M22 40.500c6 4.600 14 4.600 20 0" fill="none" stroke="#5a3506" stroke-width="2.400" stroke-linecap="round"/>`, '0 0 64 64'),
+  kangshen: svg(`<rect width="64" height="64" fill="#7d0d1c"/><path d="M0 0h40L18 64H0Z" fill="#a3142a"/>
+    <path d="M4 66c1-9 8-13 18-15h20c10 2 17 6 18 15Z" fill="#17161a"/><path d="M12 53l7 13M52 53l-7 13" stroke="#d81f33" stroke-width="2.400"/>
+    <path d="M25 44h14v9c-4 4-10 4-14 0Z" fill="#cf9b75"/>
+    <path d="M17 22c0-7 6-10 15-10s15 3 15 10v10c0 9-7 17-15 17S17 41 17 32Z" fill="#edc19c"/><path d="M40 14c5 1.500 7 4 7 8v10c0 9-7 17-15 17 7-4 11-11 11-19Z" fill="#dba981"/>
+    <path d="M14.500 30 14 17c0-8 7-13 18-13s18 5 18 13l-.5 13-3-1V21l-4-3.500H21.500l-4 3.500v8Z" fill="#17120f"/><path d="M18 10 28 5h9l9 5-2 4H20Z" fill="#2b221d"/>
+    <path d="M21 24.500l8-.8M35 23.700l8 .8" stroke="#17120f" stroke-width="2.200" stroke-linecap="round"/>
+    <g fill="#fff" fill-opacity=".28" stroke="#0e0c0d" stroke-width="2.300"><rect x="18.500" y="27" width="12" height="8.600" rx="2.600"/><rect x="33.500" y="27" width="12" height="8.600" rx="2.600"/><path d="M30.500 30h3" fill="none"/></g>
+    <circle cx="24.700" cy="31.300" r="1.700" fill="#17120f"/><circle cx="39.300" cy="31.300" r="1.700" fill="#17120f"/>
+    <path d="M27.500 42h9" stroke="#9a5f45" stroke-width="2" stroke-linecap="round"/>
+    <path d="M13 50c3 8 10 11 19 11s16-3 19-11" fill="none" stroke="#2c2a30" stroke-width="5"/><rect x="8.500" y="43" width="9.500" height="13" rx="4" fill="#0f0e11" transform="rotate(-16 13 49)"/><rect x="46" y="43" width="9.500" height="13" rx="4" fill="#0f0e11" transform="rotate(16 51 49)"/><path d="M12.500 46.500l2.200 6.500M51.500 46.500 49.300 53" stroke="#d81f33" stroke-width="1.800" stroke-linecap="round"/>`, '0 0 64 64'),
+  // 眼罩老師（原創角色）：墨綠黑短髻、兩側推短、左眼銅製月牙眼罩、象牙白斜襟外套與朱紅滾邊
+  jiyue: svg(`<rect width="64" height="64" fill="#0f6f66"/><path d="M0 0h40L18 64H0Z" fill="#1a8f82"/>
+    <circle cx="39" cy="7" r="5.500" fill="#12302a"/>
+    <path d="M4 66c1-11 9-15 19-17h18c10 2 18 6 19 17Z" fill="#f3ead4"/><path d="M25 45h14v7l-7 8-7-8Z" fill="#c08a63"/><path d="M22 48l16 18M42 48 31 60" fill="none" stroke="#c93a26" stroke-width="3.200"/>
+    <path d="M17 22c0-8 6-12 15-12s15 4 15 12v10c0 6-4 10-8 14-4 3-10 3-14 0-4-4-8-8-8-14Z" fill="#dba67d"/>
+    <path d="M17 30v-9l3-4v11ZM47 30v-9l-3-4v11Z" fill="#3c5a50"/><path d="M17 21C17 10 23 5 32 5s15 5 15 16c-3-5-8-7-15-7s-12 2-15 7Z" fill="#173b33"/><path d="M23 12c4-3 9-4 15-3M22 15c5-3 12-3 18-1" fill="none" stroke="#2f6a5c" stroke-width="1.500" stroke-linecap="round"/>
+    <path d="M17 24 47 30" stroke="#5a3a1e" stroke-width="1.700"/>
+    <path d="M21.500 26.500l8 .8" stroke="#12302a" stroke-width="2.500" stroke-linecap="round"/><ellipse cx="25.800" cy="31" rx="2.500" ry="2" fill="#d98a1c"/><circle cx="25.800" cy="31" r="1.200" fill="#22140a"/><path d="M22.500 29.800c2-1.200 5-1.200 6.800 0" fill="none" stroke="#22140a" stroke-width="1.500"/>
+    <path d="M43 24.500a7 7 0 1 0 1.500 11.500A6.200 6.200 0 0 1 43 24.500Z" fill="#c47a35" stroke="#6b3d16" stroke-width="1.200"/><circle cx="41" cy="30.500" r="3.300" fill="#8a5122"/>
+    <path d="M31.500 32l-1.500 5h3" fill="none" stroke="#a87148" stroke-width="1.500"/><path d="M27.500 41.500h8" stroke="#7d4a30" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
+  // Faker：黑褐瀏海、細圓框眼鏡、黑紅金立領（算圖失敗時的備用圖）
+  faker: svg(`<rect width="64" height="64" fill="#7a1020"/><path d="M0 0h40L18 64H0Z" fill="#a01a2c"/>
+    <path d="M4 66c1-10 9-14 19-16h18c10 2 18 6 19 16Z" fill="#17161a"/><path d="M22 48c6 5 14 5 20 0v6c-6 5-14 5-20 0Z" fill="#17161a" stroke="#e0a52c" stroke-width="2"/><path d="M25 42h14v8c-4 4-10 4-14 0Z" fill="#dba981"/>
+    <path d="M17 21c0-7 6-11 15-11s15 4 15 11v9c0 9-8 17-15 17s-15-8-15-17Z" fill="#edc6a4"/>
+    <path d="M14 30c-2-15 5-24 18-24s20 9 18 24l-4-1-1-7-4 2-4-3-5 3-5-3-5 3-4-2-1 7Z" fill="#2a1d18"/><path d="M20 12c6-4 16-5 24 1" fill="none" stroke="#4a352b" stroke-width="2"/>
+    <g fill="#fff" fill-opacity=".18" stroke="#c9a868" stroke-width="1.500"><circle cx="25" cy="30" r="5.800"/><circle cx="39" cy="30" r="5.800"/><path d="M30.800 29.500h2.400M19 29l-3-1M45 29l3-1" fill="none"/></g>
+    <circle cx="25" cy="30.500" r="1.700" fill="#1a1210"/><circle cx="39" cy="30.500" r="1.700" fill="#1a1210"/><path d="M28 41h8" stroke="#a8604f" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
+  // 斬擊者（算圖失敗時的備用圖）
+  slash_fighter: svg(`<rect width="64" height="64" fill="#420610"/><path d="M0 0h40L18 64H0Z" fill="#7a0e20"/>
+    <path d="M4 66c1-11 9-15 19-17h18c10 2 18 6 19 17Z" fill="#2a2b34"/><path d="M22 48l10 14 10-14" fill="none" stroke="#c81e34" stroke-width="3"/>
+    <path d="M17 21c0-7 6-11 15-11s15 4 15 11v10c0 9-8 16-15 16s-15-7-15-16Z" fill="#e4bea2"/>
+    <path d="M14 25c-2-14 6-22 18-22s20 8 18 22l-4-2-4-7-5 5-5-6-5 6-5-5-4 7Z" fill="#1a1c22"/>
+    <path d="M20 28l9 2M44 28l-9 2" stroke="#181214" stroke-width="2.2"/><circle cx="25" cy="32" r="2.2" fill="#b81a28"/><circle cx="39" cy="32" r="2.2" fill="#b81a28"/>
+    <path d="M26 42q6 3 12 0" fill="none" stroke="#8a4a44" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
+  // NiKo：自製徽章（準星＋像素方塊），不使用真實隊徽
+  niko: svg(`<rect width="64" height="64" fill="#14502f"/><path d="M0 0h40L18 64H0Z" fill="#1d6b40"/>
+    <path d="M48 0h16v16h-8V8h-8ZM40 8h8v8h-8ZM0 48h8v8h8v8H0ZM16 48h8v8h-8Z" fill="#69cf92" opacity=".75"/>
+    <circle cx="32" cy="32" r="16" fill="#0d331e" stroke="#f3f7ea" stroke-width="4"/><path d="M32 7v15M32 42v15M7 32h15M42 32h15" stroke="#f3f7ea" stroke-width="4.500"/><circle cx="32" cy="32" r="4.500" fill="#ffc94d"/>`, '0 0 64 64'),
+};
+
+// 蓮花：載入進度、倒數、結算共用
+const PETAL = 'M0-21C15-40 13-68 0-90-13-68-15-40 0-21Z';
+export const lotus = (n, cls = '') => `<svg class="lotus ${cls}" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+  <g class="back">${Array.from({ length: n }, (_, k) => `<path d="${PETAL}" transform="rotate(${(k + 0.5) * 360 / n}) scale(.96)"/>`).join('')}</g>
+  <g class="front">${Array.from({ length: n }, (_, k) => `<path d="${PETAL}" transform="rotate(${k * 360 / n})"/>`).join('')}</g>
+  <circle r="15"/><circle class="core" r="8"/></svg>`;
+
+// 射擊角色 HUD 用的橫放槍枝剪影：沿用同一組路徑，去掉傾斜與裝飾
+const flat = (s, vb) => s.replace(/ transform="rotate\([^"]*\)"/, '').replace('0 0 48 48', vb);
+export const GUNS = { ak: flat(ICONS.ak, '0 12 48 27'), sniper: flat(ICONS.sniper, '0 10 48 26').replace(/<\/g>[\s\S]*$/, '</g></svg>'), pistol: flat(ICONS.pistol, '-14 10 62 36'), deagle: flat(ICONS.deagle, '-8 8 58 38') };
+// 眼罩老師的技能圖示：共用漸層與光暈定義在 ART_DEFS，圖示本身是分層的光影，不是單色線稿
+export const ART_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="a-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffc766"/><stop offset="1" stop-color="#b8601c"/></linearGradient>
+  <linearGradient id="a-teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fffb"/><stop offset=".45" stop-color="#63e6d2"/><stop offset="1" stop-color="#0d7a72"/></linearGradient>
+  <linearGradient id="a-fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd48a" stop-opacity="0"/><stop offset="1" stop-color="#fff2d0"/></linearGradient>
+  <linearGradient id="a-skin" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#ffe3c2"/><stop offset=".55" stop-color="#cf9265"/><stop offset="1" stop-color="#5e3219"/></linearGradient>
+  <radialGradient id="b-gold" cx=".62" cy=".45" r=".8"><stop offset="0" stop-color="#c26a22"/><stop offset=".5" stop-color="#5a2810"/><stop offset="1" stop-color="#150804"/></radialGradient>
+  <radialGradient id="b-teal" cx=".5" cy=".42" r=".78"><stop offset="0" stop-color="#1f9288"/><stop offset=".5" stop-color="#0c403f"/><stop offset="1" stop-color="#031211"/></radialGradient>
+  <radialGradient id="b-dark" cx=".3" cy=".7" r=".95"><stop offset="0" stop-color="#7d8d89"/><stop offset=".4" stop-color="#26383a"/><stop offset="1" stop-color="#05090a"/></radialGradient>
+  <radialGradient id="b-green" cx=".5" cy=".6" r=".75"><stop offset="0" stop-color="#3fa86c"/><stop offset=".55" stop-color="#12472f"/><stop offset="1" stop-color="#04120c"/></radialGradient>
+  <radialGradient id="a-core"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="a-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5c"/><stop offset=".5" stop-color="#c81a2c"/><stop offset="1" stop-color="#4a0610"/></linearGradient>
+  <radialGradient id="b-red" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#a81c2c"/><stop offset=".5" stop-color="#4c0a14"/><stop offset="1" stop-color="#120306"/></radialGradient>
+  <filter id="a-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>`;
+const art = (bg, body) => svg(`<rect width="64" height="64" fill="url(#${bg})"/>${body}`, '0 0 64 64');
+const spiral = (a0, r0, r1, turn) => { let d = ''; for (let i = 0; i <= 18; i++) { const t = i / 18, r = r0 + (r1 - r0) * t, a = a0 + turn * t; d += `${i ? 'L' : 'M'}${(32 + Math.cos(a) * r).toFixed(1)} ${(32 + Math.sin(a) * r).toFixed(1)}`; } return d; };
+const hex = (r, cx = 32, cy = 32) => 'M' + [0, 1, 2, 3, 4, 5].map((k) => `${(cx + r * Math.sin(k * Math.PI / 3)).toFixed(1)} ${(cy - r * Math.cos(k * Math.PI / 3)).toFixed(1)}`).join('L') + 'Z';
+export const ART = {
+  push: art('b-gold', `<g filter="url(#a-glow)"><path d="M2 20 30 28M0 32h30M2 44l28-8" stroke="url(#a-fade)" stroke-width="2.2"/><path d="M27 14c9 10 9 26 0 36 4-11 4-25 0-36Z" fill="url(#a-gold)" opacity=".7"/><path d="M35 8c13 14 13 34 0 48 6-15 6-33 0-48Z" fill="url(#a-gold)" opacity=".9"/><path d="M44 3c18 17 18 41 0 58 9-18 9-40 0-58Z" fill="#fff6dc"/></g><circle cx="24" cy="32" r="13" fill="url(#a-core)"/><path d="m55 12 5-4-2 6ZM58 50l5 5-7-2ZM50 5l2-4 1 5Z" fill="#ffd48a"/>`),
+  buffer: art('b-teal', `<g filter="url(#a-glow)"><path d="${hex(26)}" fill="#45d3c1" fill-opacity=".16" stroke="url(#a-teal)" stroke-width="2.2"/></g><path d="M32 6v52M9.500 19l45 26M54.500 19l-45 26" stroke="#bffcf0" stroke-width=".7" opacity=".5"/><path d="M32 6 54.500 19 32 32 9.500 19Z" fill="#fff" opacity=".13"/>
+    <g transform="translate(-9 0)" fill="#63e6d2" opacity=".28"><circle cx="37" cy="18" r="4.600"/><path d="m34 23 7 5 7-2 1 3-9 4-4-2-2 7 8 5-2 11-4-1 1-8-9-5-6 7-9 1v-4l7-1 6-9 2-8-5 2-3 6-3-1 3-8Z"/></g><g filter="url(#a-glow)"><circle cx="37" cy="18" r="4.600" fill="#f4fffc"/><path d="m34 23 7 5 7-2 1 3-9 4-4-2-2 7 8 5-2 11-4-1 1-8-9-5-6 7-9 1v-4l7-1 6-9 2-8-5 2-3 6-3-1 3-8Z" fill="url(#a-teal)"/></g>`),
+  well: art('b-teal', `<g filter="url(#a-glow)" fill="none" stroke-linecap="round">${[0, 1, 2, 3, 4].map((k) => `<path d="${spiral(k * 1.2566, 34, 11, 2.1)}" stroke="url(#a-teal)" stroke-width="${k % 2 ? 1.6 : 3}" opacity="${k % 2 ? 0.7 : 1}"/>`).join('')}</g><circle cx="32" cy="32" r="16" fill="url(#a-core)" opacity=".6"/><circle cx="32" cy="32" r="9.500" fill="#020807" stroke="#eafffb" stroke-width="1.800"/><path d="M24.500 28.500a8.500 8.500 0 0 1 12-3.500" fill="none" stroke="#ffc766" stroke-width="1.600"/><path d="m9 14 3-1-1 3ZM53 50l3 2-4 1ZM52 11l2 2-3 1ZM12 50l1 3-3-1Z" fill="#f2fffb"/>`),
+  collapse: art('b-dark', `<path d="M12 52 66-4 72 8 20 60Z" fill="#fff" opacity=".1"/><g filter="url(#a-glow)"><path d="M11 49 58-2l4 3-47 53Z" fill="#45d3c1"/><path d="M15 54 65 5l3 5-48 49Z" fill="#f0a24a"/></g><path d="M12 51 62 0l6 7-51 50Z" fill="#050808" stroke="#fff" stroke-width="1.600"/><path d="M17 50 64 3" stroke="#fff" stroke-width="1.300" opacity=".85"/><circle cx="16" cy="51" r="17" fill="url(#a-core)"/><g filter="url(#a-glow)" fill="none" stroke="#eafffb"><path d="${hex(9, 16, 51)}" stroke-width="1.800"/><path d="M4 34l5 6M33 60l-6-4M2 58l5-3" stroke-width="1.500"/></g><path d="m40 13 2-9 3 5ZM50 28l10 1-6 4Z" fill="#cfe"/>`),
+  mend: art('b-green', `<g filter="url(#a-glow)" fill="none" stroke="#9dffc4"><ellipse cx="32" cy="50" rx="22" ry="6" stroke-width="2.200"/><ellipse cx="32" cy="40" rx="17" ry="4.600" stroke-width="1.500" opacity=".65"/></g><g filter="url(#a-glow)"><path d="M27 9h10v10h10v10H37v11H27V29H17V19h10Z" fill="url(#a-teal)"/></g><path d="M29 11h3v17H19v-7h10Z" fill="#fff" opacity=".55"/>`),
+  critical: art('b-gold', `<g filter="url(#a-glow)"><path d="m42 30 21-17-13 19 14 3-15 4 9 14-16-12-6 14-1-16Z" fill="url(#a-gold)"/></g><path d="M2 24h12l3-5c2-3 6-4 9-3l12 3c4 1 6 4 6 8v11c0 5-3 8-8 8H20l-6-4H2Z" fill="url(#a-skin)"/><path d="M27 17v11M33 18.500v10M38.500 20v9" stroke="#6b3a1e" stroke-width="1.500"/><path d="M25 28h18v5H25Z" fill="#c47a35" stroke="#ffe0a0" stroke-width=".8"/><path d="M2 22h11v22H2Z" fill="#39413f"/><path d="M4 22v22M8 22v22" stroke="#6d7a76" stroke-width="1.200"/>`),
+  arc: art('b-red', `<g filter="url(#a-glow)"><path d="M0 22 30 27M-2 32h34M0 42l30-5" stroke="url(#a-fade)" stroke-width="3"/><path d="M26 19c16-5 32 2 35 13-3 11-19 18-35 13 6-8 6-18 0-26Z" fill="url(#a-gold)"/></g><circle cx="44" cy="32" r="12" fill="url(#a-core)" opacity=".8"/><path d="M44.0 23.0L46.2 28.9L52.6 29.2L47.6 33.2L49.3 39.3L44.0 35.8L38.7 39.3L40.4 33.2L35.4 29.2L41.8 28.9Z" fill="#fff8e0"/><path d="m56 12 5-3-3 5ZM54 53l5 3-6-1ZM18 12l3 1-3 1Z" fill="#ffd48a"/>`),
+  gflash: art('b-gold', `<g opacity=".4" transform="translate(-13 2)"><path d="M41 4 17 35h13l-6 25 27-34H36Z" fill="#e0182c"/></g><g filter="url(#a-glow)"><path d="M41 4 17 35h13l-6 25 27-34H36Z" fill="url(#a-gold)"/></g><path d="M41 4 17 35h7L38 14Z" fill="#fff" opacity=".45"/><path d="M52.0 43.0L53.7 47.6L58.7 47.8L54.8 50.9L56.1 55.7L52.0 52.9L47.9 55.7L49.2 50.9L45.3 47.8L50.3 47.6ZM11.0 8.0L12.2 11.3L15.8 11.5L13.0 13.6L13.9 17.0L11.0 15.1L8.1 17.0L9.0 13.6L6.2 11.5L9.8 11.3ZM56.0 10.0L57.0 12.6L59.8 12.8L57.6 14.5L58.4 17.2L56.0 15.7L53.6 17.2L54.4 14.5L52.2 12.8L55.0 12.6Z" fill="#fff2c4"/><path d="M0 28h11M0 44h14" stroke="url(#a-fade)" stroke-width="2.200"/>`),
+  guards: art('b-red', `<g opacity=".75"><path d="M1.549999999999999 13.25h18.900000000000002v14.700000000000001c0 9.450000000000001-4.2 14.700000000000001-9.450000000000001 18.900000000000002-5.25-4.2-9.450000000000001-9.450000000000001-9.450000000000001-18.900000000000002ZM43.55 13.25h18.900000000000002v14.700000000000001c0 9.450000000000001-4.2 14.700000000000001-9.450000000000001 18.900000000000002-5.25-4.2-9.450000000000001-9.450000000000001-9.450000000000001-18.900000000000002Z" fill="url(#a-red)" stroke="#ffc766" stroke-width="1.400"/><path d="M4 3v56M60 3v56" stroke="#ffc766" stroke-width="1.600"/><path d="m4-1 3 8H1ZM60-1l3 8h-6Z" fill="#fff2c4"/></g><g filter="url(#a-glow)"><path d="M17.6 6h28.8v22.400000000000002c0 14.4-6.4 22.400000000000002-14.4 28.8-8-6.4-14.4-14.4-14.4-28.8Z" fill="url(#a-red)" stroke="url(#a-gold)" stroke-width="3"/></g><path d="M18 7h14v49C24 50 18 42 18 28Z" fill="#fff" opacity=".12"/><path d="M32.0 16.0L34.7 23.3L42.5 23.6L36.4 28.4L38.5 35.9L32.0 31.6L25.5 35.9L27.6 28.4L21.5 23.6L29.3 23.3Z" fill="url(#a-gold)" stroke="#fff6dc" stroke-width=".8"/>`),
+  hush: art('b-dark', `<path d="M9 40c9-9 17-10 23-6 6-4 14-3 23 6-8 10-16 13-23 13S17 50 9 40Z" fill="url(#a-red)"/><path d="M11 40c8-1 14-3 21-1 7-2 13 0 21 1" fill="none" stroke="#2a0408" stroke-width="2"/><g filter="url(#a-glow)"><path d="M26 13a6 6 0 0 1 12 0v36H26Z" fill="url(#a-skin)"/></g><path d="M28.500 13c0-4 7-4 7 0v5h-7Z" fill="#ffeeda" opacity=".85"/><path d="M27 30h10M27 41h10" stroke="#7a4526" stroke-width="1"/><path d="M12.0 6.8L12.8 9.0L15.2 9.1L13.4 10.6L14.0 13.0L12.0 11.6L10.0 13.0L10.6 10.6L8.8 9.1L11.2 9.0ZM22.0 5.2L22.8 7.4L25.2 7.5L23.4 9.0L24.0 11.4L22.0 10.0L20.0 11.4L20.6 9.0L18.8 7.5L21.2 7.4ZM32.0 3.6L32.8 5.8L35.2 5.9L33.4 7.4L34.0 9.8L32.0 8.4L30.0 9.8L30.6 7.4L28.8 5.9L31.2 5.8ZM42.0 5.2L42.8 7.4L45.2 7.5L43.4 9.0L44.0 11.4L42.0 10.0L40.0 11.4L40.6 9.0L38.8 7.5L41.2 7.4ZM52.0 6.8L52.8 9.0L55.2 9.1L53.4 10.6L54.0 13.0L52.0 11.6L50.0 13.0L50.6 10.6L48.8 9.1L51.2 9.0Z" fill="url(#a-gold)"/>`),
+  jump: art('b-teal', `<g filter="url(#a-glow)" fill="none" stroke="#8ff0dd"><ellipse cx="32" cy="53" rx="20" ry="5" stroke-width="2"/><ellipse cx="32" cy="46" rx="13" ry="3.400" stroke-width="1.400" opacity=".7"/></g><g filter="url(#a-glow)"><path d="M32 6 49 25H38v15H26V25H15Z" fill="url(#a-teal)"/></g><path d="M32 6v34h-6V25H15Z" fill="#fff" opacity=".28"/>`),
+  dismantle: art('b-red', `<g filter="url(#a-glow)"><path d="M6 52C18 18 36 9 58 7c-10 10-18 22-24 38-8 1-17 3-28 7Z" fill="url(#a-red)"/><path d="M10 54c9-18 22-30 42-40-12 12-21 24-27 40Z" fill="#ffe6ea"/></g><path d="M4 34l20-12M36 56l20-16" stroke="#ff5c72" stroke-width="2.6" stroke-linecap="round"/>`),
+  cleave: art('b-dark', `<g filter="url(#a-glow)"><path d="M8 12l48 40M56 12L8 52" stroke="url(#a-red)" stroke-width="7.5" stroke-linecap="round"/><path d="M18 8l28 48" stroke="#ff4058" stroke-width="4.2" stroke-linecap="round"/></g><path d="M8 12l48 40M56 12L8 52" stroke="#180004" stroke-width="2.6" stroke-linecap="round"/>`),
+  shrine: art('b-red', `<g filter="url(#a-glow)"><path d="M6 21c12-4 19-6 26-10 7 4 14 6 26 10-9 3-17 3-26 0-9 3-17 3-26 0Z" fill="#ff3b52"/></g><path d="M12 24h40l-4 4H16ZM16 28h32v22H16Z" fill="#180206" stroke="#ff223d" stroke-width="2"/><path d="M24 33h16v17H24Z" fill="url(#a-red)"/><path d="M8 54h48" stroke="#ff7a24" stroke-width="3.2" stroke-linecap="round"/>`),
+};
+export const HP_ICON = svg('<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13Z" fill="currentColor"/>');
+// 電腦版 HUD 佈局：cs＝射擊遊戲式，lol＝MOBA 式；沒列出的角色與觸控裝置用原本的佈局
+export const SKIN = { kangshen: 'cs', niko: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol' };
+export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e' };
+
+export const icon = (name) => ICONS[name] || '';

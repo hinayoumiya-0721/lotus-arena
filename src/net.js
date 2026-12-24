@@ -1,0 +1,125 @@
+// 點對點連線（PeerJS）：房號配對、訊息收送、延遲量測、斷線偵測。不含任何遊戲規則
+const SRC = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
+export const CODE_LEN = 6, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // 去掉容易看錯的 I L O 0 1
+const PREFIX = 'lotusduel-v1-', PING = 1000, DEAD = 8000, JOIN_WAIT = 15000;
+export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
+export const makeCode = () => { const r = crypto.getRandomValues(new Uint32Array(CODE_LEN)); return Array.from(r, v => ABC[v % ABC.length]).join(''); };
+
+// 只在進入線上模式時才載入；失敗可以再試，不影響單機
+let lib = null;
+function loadPeer() {
+  if (globalThis.Peer) return Promise.resolve(globalThis.Peer);
+  return lib ||= new Promise((ok, no) => {
+    const s = document.createElement('script'), fail = () => { clearTimeout(t); s.remove(); lib = null; no(Error('連線元件載入失敗，請確認網路後再試（單機模式不受影響）')); };
+    const t = setTimeout(fail, 12000);
+    s.src = SRC; s.integrity = SRI; s.crossOrigin = 'anonymous'; s.async = true;
+    s.onload = () => { clearTimeout(t); globalThis.Peer ? ok(globalThis.Peer) : fail(); }; s.onerror = fail;
+    document.head.appendChild(s);
+  });
+}
+
+const WHY = {
+  'peer-unavailable': '找不到這個房間，請確認房號，並請房主保持房間開啟', 'browser-incompatible': '這個瀏覽器不支援點對點連線',
+  network: '連不上配對伺服器，請檢查網路', 'server-error': '配對伺服器暫時沒有回應，請稍後再試', 'socket-error': '配對伺服器連線中斷，請再試一次', 'socket-closed': '配對伺服器連線中斷，請再試一次', webrtc: '無法建立點對點連線，可能被網路環境擋下',
+};
+
+// 背景分頁的計時器會被瀏覽器放慢，改由 Worker 計時
+export function createTicker(ms, fn) {
+  let w = null, id = 0;
+  try { const u = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`], { type: 'text/javascript' })); w = new Worker(u); URL.revokeObjectURL(u); w.onmessage = fn; w.onerror = () => { w = null; id ||= setInterval(fn, ms); }; }
+  catch { id = setInterval(fn, ms); }
+  return { stop() { if (w) { w.onmessage = null; w.terminate(); w = null; } clearInterval(id); id = -1; } };
+}
+
+// on: { open(), message(obj), lost(文字) }
+export function createNet(on) {
+  let peer = null, conn = null, gen = 0, heard = 0, sentPing = 0, tick = null;
+  const net = {
+    role: null, code: '', ping: 0,
+    get connected() { return !!conn?.open; },
+
+    async host() {
+      net.close(); const me = ++gen; net.role = 'host';
+      const Peer = await loadPeer(); if (me !== gen) return null;
+      for (let k = 0; k < 5; k++) {
+        const code = makeCode();
+        try { await openPeer(Peer, PREFIX + code, me); } catch (e) { if (e.type === 'unavailable-id') continue; throw e; }
+        if (me !== gen) return null;
+        net.code = code;
+        peer.on('connection', c => {
+          if (me !== gen) { c.close(); return; }
+          if (conn) { c.on('open', () => { try { c.send({ t: 'full' }); } catch { /* 對方已離開 */ } setTimeout(() => c.close(), 400); }); return; }
+          attach(c, me);
+        });
+        return code;
+      }
+      throw Error('房號產生失敗，請再試一次');
+    },
+
+    async join(code) {
+      net.close(); const me = ++gen; net.role = 'guest'; net.code = code;
+      const Peer = await loadPeer(); if (me !== gen) return;
+      await openPeer(Peer, undefined, me); if (me !== gen) return;
+      await new Promise((ok, no) => {
+        const t = setTimeout(() => no(Error('連線逾時：對方沒有回應，或網路環境擋下了點對點連線')), JOIN_WAIT);
+        peer.on('error', e => { clearTimeout(t); no(Error(WHY[e.type] || '連線失敗，請再試一次')); });
+        attach(peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }), me, () => { clearTimeout(t); ok(); });
+      });
+    },
+
+    send(o) { if (conn?.open) try { conn.send(o); } catch { /* 即將觸發斷線處理 */ } },
+    // 對方來不及收時，過時的快照直接略過
+    get busy() { return (conn?.dataChannel?.bufferedAmount || 0) > 48000; },
+
+    close() {
+      gen++; tick?.stop(); tick = null;
+      const c = conn, p = peer; conn = peer = null; net.role = null; net.code = ''; net.ping = 0;
+      if (c?.open) try { c.send({ t: 'bye' }); } catch { /* 已斷線 */ }
+      // 留一點時間讓道別送出去
+      if (c || p) setTimeout(() => { try { c?.close(); } catch { /* 已關閉 */ } try { p?.destroy(); } catch { /* 已關閉 */ } }, c?.open ? 120 : 0);
+    },
+  };
+
+  function openPeer(Peer, id, me) {
+    return new Promise((ok, no) => {
+      const p = peer = new Peer(id, { debug: 0 }), t = setTimeout(() => bad(Error(WHY['server-error'])), 12000);
+      const bad = e => { clearTimeout(t); try { p.destroy(); } catch { /* 已關閉 */ } if (peer === p) peer = null; const x = Error(WHY[e.type] || e.message || '連線失敗'); x.type = e.type; no(x); };
+      p.once('open', () => { clearTimeout(t); p.off('error', bad); p.on('error', () => {}); ok(); });
+      p.on('error', bad);
+      // 等人加入時配對伺服器斷線就重連；已經連上對手後不再需要它
+      p.on('disconnected', () => { if (me === gen && !conn && !p.destroyed) setTimeout(() => { if (me === gen && !conn && !p.destroyed) try { p.reconnect(); } catch { /* 下次再試 */ } }, 1500); });
+    });
+  }
+
+  function attach(c, me, ready) {
+    conn = c;
+    const lost = why => { if (me !== gen || conn !== c) return; const was = opened; if (!was && net.role === 'host') { conn = null; return; } net.close(); if (was) on.lost(why); };
+    let opened = false;
+    const t = setTimeout(() => { if (!opened && conn === c && net.role === 'host') { conn = null; c.close(); } }, JOIN_WAIT);
+    c.on('open', () => {
+      if (me !== gen) { c.close(); return; }
+      clearTimeout(t); opened = true; heard = performance.now(); sentPing = 0; let woke = heard;
+      tick = createTicker(PING / 2, () => {
+        const now = performance.now();
+        // 自己的分頁剛被瀏覽器凍結過：先收完排隊的訊息，不要立刻判定對方斷線
+        if (now - woke > 2500) heard = Math.max(heard, now - DEAD / 2);
+        woke = now;
+        if (now - heard > DEAD) { lost('連線中斷'); return; }
+        if (now - sentPing >= PING - 50) { sentPing = now; net.send({ t: 'p', n: Math.round(now) }); }
+      });
+      ready?.(); on.open();
+    });
+    c.on('data', m => {
+      if (me !== gen || conn !== c || !m || typeof m !== 'object') return;
+      heard = performance.now();
+      if (m.t === 'p') net.send({ t: 'q', n: m.n });
+      else if (m.t === 'q') { const v = heard - m.n; if (v >= 0 && v < 20000) net.ping = net.ping ? net.ping * 0.7 + v * 0.3 : v; }
+      else if (m.t === 'bye') lost('對手離開了');
+      else on.message(m);
+    });
+    c.on('close', () => lost('連線中斷')); c.on('error', () => lost('連線中斷'));
+  }
+
+  addEventListener('pagehide', () => { if (conn || peer) { try { conn?.send({ t: 'bye' }); conn?.close(); peer?.destroy(); } catch { /* 正在離開 */ } } });
+  return net;
+}

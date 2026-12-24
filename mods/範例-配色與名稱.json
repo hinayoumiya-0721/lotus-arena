@@ -1,0 +1,32 @@
+{
+  "description": "範例：一次改兩個角色。只寫想改的項目，其他維持原樣。",
+  "characters": {
+    "space_fighter": {
+      "displayName": "測試教頭",
+      "skillNames": {
+        "primary": "拳法／推波",
+        "secondary": "閃身護盾",
+        "g": "聚攏點",
+        "e": "鎖場・貫穿砲",
+        "passive": "調息",
+        "crit": "抓拍重拳"
+      },
+      "vfxColors": {
+        "pull": "#7BC94A",
+        "push": "#F2C230",
+        "beam": "#F27A9B",
+        "beamCore": "#2A0E16",
+        "field": "#5AA0D8",
+        "shield": "#9AD0F0",
+        "crit": "#FFFFFF",
+        "heal": "#7BC94A",
+        "afterimage": "#F2C230"
+      }
+    },
+    "niko": {
+      "displayName": "測試步槍手",
+      "skillNames": { "primary": "三連點放", "e": "重砲一發" },
+      "vfxColors": { "muzzle": "#4FC3F7", "tracer": "#4FC3F7", "hit": "#4FC3F7", "afterimage": "#4FC3F7" }
+    }
+  }
+}

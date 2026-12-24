@@ -1,0 +1,81 @@
+/* 對戰遊戲介面樣式。砂岩石碑＋電競斜切；全部尺寸以 --u 為單位隨視窗縮放。 */
+
+.vs-ui, .vs-touch {
+  --u: clamp(10px, min(1.25vw, 2.22vh), 24px);
+  --sl: max(calc(var(--u) * 1.4), env(safe-area-inset-left, 0px));
+  --sr: max(calc(var(--u) * 1.4), env(safe-area-inset-right, 0px));
+  --st: max(calc(var(--u) * 1.1), env(safe-area-inset-top, 0px));
+  --sb: max(calc(var(--u) * 1.1), env(safe-area-inset-bottom, 0px));
+
+  --ink: #1a120d;
+  --ink2: #2b1f17;
+  --ink3: #4a382a;
+  --sand: #ecd9b0;
+  --sand-hi: #f8edd2;
+  --sand-lo: #cfae78;
+  --stone: #a37f4f;
+  --terra: #bf4a26;
+  --lotus: #e27d92;
+  --lotus-hi: #f6b4bf;
+  --frog: #ffc21f;
+  --frog-lo: #d98f0c;
+  --kang: #dd1f35;
+  --kang-lo: #8e1021;
+  --kblack: #17161a;
+  --red: #ff2f3f;
+
+  --f: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
+  --fn: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  /* 階梯角：神廟石框 */
+  --s: calc(var(--u) * .42);
+  --i2: var(--terra);
+  --i3: var(--sand-hi);
+
+  position: fixed; inset: 0; overflow: hidden; overflow: clip;   /* clip：鍵盤焦點移動時也不會把整個介面捲走 */
+  font: 700 calc(var(--u) * 1) / 1.35 var(--f);
+  color: var(--sand-hi);
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+.vs-ui *, .vs-touch * {
+  --step: polygon(0 calc(2*var(--s)), var(--s) calc(2*var(--s)), var(--s) var(--s), calc(2*var(--s)) var(--s), calc(2*var(--s)) 0,
+    calc(100% - 2*var(--s)) 0, calc(100% - 2*var(--s)) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(2*var(--s)), 100% calc(2*var(--s)),
+    100% calc(100% - 2*var(--s)), calc(100% - var(--s)) calc(100% - 2*var(--s)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - 2*var(--s)) calc(100% - var(--s)), calc(100% - 2*var(--s)) 100%,
+    calc(2*var(--s)) 100%, calc(2*var(--s)) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - 2*var(--s)), 0 calc(100% - 2*var(--s)));
+}
+.vs-ui.vs-over { z-index: 40; }
+.vs-ui { z-index: 20; pointer-events: none; touch-action: manipulation; }
+.vs-ui *, .vs-ui *::before, .vs-ui *::after, .vs-touch *, .vs-touch *::before, .vs-touch *::after { box-sizing: border-box; }
+.vs-ui :is(h1, h2, h3, p, ul, table) { margin: 0; padding: 0; font-size: inherit; font-weight: inherit; }
+.vs-ui ul { list-style: none; }
+.vs-ui i, .vs-ui em { font-style: normal; }
+.vs-ui .i, .vs-touch .i { display: block; width: 100%; height: 100%; }
+.vs-ui kbd, .vs-touch kbd {
+  display: inline-block; min-width: 1.9em; padding: .12em .45em .16em; text-align: center; white-space: nowrap;
+  font: 700 max(11px, calc(var(--u) * .74)) / 1.25 var(--fn);
+  color: var(--ink); background: var(--sand-hi);
+  border: 1px solid var(--stone); border-bottom-width: 3px; border-radius: 3px;
+}
+
+/* ── 角色代表色：c 主色、ch 亮、cl 暗、on 疊在主色上的字、t1／t2 標題字與陰影 ── */
+.vs-ui [data-char=nailong] { --c: var(--frog); --ch: #ffdc77; --cl: var(--frog-lo); --on: var(--ink); --t1: var(--frog); --t2: #7c4706; }
+.vs-ui [data-char=kangshen] { --c: #dd1f35; --ch: #ff7381; --cl: #8e1021; --on: #fff; --t1: #fff; --t2: var(--kang); }
+.vs-ui [data-char=jiyue] { --c: #0d857c; --ch: #8ff0dd; --cl: #c93a26; --on: #fff; --t1: #f8f0dc; --t2: #0f8f86; }
+.vs-ui [data-char=niko] { --c: #2a7d45; --ch: #9ae28f; --cl: #17502c; --on: #fff; --t1: #d9f5bf; --t2: #1f6e3a; }
+.vs-ui [data-char=faker] { --c: #c01a2b; --ch: #ffd27a; --cl: #b8862a; --on: #fff; --t1: #ffd98a; --t2: #8f0f1d; }
+.vs-ui [data-char=slash_fighter] { --c: #ff1e3c; --ch: #ff7a8a; --cl: #4a000e; --on: #fff; --t1: #ffe2e6; --t2: #3a000a; }
+.vs-ui .fighter[data-char=kangshen] { --c: #ee2b41; --cl: #b01327; }
+.vs-ui .fighter[data-char=jiyue] { --c: #22b8aa; --cl: #0d766e; }
+.vs-ui .fighter[data-char=niko] { --c: #4aa84a; --cl: #24682f; }
+.vs-ui .fighter[data-char=faker] { --c: #e0a52c; --cl: #a3162a; }
+.vs-ui .fighter[data-char=slash_fighter] { --c: #ff1e3c; --cl: #4a000e; }
+/* 技能圖示配色：主色／點綴／分隔線 */
+:is(.vs-ui [data-char=nailong] .skills .i, .vs-ui[data-me=nailong] .box, .vs-touch[data-char=nailong] .tb) { color: var(--frog); --i2: #fff0cf; --i3: #2b1f17; }
+:is(.vs-ui [data-char=kangshen] .skills .i, .vs-ui[data-me=kangshen] .box, .vs-touch[data-char=kangshen] .tb) { color: #fff4dc; --i2: #ff4456; --i3: #2b1f17; }
+:is(.vs-ui [data-char=jiyue] .skills .i, .vs-ui[data-me=jiyue] .box, .vs-touch[data-char=jiyue] .tb) { color: #fbf3df; --i2: #45d3c1; --i3: #12302a; }
+:is(.vs-ui [data-char=faker] .skills .i, .vs-ui[data-me=faker] .box, .vs-touch[data-char=faker] .tb) { color: #fff3d6; --i2: #ffb92e; --i3: #4a0710; }
+:is(.vs-ui [data-char=slash_fighter] .skills .i, .vs-ui[data-me=slash_fighter] .box, .vs-touch[data-char=slash_fighter] .tb) { color: #fff0f2; --i2: #ff2a48; --i3: #1a0005; }
+:is(.vs-ui [data-char=niko] .skills .i, .vs-ui[data-me=niko] .box, .vs-touch[data-char=niko] .tb) { color: #f3f7ea; --i2: #6fcf6a; --i3: #0d331e; }
+

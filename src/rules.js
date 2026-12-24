@@ -1,0 +1,38 @@
+// 賽制（純邏輯）：對戰階段、BO3 計分、四人大亂鬥規則。畫面與流程在 main.js
+export const PHASE = { SELECT: 'SELECT', INTRO: 'INTRO', FIGHT: 'FIGHT', ROUND_END: 'ROUND_END', MATCH_END: 'MATCH_END' };
+const NEXT = { SELECT: ['INTRO', 'FIGHT'], INTRO: ['FIGHT'], FIGHT: ['ROUND_END'], ROUND_END: ['INTRO', 'MATCH_END'], MATCH_END: ['INTRO'] };   // 任何階段都能回 SELECT；SELECT→FIGHT 是訓練場
+export const canGo = (from, to) => to === 'SELECT' || !!NEXT[from]?.includes(to);
+
+export const INTRO_TIME = 2.2, INTRO_AGAIN = 1.5;      // 第一回合有角色特寫與 VS，之後縮短
+export const KO_TIME = 1.8, KO_SCALE = 0.25;           // 回合結束的慢動作：真實秒數、時間倍率
+export const WINS = 2;
+export const FFA = { lives: 2, kills: 3, wait: 3, safe: 1.6 };   // 每人兩條命；先拿 3 擊殺或最後存活者獲勝
+export const FFA_SPAWNS = {
+  lotus: [[-18.5, 0], [18.5, 0], [-5, 11], [5, -11]],
+  shinjuku: [[-18.5, 0], [18.5, 0], [-3, -10], [3, 10]],
+};
+export const ffaLayout = (layout, id) => ({ ...layout, spawns: FFA_SPAWNS[id].map(([x, z]) => ({ x, y: 0, z, yaw: Math.atan2(-x, -z) })) });
+
+// 一場對戰的比分與累計數據；wins：先拿幾回合獲勝
+export function createSeries(n, wins = WINS) {
+  const s = {
+    round: 1, wins, score: Array(n).fill(0), dealt: Array(n).fill(0), kills: Array(n).fill(0), time: 0, winner: -1,
+    // 回合結束時呼叫一次；回傳是否已分出整場勝負
+    finish(match) {
+      match.fighters.forEach((f, i) => { s.dealt[i] += f.dealt; s.kills[i] += f.kills; });
+      s.time += match.time; s.score[match.winner]++;
+      if (s.score[match.winner] >= wins) s.winner = match.winner;
+      return s.winner >= 0;
+    },
+    next() { s.round++; },
+  };
+  return s;
+}
+
+// 大亂鬥補滿三名對手：都不重複，也不會和玩家同角色
+export function fillFoes(all, me, picks = [], rng = Math.random) {
+  const out = []; for (const id of picks) if (all.includes(id) && id !== me && !out.includes(id) && out.length < 3) out.push(id);
+  const rest = all.filter(id => id !== me && !out.includes(id));
+  while (out.length < 3 && rest.length) out.push(rest.splice(Math.floor(rng() * rest.length), 1)[0]);
+  return out;
+}

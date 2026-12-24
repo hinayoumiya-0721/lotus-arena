@@ -1,0 +1,105 @@
+// 介面的 HTML 範本
+import shotLotus from '../../assets/map-lotus.webp';
+import shotShinjuku from '../../assets/map-shinjuku.webp';
+import shotTraining from '../../assets/map-training.webp';
+import { MID_HTML, MATCH_HTML, STAT_HTML, NOTICE_HTML } from '../ui-match.js';
+import { LOBBY_HTML } from '../ui-lobby.js';
+import { ICONS, lotus } from './icons.js';
+import { MODES, TRAITS, TRAIN_MAPS, DUMMIES, DIFFS, CHAR_IDS, CHARS } from './content.js';
+
+// ───────────────────────── 範本 ─────────────────────────
+export const kbds = (keys) => `<span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>`;
+
+// 地圖橫幅：遊戲場景的實拍縮圖
+const MAP_ART = Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`]));
+export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2', '電腦']];   // f1、f2 只用在大亂鬥
+
+const barHTML = (who) => `<div class="fighter ${who}"><div class="face"></div>
+  <div class="info"><div class="line"><strong class="name"></strong><span class="tag"></span><span class="hpn"><b>0</b><i>/ 0</i></span></div>
+  <div class="bar"><div class="trail"></div><div class="fill"></div><div class="seg"></div></div>
+  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st safe">復活保護</span></div></div></div>`;
+
+export const TEMPLATE = `
+<div class="hud" aria-hidden="true">
+  <div class="low"></div>
+  <div class="scope"><svg viewBox="-100 -100 200 200" focusable="false">
+    <circle class="rim" r="98.500"/><circle class="track" r="91"/><circle class="prog" r="91" pathLength="100" transform="rotate(-90)"/>
+    <g class="ticks">${Array.from({ length: 40 }, (_, k) => `<path d="M0-87v${k % 10 === 0 ? 7 : k % 5 === 0 ? 5 : 2.5}" transform="rotate(${k * 9})"/>`).join('')}</g>
+    <path class="lines" d="M-98 0H-7M7 0H98M0-98V-7M0 7V98"/>
+    <path class="mils" d="M-60-2v4M-45-2v4M-30-3v6M-15-2v4M15-2v4M30-3v6M45-2v4M60-2v4M-2 15h4M-3 30h6M-2 45h4M-3 60h6"/>
+    <path class="lock" d="M-13-7v-6h6M13-7v-6h-6M-13 7v6h6M13 7v6h-6"/><circle class="dot" r="1.300"/></svg>
+    <div class="full">蓄力全滿</div></div>
+  <div class="aimer"><svg viewBox="-50 -50 100 100" focusable="false">
+    <circle class="track" r="22"/><circle class="prog" r="22" pathLength="100" transform="rotate(-90)"/>
+    <path class="br" d="M-10-5v-5h5M10-5v-5h-5M-10 5v5h5M10 5v5h-5"/><path class="x-jiyue" d="M-13.500-6.500A15 15 0 0 1 13.500-6.500M-13.500 6.500A15 15 0 0 0 13.500 6.500M0-19v-5M0 19v5"/><circle class="dot" r="2.200"/></svg><div class="xh"><i></i><i></i><i></i><i></i></div><span class="rel">換彈中</span></div>
+  <div class="hits"><svg class="hm" viewBox="-50 -50 100 100" focusable="false"><path d="M-9-9l-11-11M9-9l11-11M-9 9l-11 11M9 9l11 11"/></svg><b class="dmg"></b><b class="dmg"></b><b class="dmg"></b><b class="dmg"></b></div>
+  <div class="arcs">${'<svg class="arc" viewBox="-100 -100 200 200" focusable="false"><path d="M-46-80A92 92 0 0 1 46-80 130 130 0 0 0-46-80Z"/></svg>'.repeat(4)}</div>
+  <div class="blind"></div>
+  <div class="top">${barHTML('me')}${MID_HTML}${barHTML('foe')}</div>
+  <div class="prompt"><kbd>F</kbd><span></span></div>
+  <div class="lockhint">點一下畫面，鎖定滑鼠視角</div>
+  <div class="dockhud"><div class="buffed">${ICONS.gesture}<span>下一發狙擊增傷</span></div><div class="slots"></div></div>
+  <div class="skin"></div>
+  <div class="tr"><p class="tt">訓練場</p>
+    <div class="ts"><div class="big"><small>連段傷害</small><b data-t="sum">0</b></div><div><small>連擊</small><b data-t="n">0</b></div><div><small>最近一擊</small><b data-t="last">0</b></div><div><small>每秒傷害</small><b data-t="dps">0</b></div><div><small>最高連段</small><b data-t="best">0</b></div><div><small>距離</small><b data-t="dist">0</b></div></div>
+    <ul><li><kbd>X</kbd>木樁<em data-t="dummy"></em></li><li><kbd>C</kbd>無限技能<em data-t="noCd"></em></li><li><kbd>T</kbd>重設位置</li></ul></div>
+  <div class="hints"><span><kbd>V</kbd>切換視角</span><span><kbd>Esc</kbd>暫停</span></div>
+</div>
+${MATCH_HTML}
+<section class="scr sel" aria-label="選擇角色與地圖">
+  <div class="topbar">
+    <div class="modes" role="radiogroup" aria-label="模式">${MODES.map(([v, n, x]) => `<label data-mode="${v}"><input type="radio" name="vs-mode" value="${v}"><span>${n}${x ? ` <small>${x}</small>` : ''}</span></label>`).join('')}</div>
+    <div class="tools"><button class="lk" type="button" data-do="modpick">載入 Mod</button><button class="lk" type="button" data-do="modreset" disabled>還原預設</button>
+    <button class="lk gearbtn" type="button" data-do="settings" aria-label="設定">${ICONS.gear}</button></div>
+  </div>
+  <input type="file" accept=".json,application/json" class="modfile" hidden>
+  <div class="board">
+  <div class="rp"><p class="role"></p><h2></h2>
+    <dl class="traits">${TRAITS.map((n) => `<div><dt>${n}</dt><dd aria-label=""><i></i><i></i><i></i><i></i><i></i></dd></div>`).join('')}</dl>
+    <div class="skills" role="tablist" aria-label="介紹與技能"></div>
+    <div class="about" id="vs-about" role="tabpanel"><h3><b></b><span></span></h3><p></p></div></div>
+  <div class="mt">
+    <div class="duel" role="tablist" aria-label="選擇哪一邊">${SIDES.map(([v, n]) => `<button type="button" role="tab" id="vs-tab-${v}" aria-controls="vs-roster" data-side="${v}"><span class="fc"></span><span class="tx"><small>${n}</small><b></b></span></button>`).join('')}<i class="vs">VS</i></div>
+    <button class="lk reroll" type="button" data-do="reroll">隨機換一批對手</button>
+    ${LOBBY_HTML}
+    <div class="opt"><p class="ol">場地</p><div class="maps" role="radiogroup" aria-label="地圖">${TRAIN_MAPS.map(([v, n]) => `<label data-map="${v}"><input type="radio" name="vs-map" value="${v}"><span>${MAP_ART[v]}<b>${n}</b></span></label>`).join('')}</div></div>
+    <div class="opt o-dummy"><p class="ol">木樁</p><div class="seg3" role="radiogroup" aria-label="木樁動作"><div>${DUMMIES.map(([v, n]) => `<label><input type="radio" name="vs-dummy-a" value="${v}"><span>${n}</span></label>`).join('')}</div></div></div>
+    <div class="opt o-diff"><p class="ol">難度</p><div class="seg3 diff" role="radiogroup" aria-label="電腦難度"><div>${DIFFS.map(([v, n]) => `<label><input type="radio" name="vs-diff" value="${v}"><span>${n}</span></label>`).join('')}</div></div></div>
+    <button class="go start" type="button" data-do="start"><span></span><kbd>Enter</kbd></button>
+  </div>
+  <div class="lp">
+    <div class="roster" id="vs-roster" role="radiogroup">${CHAR_IDS.map((id) => `<label data-char="${id}"><input type="radio" name="vs-char" value="${id}" aria-label="${CHARS[id].name}，${CHARS[id].role}"><span><u>${CHARS[id].face}</u><b>${CHARS[id].name}</b><i class="mk me">你</i><i class="mk foe"></i></span></label>`).join('')}</div>
+  </div>
+  <p class="kh"><kbd>A</kbd><kbd>D</kbd>角色<kbd>Q</kbd>換邊<kbd>M</kbd>地圖<kbd>T</kbd>模式</p>
+  <p class="fan">同人娛樂作品，與選手本人及官方無關</p>
+  </div>
+</section>
+<section class="scr end" aria-label="對戰結果">
+  <div class="slab"><div class="res"><strong></strong>${lotus(8)}</div>
+    <div class="why"><b></b><q></q><span></span></div>${STAT_HTML}
+    <div class="acts"><button class="btn main" type="button" data-do="again"><span>再來一局（Rematch）</span><kbd>R</kbd></button><button class="btn" type="button" data-do="menu"><span>返回選角</span></button></div></div>
+</section>
+<section class="scr pause" role="dialog" aria-modal="true" aria-labelledby="vs-pause-t"><div class="panel">
+  <div class="col-a"><h2 id="vs-pause-t">暫停</h2>
+    <div class="acts"><button class="btn main" type="button" data-do="resume"><span>繼續對戰</span></button><button class="btn" type="button" data-do="again"><span>重新開始</span></button><button class="btn" type="button" data-do="menu"><span>重新選角</span></button></div>
+    <div class="set trset">
+      <div class="seg3" role="radiogroup" aria-label="木樁動作"><span class="lab">木樁動作</span><div>${DUMMIES.map(([v, n]) => `<label><input type="radio" name="vs-dummy-b" value="${v}"><span>${n}</span></label>`).join('')}</div></div>
+      <div class="seg3 tdiff" role="radiogroup" aria-label="還手強度"><span class="lab">還手強度</span><div>${DIFFS.map(([v, n]) => `<label><input type="radio" name="vs-tdiff" value="${v}"><span>${n}</span></label>`).join('')}</div></div>
+      <div class="seg3" role="radiogroup" aria-label="技能冷卻"><span class="lab">技能冷卻</span><div><label><input type="radio" name="vs-cd" value="normal"><span>正常</span></label><label><input type="radio" name="vs-cd" value="none"><span>無限技能</span></label></div></div>
+    </div>
+    <div class="acts2"><button class="btn main" type="button" data-do="close"><span>完成</span></button></div>
+    <div class="set">
+      <label class="rng"><span>視角靈敏度</span><input type="range" data-set="sens" min="0.2" max="3" step="0.05"><output></output></label>
+      <label class="rng"><span>音量</span><input type="range" data-set="volume" min="0" max="1" step="0.05"><output></output></label>
+      <div class="seg3 qual" role="radiogroup" aria-label="畫質"><span class="lab">畫質</span><div><label><input type="radio" name="vs-qual" value="high"><span>高</span></label><label><input type="radio" name="vs-qual" value="low"><span>低</span></label></div></div>
+      <div class="seg3 boxes" role="radiogroup" aria-label="碰撞箱"><span class="lab">碰撞箱</span><div><label><input type="radio" name="vs-boxes" value="on"><span>顯示</span></label><label><input type="radio" name="vs-boxes" value="off"><span>隱藏</span></label></div></div>
+      <div class="seg3 music" role="radiogroup" aria-label="新宿音樂"><span class="lab">新宿音樂</span><div><label><input type="radio" name="vs-music" value="off"><span>內建</span></label><label><input type="radio" name="vs-music" value="on"><span>選擇音檔</span></label></div></div>
+      <div class="mfile" hidden><span></span><button class="btn" type="button" data-do="mpick"><span>換音檔</span></button></div>
+      <input type="file" accept="audio/*" class="mpick" hidden>
+    </div></div>
+  <div class="col-b"><h3>操控方式：<span class="kc"></span></h3><table><tbody></tbody></table></div>
+</div></section>
+<section class="scr load" aria-label="載入中"><div class="bloom">${lotus(12)}</div><div class="lt"><b>0%</b><span role="status">載入中</span></div></section>`;
+// 訊息與直向提示獨立一層，不被觸控鈕蓋住
+export const OVER = `<div class="toast" role="status" aria-live="polite"><span></span></div>
+<div class="rotate" role="note">${ICONS.phone}<div><b>請將手機橫放</b><span>橫向畫面才看得到完整戰場</span></div><button class="btn" type="button" data-do="rot"><span>先直著玩</span></button></div>${NOTICE_HTML}`;

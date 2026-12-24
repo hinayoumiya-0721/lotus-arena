@@ -1,0 +1,129 @@
+/* ── 選角：左＝角色介紹、中＝3D 主角、右＝對戰卡、下＝角色列。主色跟著目前角色換 ── */
+.vs-ui .sel { --bk: #0c0c0f; --line: rgba(255, 255, 255, .16); --dim: rgba(255, 255, 255, .66); color: #fff; }
+.vs-ui .sel::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg, rgba(8, 8, 11, .94) 0, rgba(8, 8, 11, .62) 17%, transparent 40%), linear-gradient(180deg, rgba(8, 8, 11, .6), transparent 16%),
+    linear-gradient(90deg, rgba(10, 10, 13, .9) 0, rgba(10, 10, 13, .66) 22%, transparent 42%), linear-gradient(270deg, rgba(10, 10, 13, .88) 0, rgba(10, 10, 13, .6) 20%, transparent 38%); }
+.vs-ui .sel::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(var(--ch), var(--c) 40%, transparent 92%); }
+.vs-ui .btn:disabled { opacity: .5; cursor: default; }
+.vs-ui.modbusy .sel { cursor: progress; }
+.vs-ui :is(.roster b, .duel b, .line .name, .slot .sn, .rp h2) { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.vs-ui .slot .sn { max-width: 9em; }
+.vs-ui .sel button { font-family: inherit; }
+.vs-ui[data-screen=select] .sel :is(.modes, .tools, .rp, .mt, .roster) { pointer-events: auto; }
+.vs-ui .sel :is(button, input + span):focus-visible, .vs-ui .sel input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+
+.vs-ui .topbar { position: absolute; z-index: 2; top: var(--st); left: calc(var(--sl) + var(--u) * .8); right: var(--sr); display: flex; justify-content: space-between; align-items: center; }
+.vs-ui .modes { display: flex; gap: calc(var(--u) * 1.8); }
+.vs-ui .modes label { position: relative; cursor: pointer; }
+.vs-ui .sel input[type=radio] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.vs-ui .modes span { display: flex; align-items: center; min-height: 44px; font-size: max(16px, calc(var(--u) * 1.4)); font-weight: 900; letter-spacing: .06em; color: var(--dim); text-shadow: 0 1px 4px rgba(0, 0, 0, .7); box-shadow: inset 0 0 0 transparent; }
+.vs-ui .modes label:hover span { color: #fff; }
+.vs-ui .modes input:checked + span { color: #fff; box-shadow: inset 0 -3px 0 var(--ch); }
+.vs-ui .tools { display: flex; align-items: center; gap: calc(var(--u) * .3); }
+.vs-ui .lk { min-height: 44px; padding: 0 calc(var(--u) * .8); border: 0; background: none; color: rgba(255, 255, 255, .82); font-size: max(13px, calc(var(--u) * .86)); font-weight: 500; text-shadow: 0 1px 4px #000; cursor: pointer; }
+.vs-ui .lk:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, .1); }
+.vs-ui .lk:disabled { opacity: .4; cursor: default; }
+.vs-ui .gearbtn { width: 44px; padding: 11px; --i2: currentColor; --i3: #111; }
+
+/* 左：介紹 */
+.vs-ui .board { position: absolute; inset: var(--st) var(--sr) var(--sb) calc(var(--sl) + var(--u) * .8); pointer-events: none; }
+.vs-ui .rp { position: absolute; left: 0; top: max(52px, calc(var(--u) * 4.6)); width: calc(var(--u) * 22); }
+.vs-ui .rp .role { font-size: max(12px, calc(var(--u) * 1.05)); letter-spacing: .16em; color: var(--ch); }
+.vs-ui .rp h2 { margin: calc(var(--u) * .1) 0 calc(var(--u) * .7); font-size: calc(var(--u) * 5.2); line-height: 1.16; letter-spacing: -.01em; white-space: nowrap; color: #fff; }
+.vs-ui .traits { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .5) calc(var(--u) * 1.6); margin: 0 0 calc(var(--u) * 1.3); }
+.vs-ui .traits > div { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
+.vs-ui .traits dt { font-size: max(12px, calc(var(--u) * .88)); font-weight: 500; color: var(--dim); white-space: nowrap; }
+.vs-ui .traits dd { display: flex; gap: 3px; margin: 0; }
+.vs-ui .traits i { width: calc(var(--u) * .92); height: calc(var(--u) * .42); background: rgba(255, 255, 255, .17); transform: skewX(-22deg); }
+.vs-ui .traits i.on { background: var(--ch); }
+.vs-ui .rp .skills { display: flex; gap: calc(var(--u) * .45); }
+.vs-ui .rp .skills button { flex: 1; min-width: 0; max-width: calc(var(--u) * 4.1); display: grid; justify-items: center; gap: 3px; padding: calc(var(--u) * .55) 0 calc(var(--u) * .3); color: #fff; background: rgba(255, 255, 255, .07); border: 0; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.vs-ui .rp .skills .i { width: max(22px, calc(var(--u) * 2)); height: max(22px, calc(var(--u) * 2)); }
+.vs-ui .rp .skills b { font: 600 max(11px, calc(var(--u) * .76)) / 1.3 var(--fn); white-space: nowrap; color: var(--dim); }
+.vs-ui .rp .skills button.peek { background: rgba(255, 255, 255, .15); }
+.vs-ui .rp .skills button[aria-selected=true] { background: linear-gradient(0deg, var(--c), transparent 130%); box-shadow: inset 0 0 0 1px var(--ch); }
+.vs-ui .rp .skills button[aria-selected=true] b { color: var(--on); }
+.vs-ui .about { min-height: calc(var(--u) * 7.4); margin-top: calc(var(--u) * 1); }
+.vs-ui .about h3 { display: flex; align-items: center; gap: .7em; margin-bottom: .35em; font-size: max(14px, calc(var(--u) * 1.18)); font-weight: 900; }
+.vs-ui .about p { font-size: max(12px, calc(var(--u) * .96)); font-weight: 400; line-height: 1.65; color: rgba(255, 255, 255, .88); }
+.vs-ui .keys { display: inline-flex; gap: 3px; }
+.vs-ui .sel kbd { color: #fff; background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .3); border-radius: 2px; }
+
+/* 右：對戰卡 */
+.vs-ui .mt { position: absolute; right: 0; bottom: 0; width: calc(var(--u) * 18.4); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * .95); }
+.vs-ui .duel { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: calc(var(--u) * 11.4); }
+.vs-ui .duel button { position: relative; min-width: 0; padding: 0; border: 0; overflow: hidden; background: var(--cl); color: #fff; cursor: pointer; }
+.vs-ui .duel button:first-child { clip-path: polygon(0 0, 100% 0, calc(100% - var(--u) * 1.5) 100%, 0 100%); margin-right: calc(var(--u) * -.65); }
+.vs-ui .duel button:last-child { clip-path: polygon(calc(var(--u) * 1.5) 0, 100% 0, 100% 100%, 0 100%); margin-left: calc(var(--u) * -.65); }
+.vs-ui .duel .fc { filter: saturate(.6) brightness(.55); transition: filter .16s; }
+.vs-ui .duel button:hover .fc { filter: saturate(.85) brightness(.85); }
+.vs-ui .duel button.on .fc { filter: none; }
+.vs-ui .duel button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--ch); }
+.vs-ui .duel .fc { position: absolute; inset: 0; }
+.vs-ui .duel .fc .i { width: 100%; height: 100%; object-fit: cover; }
+.vs-ui .duel .fc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 52%, rgba(6, 6, 9, .86)); }
+.vs-ui .duel .tx { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * .55); display: grid; padding: 0 calc(var(--u) * .8); text-align: left; line-height: 1.25; }
+.vs-ui .duel button:last-child .tx { text-align: right; }
+.vs-ui .duel small { font-size: max(11px, calc(var(--u) * .8)); font-weight: 500; color: rgba(255, 255, 255, .85); }
+.vs-ui .duel b { font-size: max(13px, calc(var(--u) * 1.25)); font-weight: 900; white-space: nowrap; }
+.vs-ui .duel .vs { position: absolute; z-index: 1; left: 50%; top: 45%; transform: translate(-50%, -50%) skewX(-9deg); font: 700 calc(var(--u) * 1.9) / 1 var(--fn); text-shadow: 0 2px 10px #000, 0 0 3px #000; pointer-events: none; }
+.vs-ui .opt { display: grid; grid-template-columns: calc(var(--u) * 2.9) 1fr; align-items: center; }
+.vs-ui .ol { font-size: max(12px, calc(var(--u) * .88)); font-weight: 500; color: var(--dim); white-space: nowrap; }
+.vs-ui .maps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.vs-ui[data-pmode=duel] .maps label[data-map=training], .vs-ui[data-pmode=duel] .o-dummy, .vs-ui[data-pmode=train]:not([data-dummy=fight]) .o-diff { display: none; }
+.vs-ui .maps label { position: relative; min-width: 0; }
+.vs-ui .maps label > span { position: relative; display: block; height: calc(var(--u) * 4.3); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.vs-ui .maps .i { position: absolute; inset: 0; filter: brightness(.55) saturate(.7); transition: filter .16s; }
+.vs-ui .maps b { position: absolute; left: 0; right: 0; bottom: 0; padding: .7em .5em .2em; font-size: max(12px, calc(var(--u) * .88)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .85)); }
+.vs-ui .maps label:hover .i { filter: brightness(.8); }
+.vs-ui .maps input:checked + span { box-shadow: 0 0 0 2px #fff; }
+.vs-ui .maps input:checked + span .i { filter: none; }
+.vs-ui .sel .seg3 > div { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--line); clip-path: none; padding: 2px; }
+.vs-ui .sel .seg3 label span { padding: 0; font-weight: 500; color: rgba(255, 255, 255, .8); }
+.vs-ui .sel .seg3 input:checked + span { color: #111; background: #fff; font-weight: 700; }
+.vs-ui .go { position: relative; display: flex; align-items: center; justify-content: center; gap: .7em; width: 100%; min-height: max(48px, calc(var(--u) * 4.1)); border: 0; cursor: pointer; color: var(--on); background: linear-gradient(180deg, color-mix(in srgb, var(--c), #fff 14%), var(--c)); clip-path: polygon(calc(var(--u) * .9) 0, 100% 0, calc(100% - var(--u) * .9) 100%, 0 100%); font-size: max(17px, calc(var(--u) * 1.6)); font-weight: 900; letter-spacing: .1em; transition: filter .12s, transform .12s; }
+.vs-ui .go:hover { filter: brightness(1.14); }
+.vs-ui .go:active { transform: scale(.985); }
+.vs-ui .sel .go:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #fff; }
+.vs-ui .sel .go kbd { color: inherit; border-color: currentColor; background: none; opacity: .7; font-size: max(11px, calc(var(--u) * .72)); letter-spacing: 0; }
+
+/* 下：角色列 */
+.vs-ui .lp { position: absolute; left: calc(50% - var(--u) * .4); bottom: calc(var(--u) * 1.9); transform: translateX(-50%); }
+.vs-ui .roster { display: flex; gap: calc(var(--u) * .55); padding-top: calc(var(--u) * 1); }
+.vs-ui .roster label { position: relative; width: calc(var(--u) * 5.8); height: calc(var(--u) * 8.4); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.vs-ui .roster label > span { position: absolute; inset: 0; overflow: hidden; transform: skewX(-7deg); background: var(--cl); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .4); }
+.vs-ui .roster u { position: absolute; inset: 0 -14%; transform: skewX(7deg); filter: brightness(.62) saturate(.7); transition: filter .16s; text-decoration: none; }
+.vs-ui .roster u .i { width: 100%; height: 100%; object-fit: cover; }
+.vs-ui .roster b { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4em .3em .35em; text-align: center; font-size: max(12px, calc(var(--u) * .98)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .92) 70%); transform: skewX(7deg); }
+.vs-ui .roster label:hover { transform: translateY(calc(var(--u) * -.35)); }
+.vs-ui .roster label:hover u { filter: brightness(.9); }
+.vs-ui .roster label:has(input:checked) { transform: translateY(calc(var(--u) * -.9)); }
+.vs-ui .roster input:checked + span { box-shadow: 0 0 0 2px var(--ch), 0 10px 26px rgba(0, 0, 0, .5); }
+.vs-ui .roster input:checked + span u { filter: none; }
+.vs-ui .roster input:checked + span b { font-weight: 900; }
+.vs-ui .mk { display: none; position: absolute; top: 0; padding: .1em .55em; font-size: max(11px, calc(var(--u) * .72)); line-height: 1.5; font-weight: 700; }
+.vs-ui .mk.me { left: 0; color: #111; background: #fff; } .vs-ui .mk.foe { right: 0; color: #fff; background: #c22436; }
+.vs-ui .is-me .mk.me, .vs-ui .is-foe .mk.foe { display: block; }
+.vs-ui :is(.kh, .fan) { position: absolute; bottom: 0; font-size: max(11px, calc(var(--u) * .74)); font-weight: 400; color: rgba(255, 255, 255, .7); white-space: nowrap; }
+.vs-ui .fan { left: 0; }
+.vs-ui .kh { left: calc(50% - var(--u) * .4); transform: translateX(-50%); display: flex; align-items: center; gap: .35em; }
+.vs-ui .kh kbd { min-width: 1.7em; padding: 0 .3em; font-size: 1em; }
+.vs-ui .kh kbd:not(:first-child, kbd + kbd) { margin-left: 1em; }
+
+/* ── 訓練場面板 ── */
+.vs-ui .tr { display: none; position: absolute; right: var(--sr); top: calc(var(--st) + var(--u) * 4.6); width: calc(var(--u) * 13.5); padding: calc(var(--u) * .8) calc(var(--u) * .95); color: #fff; background: linear-gradient(270deg, rgba(8, 10, 12, .8), rgba(8, 10, 12, .55)); border-right: 3px solid #f0b94d; text-shadow: 0 1px 2px #000; }
+.vs-ui[data-train] .tr { display: block; }
+.vs-ui .tr .tt { font-size: max(13px, calc(var(--u) * .95)); font-weight: 900; color: #ffd27a; }
+.vs-ui .ts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .35) calc(var(--u) * .8); margin-top: calc(var(--u) * .3); }
+.vs-ui .ts > div { display: flex; justify-content: space-between; align-items: baseline; }
+.vs-ui .ts .big { grid-column: 1 / -1; }
+.vs-ui .ts small { font-size: max(11px, calc(var(--u) * .76)); font-weight: 400; color: rgba(255, 255, 255, .78); white-space: nowrap; }
+.vs-ui .ts b { font: 600 max(14px, calc(var(--u) * 1.1)) / 1.1 var(--fn); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vs-ui .ts .big b { font-size: calc(var(--u) * 2.5); }
+.vs-ui .tr ul { display: grid; gap: calc(var(--u) * .3); margin-top: calc(var(--u) * .7); padding-top: calc(var(--u) * .6); border-top: 1px solid rgba(255, 255, 255, .2); font-size: max(12px, calc(var(--u) * .82)); font-weight: 500; }
+.vs-ui .tr li { display: flex; align-items: center; gap: .6em; }
+.vs-ui .tr em { margin-left: auto; color: #ffd27a; font-weight: 700; }
+.vs-ui .tr kbd { text-shadow: none; }
+.vs-ui .set.trset, .vs-ui[data-train]:not([data-dummy=fight]) .tdiff { display: none; }
+.vs-ui[data-train][data-mode=pause] .set.trset { display: grid; padding-bottom: calc(var(--u) * .5); border-bottom: 1px solid var(--ink3); }
+
