@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
 import { gltfs, G, nadeMeshes, ui } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, boxLines } from './maps.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -24,10 +24,14 @@ export function drawNades(dt) {
   for (const [id, m] of nadeMeshes) if (!seen.has(id)) { stage.scene.remove(m); nadeMeshes.delete(id); }
 }
 export function drawMagic(m) {
-  const orbs = m.orbs.filter(b => !b.kind), bolts = m.orbs.filter(b => b.kind === 'bolt'), slashes = m.orbs.filter(b => b.kind === 'slash'), fugas = m.orbs.filter(b => b.kind === 'fuga');
+  const orbs = m.orbs.filter(b => !b.kind), bolts = m.orbs.filter(b => b.kind === 'bolt'), slashes = m.orbs.filter(b => b.kind === 'slash'), fugas = m.orbs.filter(b => b.kind === 'fuga'), mbolts = m.orbs.filter(b => b.kind === 'mbolt');
   for (let i = 0; i < boltFx.length; i++) { const b = bolts[i]; boltFx[i].set(!!b, b?.pos, b?.vel); }
   for (let i = 0; i < slashFx.length; i++) { const b = slashes[i]; slashFx[i].set(!!b, b?.pos, b?.vel, b?.tilt || 0); }
   for (let i = 0; i < fugaFx.length; i++) { const b = fugas[i]; fugaFx[i].set(!!b, b?.pos, b?.vel); }
+  for (let i = 0; i < mboltFx.length; i++) { const b = mbolts[i]; mboltFx[i].set(!!b, b?.pos, b?.vel); }
+  for (let i = 0; i < runeFx.length; i++) { const r = m.runes?.[i]; runeFx[i].set(!!r, r?.pos, r?.radius, r?.t); }
+  let cn = 0; m.fighters.forEach((f) => { if (f.def.meteor && f.state === 'chant' && cn < chantFx.length) chantFx[cn++].set(true, f.castPos, f.def.meteor.radius + (f.boss ? 1.2 : 0), f.t / (f.chantMax || f.def.meteor.chant)); });
+  while (cn < chantFx.length) chantFx[cn++].set(false);
   let sn = 0; m.fighters.forEach((f) => { if (f.def.shrine && f.state === 'shrine' && f.t >= f.def.shrine.at && f.t < f.def.shrine.endAt && sn < shrineFx.length) shrineFx[sn++].set(true, f.view, f.yaw, f.def.shrine.endAt - f.t, f.def.shrine.radius, f.index === G.me && G.blend < 0.45); });
   while (sn < shrineFx.length) shrineFx[sn++].set(false);
   for (let i = 0; i < guardFx.length; i++) { const w = m.walls[i], s = w && m.fighters[w.owner].def.wall; guardFx[i].set(!!w, w?.pos, w?.yaw, w ? (s.range - w.go) / s.speed : 0, w?.owner === G.me && G.blend < 0.5); }

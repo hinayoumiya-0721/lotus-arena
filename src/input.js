@@ -20,6 +20,7 @@ const TOUCH = {
   slash_fighter: { hold: true, primary: ['dismantle', '解'], secondary: ['cleave', '捌'], e: ['shrine', '領域'] },
   donk: { hold: true, primary: ['spray', '連射'], secondary: ['slide', '滑步'], e: ['pop', '瞬閃'], g: ['roar', '咆哮'] },
   niko: { hold: true, primary: ['ak', 'AK'], secondary: ['strafe', '急停'], swap: ['deagle', '換槍'] },
+  arcane_mage: { hold: true, primary: ['mbolt', '魔彈'], secondary: ['blink', '閃爍'], e: ['meteor', '爆裂'] },
 };
 
 export function createInput(canvas, ui, touchRootEl) {

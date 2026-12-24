@@ -68,6 +68,14 @@ export const DEFS = {
     cleave: { triggerRange: 2.6, range: 3.15, time: 0.52, hits: [0.08, 0.22, 0.36], damages: [7, 8, 12], push: 6.2, up: 2.3, stun: 0.25, coverRadius: 2.4 },
     shrine: { time: 2.6, at: 0.42, endAt: 1.87, tickEvery: 0.27, radius: 11, coverRadius: 8.5, tickDmg: 4, slow: 0.42, fugaDrawAt: 1.87, fugaAt: 2.22, fugaSpeed: 44, fugaR: 0.35, fugaLife: 1.3, fugaRadius: 4.8, fugaMax: 28, fugaMin: 14, fugaPush: 12, fugaUp: 4.8, fugaStun: 0.32 },
   },
+  arcane_mage: {
+    name: '惠惠', hp: 95, r: 0.42, h: 1.56, eye: 1.44, speed: 6.4, jump: 7.4, weight: 0.9,
+    cd: { primary: 0.56, secondary: 5.5, e: 26, g: 0 },
+    mbolt: { speed: 24, life: 1.9, r: 0.22, gravity: 3.4, arcUp: 0.06, homing: 2.6, homingMin: 2.5, homingMax: 22, damage: 15, parts: { head: 1.25, body: 1, limb: 0.85 }, windup: 0.12, push: 2.0 },
+    dash: { time: 0.17, speed: 22 },
+    rune: { radius: 2.8, life: 3.4, slow: 0.55 },
+    meteor: { chant: 1.5, lockAt: 0.85, range: 26, radius: 8.5, maxDmg: 78, minDmg: 32, push: 18, up: 9.5, stun: 0.65, collapse: 3.2, interruptPush: 7.5, interruptCd: 8 },
+  },
 };
 export const SLOW = 0.4;                                        // 資訊過載減速時的速度倍率
 export const moveBlur = f => Math.min(1, Math.hypot(f.vel.x, f.vel.z) / f.def.speed + (f.onGround ? 0 : 0.6));   // 移動、騰空造成的失準 0~1
@@ -81,6 +89,7 @@ export function spreadOf(f) {
 export const runBlend = f => f.state === 'slide' ? 1 : Math.min(1, Math.hypot(f.vel.x, f.vel.z) / (f.def.speed * 0.55));   // donk 的「有在跑」程度 0~1
 // 滑步時視線壓低多少（公尺）；頭尾平滑，射線起點與鏡頭共用
 export function duckOf(f) {
+  if (f.state === 'collapse') return 1.05;
   const s = f.def.slide; if (!s || f.state !== 'slide') return 0;
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }

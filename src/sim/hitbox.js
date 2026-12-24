@@ -25,7 +25,12 @@ BOXES.donk = {
   normal: [['head', -0.05, 0.22, 1.42, 1.74, 0.06, 0.4], ['body', -0.2, 0.19, 0.76, 1.42, -0.15, 0.34], ['limb', -0.27, 0.26, 0, 0.76, -0.3, 0.32], ['limb', -0.1, 0.3, 1.16, 1.42, 0.2, 0.6]],
   slide: [['head', -0.05, 0.23, 1.08, 1.4, -0.06, 0.24], ['body', -0.18, 0.19, 0.46, 1.1, -0.2, 0.2], ['limb', -0.46, 0.46, 0, 0.5, -0.38, 0.38], ['limb', -0.08, 0.3, 0.88, 1.13, 0.1, 0.55]],
 };
-const boxState = f => (f.id !== 'nailong' ? (f.state === 'slide' ? 'slide' : 'normal') : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
+// 奧術法師：嬌小體型；魔力耗盡趴地硬直時改用扁平俯臥碰撞箱
+BOXES.arcane_mage = {
+  normal: [['head', -0.14, 0.14, 1.28, 1.62, -0.14, 0.18], ['body', -0.20, 0.20, 0.62, 1.28, -0.16, 0.16], ['limb', -0.20, 0.20, 0, 0.62, -0.18, 0.20], ['limb', -0.26, 0.26, 0.76, 1.24, -0.06, 0.30]],
+  collapse: [['head', -0.18, 0.18, 0.02, 0.42, 0.42, 0.78], ['body', -0.24, 0.24, 0.02, 0.36, -0.16, 0.44], ['limb', -0.48, 0.48, 0, 0.26, 0.10, 0.62], ['limb', -0.24, 0.24, 0, 0.26, -0.68, -0.16]],
+};
+const boxState = f => (f.id === 'arcane_mage' ? (f.state === 'collapse' ? 'collapse' : 'normal') : f.id !== 'nailong' ? (f.state === 'slide' ? 'slide' : 'normal') : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
 // 滑步時上半身往滑行的反方向仰，腿不動
 const LEAN = 0.26;
 export const hitboxes = f => {

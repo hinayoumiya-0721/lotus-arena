@@ -1,6 +1,6 @@
 # 奶蛙大亂鬥
 
-在瀏覽器裡玩的 3D 對戰遊戲。七個角色、三張地圖，整個遊戲就是一個 `index.html`。
+在瀏覽器裡玩的 3D 對戰遊戲。八個角色、三張地圖，整個遊戲就是一個 `index.html`。
 
 介面支援繁體與簡體中文：瀏覽器是簡體就自動顯示簡體，選角畫面右上角可隨時切換。
 
@@ -13,7 +13,7 @@
 
 **[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 16 MB）
 
-也可以下載 [`index.html`](index.html)（約 33 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+也可以下載 [`index.html`](index.html)（約 35 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
 
 - **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難、修羅
 - **4 人大亂鬥**：每人 2 條命，先拿 3 擊殺或最後存活者獲勝
@@ -44,6 +44,7 @@ node tools/combat-test.mjs
 node tools/combat-test2.mjs
 node tools/sand-test.mjs
 node tools/donk-test.mjs
+node tools/mage-test.mjs
 ```
 
 | 要改什麼 | 檔案 |

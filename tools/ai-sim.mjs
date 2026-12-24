@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createMatch, emptyIntent, DEFS, DT } from '../src/sim.js';
 
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
 const args = { a: 'nailong:normal', b: 'kangshen:normal', map: 'lotus', n: '20', seed: '1', jobs: '4', set: [], ai: [] };
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '');
@@ -94,8 +94,9 @@ const MOVES = {
   niko: [['AK', 'ak', 'ak'], ['暴擊彈', 'akcrit', 'akcrit'], ['沙鷹', 'deagle', 'deagle'], ['怒拍', 'slap', 'slap'], ['橫移', 'dash'], ['換彈', 'reload']],
   donk: [['連射', 'spray', 'spray'], ['滑步', 'slide'], ['瞬閃', 'throw'], ['狂熱', 'frenzy'], ['換彈', 'reload']],
   slash_fighter: [['解', 'slash', 'slash'], ['捌', 'cleaveHit', 'cleave'], ['領域', 'shrine', 'shrine'], ['竈・開', 'fuga', 'fuga'], ['瞬步', 'dash']],
+  arcane_mage: [['魔彈', 'cast', 'mbolt'], ['閃爍', 'rune'], ['爆裂', 'explosion', 'meteor'], ['趴地', 'collapse']],
 };
-const COUNT = new Set(['shot', 'charge', 'slamUp', 'dash', 'buff', 'door', 'bonk', 'jump', 'pistol', 'throw', 'cast', 'beam', 'punch', 'well', 'ak', 'deagle', 'slap', 'reload', 'swap', 'break', 'tideHit', 'wall', 'evaded', 'taunt', 'slash', 'cleaveHit', 'shrine', 'fuga', 'spray', 'slide', 'frenzy']);
+const COUNT = new Set(['shot', 'charge', 'slamUp', 'dash', 'buff', 'door', 'bonk', 'jump', 'pistol', 'throw', 'cast', 'beam', 'punch', 'well', 'ak', 'deagle', 'slap', 'reload', 'swap', 'break', 'tideHit', 'wall', 'evaded', 'taunt', 'slash', 'cleaveHit', 'shrine', 'fuga', 'spray', 'slide', 'frenzy', 'rune', 'explosion', 'collapse', 'interrupted']);
 
 // 統計以 A／B 兩個位置為準（同角色內戰也分得開）；side[i] = 場上第 i 位屬於 A(0) 或 B(1)
 function playMatch(layout, ids, ctrl, createAI, seed, st) {
