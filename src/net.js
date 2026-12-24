@@ -5,6 +5,19 @@ const PREFIX = 'lotusduel-v1-', PING = 1000, DEAD = 8000, JOIN_WAIT = 15000;
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
 export const makeCode = () => { const r = crypto.getRandomValues(new Uint32Array(CODE_LEN)); return Array.from(r, v => ABC[v % ABC.length]).join(''); };
 
+// 直連不成時改走中繼。向發碼服務（server/turn-worker.js）拿短效通行碼；拿不到就只試直連，不擋住遊戲
+const ICE_URL = 'https://summer-king-f968.tomori-yukihina.workers.dev/', STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }], ICE_KEEP = 3600e3;
+let ice = null, iceAt = 0;
+async function getIce() {
+  if (ice && performance.now() - iceAt < ICE_KEEP) return ice;
+  if (!ICE_URL) return STUN;
+  try {
+    const r = await fetch(ICE_URL, { signal: AbortSignal.timeout(5000) }), list = r.ok && (await r.json()).iceServers;
+    if (Array.isArray(list) && list.length) { ice = list; iceAt = performance.now(); return ice; }
+  } catch { /* 發碼服務沒有回應 */ }
+  return STUN;
+}
+
 // 只在進入線上模式時才載入；失敗可以再試，不影響單機
 let lib = null;
 function loadPeer() {
@@ -40,14 +53,16 @@ export function createNet(on) {
 
     async host() {
       net.close(); const me = ++gen; net.role = 'host';
-      const Peer = await loadPeer(); if (me !== gen) return null;
+      const [Peer, servers] = await Promise.all([loadPeer(), getIce()]); if (me !== gen) return null;
       for (let k = 0; k < 5; k++) {
         const code = makeCode();
-        try { await openPeer(Peer, PREFIX + code, me); } catch (e) { if (e.type === 'unavailable-id') continue; throw e; }
+        try { await openPeer(Peer, PREFIX + code, me, servers); } catch (e) { if (e.type === 'unavailable-id') continue; throw e; }
         if (me !== gen) return null;
         net.code = code;
         peer.on('connection', c => {
           if (me !== gen) { c.close(); return; }
+          // 上一次還沒連成就換新的，朋友才能馬上重試；已經連上的才算滿
+          if (conn && !conn.open) { const old = conn; conn = null; old.close(); }
           if (conn) { c.on('open', () => { try { c.send({ t: 'full' }); } catch { /* 對方已離開 */ } setTimeout(() => c.close(), 400); }); return; }
           attach(c, me);
         });
@@ -58,8 +73,8 @@ export function createNet(on) {
 
     async join(code) {
       net.close(); const me = ++gen; net.role = 'guest'; net.code = code;
-      const Peer = await loadPeer(); if (me !== gen) return;
-      await openPeer(Peer, undefined, me); if (me !== gen) return;
+      const [Peer, servers] = await Promise.all([loadPeer(), getIce()]); if (me !== gen) return;
+      await openPeer(Peer, undefined, me, servers); if (me !== gen) return;
       await new Promise((ok, no) => {
         const t = setTimeout(() => no(Error('連線逾時：對方沒有回應，或網路環境擋下了點對點連線')), JOIN_WAIT);
         peer.on('error', e => { clearTimeout(t); no(Error(WHY[e.type] || '連線失敗，請再試一次')); });
@@ -80,9 +95,9 @@ export function createNet(on) {
     },
   };
 
-  function openPeer(Peer, id, me) {
+  function openPeer(Peer, id, me, iceServers) {
     return new Promise((ok, no) => {
-      const p = peer = new Peer(id, { debug: 0 }), t = setTimeout(() => bad(Error(WHY['server-error'])), 12000);
+      const p = peer = new Peer(id, { debug: 0, config: { iceServers } }), t = setTimeout(() => bad(Error(WHY['server-error'])), 12000);
       const bad = e => { clearTimeout(t); try { p.destroy(); } catch { /* 已關閉 */ } if (peer === p) peer = null; const x = Error(WHY[e.type] || e.message || '連線失敗'); x.type = e.type; no(x); };
       p.once('open', () => { clearTimeout(t); p.off('error', bad); p.on('error', () => {}); ok(); });
       p.on('error', bad);
