@@ -20,8 +20,20 @@ BOXES.jiyue = { normal: [['head', -0.13, 0.12, 1.47, 1.82, -0.13, 0.23], ['body'
 BOXES.niko = { normal: [['head', -0.09, 0.22, 1.46, 1.83, -0.06, 0.25], ['body', -0.2, 0.2, 0.8, 1.46, -0.18, 0.18], ['limb', -0.22, 0.26, 0, 0.8, -0.24, 0.3], ['limb', -0.16, 0.3, 1, 1.46, 0.12, 0.5]] };
 BOXES.faker = { normal: [['head', -0.12, 0.12, 1.47, 1.77, -0.13, 0.2], ['body', -0.21, 0.21, 0.84, 1.47, -0.16, 0.17], ['limb', -0.23, 0.23, 0, 0.84, -0.22, 0.24], ['limb', -0.3, 0.3, 0.78, 1.42, -0.06, 0.12]] };
 BOXES.slash_fighter = { normal: [['head', -0.13, 0.13, 1.47, 1.82, -0.13, 0.21], ['body', -0.21, 0.21, 0.82, 1.47, -0.17, 0.18], ['limb', -0.24, 0.24, 0, 0.82, -0.24, 0.26], ['limb', -0.28, 0.28, 0.88, 1.42, -0.08, 0.34]] };
-const boxState = f => (f.id !== 'nailong' ? 'normal' : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
-export const hitboxes = f => BOXES[f.id][boxState(f)];
+// donk 滑步時整個人壓低，頭與身體都往下移
+BOXES.donk = {
+  normal: [['head', -0.05, 0.22, 1.42, 1.74, 0.06, 0.4], ['body', -0.2, 0.19, 0.76, 1.42, -0.15, 0.34], ['limb', -0.27, 0.26, 0, 0.76, -0.3, 0.32], ['limb', -0.1, 0.3, 1.16, 1.42, 0.2, 0.6]],
+  slide: [['head', -0.05, 0.23, 1.08, 1.4, -0.06, 0.24], ['body', -0.18, 0.19, 0.46, 1.1, -0.2, 0.2], ['limb', -0.46, 0.46, 0, 0.5, -0.38, 0.38], ['limb', -0.08, 0.3, 0.88, 1.13, 0.1, 0.55]],
+};
+const boxState = f => (f.id !== 'nailong' ? (f.state === 'slide' ? 'slide' : 'normal') : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
+// 滑步時上半身往滑行的反方向仰，腿不動
+const LEAN = 0.26;
+export const hitboxes = f => {
+  const list = BOXES[f.id][boxState(f)]; if (f.state !== 'slide') return list;
+  const v = Math.hypot(f.vel.x, f.vel.z); if (v < 0.5) return list;
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), x = -LEAN * (-f.vel.x * c + f.vel.z * s) / v, z = -LEAN * (f.vel.x * s + f.vel.z * c) / v;
+  return list.map(b => b[3] < 0.1 ? b : [b[0], b[1] + x, b[2] + x, b[3], b[4], b[5] + z, b[6] + z]);
+};
 const RANK = { limb: 1, body: 2, head: 3 };
 // 射線打到哪個部位；貫穿多個部位時取最要害的（手擋在肚子前不會讓傷害變低）。回傳 { t, part } 或 null
 export function hitPart(o, d, f, max, pad = 0) {   // pad：投射物半徑

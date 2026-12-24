@@ -76,6 +76,7 @@
 .vs-ui .maps .i { position: absolute; inset: 0; filter: brightness(.55) saturate(.7); transition: filter .16s; }
 .vs-ui .maps b { position: absolute; left: 0; right: 0; bottom: 0; padding: .7em .5em .2em; font-size: max(12px, calc(var(--u) * .88)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .85)); }
 .vs-ui .maps label:hover .i { filter: brightness(.8); }
+.vs-ui .maps b small { display: block; font-size: .82em; font-weight: 500; line-height: 1.1; opacity: .85; }
 .vs-ui .maps input:checked + span { box-shadow: 0 0 0 2px #fff; }
 .vs-ui .maps input:checked + span .i { filter: none; }
 .vs-ui .sel .seg3 > div { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--line); clip-path: none; padding: 2px; }

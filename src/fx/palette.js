@@ -22,6 +22,7 @@ export const PAL = {
   hole: new THREE.Color(0x2c2018),
   // 擴充版：推力＝銅金、拉力＝青綠／墨青綠、坍縮＝近黑、混凝土（著色器內的同組配色在 SPACE_GLSL）
   copper: new THREE.Color(0xc8702a), teal: new THREE.Color(0x3fb5a6), inkTeal: new THREE.Color(0x0c4a45), ink: new THREE.Color(0x0a1012),
+  wood: new THREE.Color(0xc98d4c), woodDark: new THREE.Color(0x8a5a30), woodPale: new THREE.Color(0xf0c27a), sawdust: new THREE.Color(0xdcbc8a),
   concrete: new THREE.Color(0x9a9a9c), concreteDark: new THREE.Color(0x66676c), concreteDust: new THREE.Color(0xb4b0aa), steel: new THREE.Color(0xe8f0f4),
 };
 

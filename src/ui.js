@@ -175,11 +175,11 @@ export function createUI(rootEl, handlers = {}) {
 
   const tbody = $('.pause tbody');
   const buildKeys = () => {
-    const c = screen === 'hud' ? meChar : pick.char, door = curMap() === 'lotus';
+    const c = screen === 'hud' ? meChar : pick.char, here = curMap();
     $('.kc').textContent = CHARS[c].name;
     const rows = touch ? [...MOVE_T, ...KEYS_TOUCH[c], ...TAIL_T] : [...MOVE_D, ...KEYS_DESKTOP[c], ...TAIL_D];
     if (root.dataset.train && !touch) rows.splice(-1, 0, ['X', '切換木樁動作'], ['C', '無限技能開關'], ['T', '重設位置與掩體']);
-    tbody.innerHTML = rows.filter((r) => r[2] !== 'door' || door).map(([k, a]) => `<tr><th scope="row"><kbd>${k}</kbd></th><td>${esc(ui.skillText(c, a))}</td></tr>`).join('');
+    tbody.innerHTML = rows.filter((r) => !r[2] || r[2] === here).map(([k, a]) => `<tr><th scope="row"><kbd>${k}</kbd></th><td>${esc(ui.skillText(c, a))}</td></tr>`).join('');
   };
   const openPanel = (mode) => {
     paused = true;
@@ -420,7 +420,7 @@ export function createUI(rootEl, handlers = {}) {
     if (!kind) { skinEl.innerHTML = ''; return; }
     const by = Object.fromEntries(c.slots.map((s) => [s.slot, s])), key = (s) => `<kbd>${s.keys[0]}</kbd>`;
     if (kind === 'cs') {
-      const arms = meChar === 'niko' ? ['primary', 'e'] : ['primary', 'pistol'], util = meChar === 'niko' ? ['secondary'] : ['g', 'secondary', 'e'];
+      const [arms, util] = { niko: [['primary', 'e'], ['secondary']], donk: [['primary'], ['secondary', 'e', 'g']] }[meChar] || [['primary', 'pistol'], ['g', 'secondary', 'e']];
       skinEl.innerHTML = `<div class="cs-mid"><div class="cs-hp">${HP_ICON}<div><b>100</b><div class="ub"><i></i></div></div></div><div class="cs-em">${c.face}</div>
         <div class="cs-am"><div><b></b><span></span></div><div class="ub"><i></i></div></div>${STATES}</div>
         <div class="cs-arms">${arms.map((k) => `<div class="gun v-${k}"><div class="gi">${gunHTML(by[k].icon, GUNS[by[k].icon])}<span class="sn">${esc(by[k].name)}</span></div>${key(by[k])}<div class="rl"><div class="cd"></div><b class="cdt"></b><div class="flash"></div></div></div>`).join('')}
@@ -540,6 +540,7 @@ export function createUI(rootEl, handlers = {}) {
     flag('slow', d.slow > 0);
     flag('steady', d.steady > 0);
     flag('safe', d.safe > 0);
+    flag('frenzy', d.frenzy > 0);
   };
 
   // HUD 上次寫入的值；-1／null 代表尚未寫入
@@ -656,7 +657,7 @@ export function createUI(rootEl, handlers = {}) {
       }
       buildSkin(); applySkin();
       ui.match.setup({ mode: opt.mode || 'duel', meId: meChar, foeId: CHARS[foe] ? foe : pick.foe, foes: opt.foes, wins: opt.wins, goal: opt.goal });
-      for (const k of ['aim', 'buff', 'blind', 'shield', 'slow', 'steady', 'safe']) { F.me[k] = false; F.me.el.classList.remove(`is-${k}`); }
+      for (const k of ['aim', 'buff', 'blind', 'shield', 'slow', 'steady', 'safe', 'frenzy']) { F.me[k] = false; F.me.el.classList.remove(`is-${k}`); }
       setFighterId(F.me, meChar);
       setFighterId(F.foe, CHARS[foe] ? foe : pick.foe);
       ui.setPrompt(null);
@@ -708,7 +709,7 @@ export function createUI(rootEl, handlers = {}) {
         setStatus(F.me, me);
         paintSkin(me, s);
         put('gap', me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
-        const prec = me.steady > 0 || me.still >= 0.15;
+        const prec = me.id === 'donk' ? me.frenzy > 0 : me.steady > 0 || me.still >= 0.15;
         if (prec !== last.prec) { last.prec = prec; aimer.classList.toggle('prec', prec); }
         const rel = me.reload > 0;
         if (rel !== last.rel) { last.rel = rel; aimer.classList.toggle('reloading', rel); }

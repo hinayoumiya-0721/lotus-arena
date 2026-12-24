@@ -49,7 +49,7 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   live.actors = ids.map(id => { const a = new Actor(gltfs[id], id); stage.scene.add(a.root); return a; });
   live.actors.forEach((a, i) => { if (ids[i] !== 'nailong') fx.prepareAfterimage(a.root); });
   fx.groundY = (x, y, z) => { const g = G.match?.world.groundAt(x, z, 0.1, y + 0.5); return Number.isFinite(g) ? g : null; };
-  live.auras = live.actors.map((a, i) => { const au = ids[i] === 'kangshen' || G.match.fighters[i].boss ? fx.aura(a.root) : null; if (au && G.match.fighters[i].boss) au.set(true); return au; });
+  live.auras = live.actors.map((a, i) => { const au = ids[i] === 'kangshen' || ids[i] === 'donk' || G.match.fighters[i].boss ? fx.aura(a.root, ids[i] === 'donk' && !G.match.fighters[i].boss ? 0x5fb4ff : undefined) : null; if (au && G.match.fighters[i].boss) au.set(true); return au; });
   input.setCharacter(char); input.setActive(true); input.lock();
   ui.showPause(false); ui.showHUD(char, foeId, G.train, { mode: G.rule, foes: foes(), wins: WINS, goal: FFA.kills, online: !!G.role, boss: !!bossIdx?.length });
   audio.music(train ? 'menu' : mapId === 'shinjuku' ? 'shinjuku' : 'battle');

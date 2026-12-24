@@ -119,11 +119,13 @@ function buildNav(full, def, gone = [], prev = null) {
     if (walled(x, z, y[i] + STEP_UP, y[i] + h, r + 0.4)) base[i] += 0.35;
     if (edge[i] < 2.4) base[i] += (2.4 - edge[i]) * 0.7;
     if (veil) { const g = Math.min(nx * CELL / 2 - Math.abs(x - minX - nx * CELL / 2), nz * CELL / 2 - Math.abs(z - minZ - nz * CELL / 2)) - r; if (g < 1) base[i] += (1 - g) * 2.5; }      // 結界會扣血，走遠一點
+    for (const q of layout.hot || []) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) base[i] += q.w;      // 容易被架槍的火線，走遠一點
     for (const d of layout.doors) {
       if (Math.abs(x - d.x) < d.t / 2 + r + 0.06 && Math.abs(z - d.z) < d.r) doorOf[i] = d.id + 1;
       if (Math.abs(x - d.x) < 1.2 && Math.abs(z - d.z) < d.r) zone[i] = 2 + d.id;
     }
-    if (!zone[i] && Math.abs(x) < 3) zone[i] = Math.abs(z) < 3.6 ? 1 : z > 10 ? 4 : z < -10 ? 5 : 0;
+    if (layout.routes) zone[i] = layout.routes.find(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1)?.zone || 0;
+    else if (!zone[i] && Math.abs(x) < 3) zone[i] = Math.abs(z) < 3.6 ? 1 : z > 10 ? 4 : z < -10 ? 5 : 0;
   }
 
   // 不可站立的格子：附近障礙的頂高（區分「真的有牆」與「只是台階邊緣」）
@@ -275,6 +277,9 @@ function buildNav(full, def, gone = [], prev = null) {
       return row;
     },
   };
+  // 地圖指定的駐點（高處、掩體旁）：遠程電腦選落腳點時會另外考慮
+  nav.spots = (full.waypoints || []).map(q => ({ i: nav.nearest(q.x, q.z, q.y, 2), w: q.w, role: q.role })).filter(q => q.i >= 0);
+  nav.danger = i => { let s = 0; for (const q of full.hot || []) if (X[i] > q.x0 && X[i] < q.x1 && Z[i] > q.z0 && Z[i] < q.z1) s += q.w; return s; };
   return nav;
 }
 

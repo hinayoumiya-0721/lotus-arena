@@ -1,6 +1,6 @@
 // 小地圖：固定方向的俯視圖。靜態地形只畫一次，之後每次只畫石門、角色與閃光彈。
 const M = 1.2;                                   // 地圖外圍留白（公尺）
-const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c' };
+const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8' };
 
 // 配色：地面、高處、矮牆、牆、可破壞掩體、外框線
 const PAL = {
@@ -33,6 +33,7 @@ export function createMinimap(layout, parent) {
     for (const q of of('ramp').sort((p, r) => p.y + p.sy / 2 - r.y - r.sy / 2)) { const t = (q.y + q.sy / 2) / 2.8; rect(q, mix(P[0], P[1], 0.2 + 0.7 * Math.min(1, t))); }
     for (const q of of('parapet', 'low', 'rail')) rect(q, P[2], 0.5);
     for (const q of of('wall', 'rubble', 'doorframe', 'car', 'concrete', 'vending', 'metal')) { rect(q, P[3], 0.5); line(q); }
+    for (const q of of('gate')) rect({ ...q, sx: Math.max(q.sx, 0.5) }, '#9a6334');
     for (const c of layout.cylinders) { s.beginPath(); s.arc(X(c.x), Z(c.z), Math.max(c.kind === 'lamp' ? 1 : 2, c.r * k), 0, 7); s.fillStyle = c.kind === 'altar' ? '#c2542c' : P[3]; s.fill(); if (P[5]) { s.strokeStyle = P[5]; s.lineWidth = Math.max(1, w / 260); s.stroke(); } }
   }
 

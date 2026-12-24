@@ -1,5 +1,6 @@
 // 切換地圖：場景、特效與小地圖
 import { createTrainingStage } from '../training.js';
+import { createSandStage } from '../stage-sand.js';
 import { createShinjukuStage } from '../stage-shinjuku.js';
 import { createStage } from '../stage.js';
 import { createFX } from '../fx.js';
@@ -17,7 +18,7 @@ export function useMap(id) {
   if (G.map === id && stage) return;
   let q = fields[id];
   if (!q) {
-    const lay = LAYOUTS[id], st = id === 'training' ? createTrainingStage() : id === 'shinjuku' ? createShinjukuStage(gltfs.shinjuku, lay) : createStage(gltfs.arena, lay), f = createFX(st.scene);
+    const lay = LAYOUTS[id], st = id === 'training' ? createTrainingStage() : id === 'sand_citadel' ? createSandStage(lay) : id === 'shinjuku' ? createShinjukuStage(gltfs.shinjuku, lay) : createStage(gltfs.arena, lay), f = createFX(st.scene);
     stage = st;
     q = fields[id] = { stage: st, fx: f, lay, lasers: [f.makeLaser(), f.makeLaser()], orbs: [0, 1, 2, 3].map(() => f.makeOrb()), shields: [f.makeShield(), f.makeShield()], wells: [f.makeWell(), f.makeWell()], bolts: [0, 1, 2, 3].map(() => f.makeBolt()), guards: [f.makeGuards(), f.makeGuards()], slashes: [0, 1, 2, 3, 4, 5, 6, 7].map(() => f.makeSlash()), fugas: [f.makeFuga(), f.makeFuga()], shrines: [f.makeShrine(), f.makeShrine()], boxes: [0, 1, 2, 3].map(makeBoxLines), map: createMinimap(lay, ui.el.querySelector('.hud')) };
     st.setQuality(ui.settings.quality !== 'low'); f.setQuality(ui.settings.quality !== 'low'); f.setColors(modColors());

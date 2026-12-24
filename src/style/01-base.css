@@ -66,17 +66,20 @@
 .vs-ui [data-char=niko] { --c: #2a7d45; --ch: #9ae28f; --cl: #17502c; --on: #fff; --t1: #d9f5bf; --t2: #1f6e3a; }
 .vs-ui [data-char=faker] { --c: #c01a2b; --ch: #ffd27a; --cl: #b8862a; --on: #fff; --t1: #ffd98a; --t2: #8f0f1d; }
 .vs-ui [data-char=slash_fighter] { --c: #ff1e3c; --ch: #ff7a8a; --cl: #4a000e; --on: #fff; --t1: #ffe2e6; --t2: #3a000a; }
+.vs-ui [data-char=donk] { --c: #56637c; --ch: #eef4ff; --cl: #1b202b; --on: #fff; --t1: #fff; --t2: #2b3447; }
 .vs-ui .fighter[data-char=kangshen] { --c: #ee2b41; --cl: #b01327; }
 .vs-ui .fighter[data-char=jiyue] { --c: #22b8aa; --cl: #0d766e; }
 .vs-ui .fighter[data-char=niko] { --c: #4aa84a; --cl: #24682f; }
 .vs-ui .fighter[data-char=faker] { --c: #e0a52c; --cl: #a3162a; }
 .vs-ui .fighter[data-char=slash_fighter] { --c: #ff1e3c; --cl: #4a000e; }
+.vs-ui .fighter[data-char=donk] { --c: #b9c6de; --cl: #56637c; }
 /* 技能圖示配色：主色／點綴／分隔線 */
 :is(.vs-ui [data-char=nailong] .skills .i, .vs-ui[data-me=nailong] .box, .vs-touch[data-char=nailong] .tb) { color: var(--frog); --i2: #fff0cf; --i3: #2b1f17; }
 :is(.vs-ui [data-char=kangshen] .skills .i, .vs-ui[data-me=kangshen] .box, .vs-touch[data-char=kangshen] .tb) { color: #fff4dc; --i2: #ff4456; --i3: #2b1f17; }
 :is(.vs-ui [data-char=jiyue] .skills .i, .vs-ui[data-me=jiyue] .box, .vs-touch[data-char=jiyue] .tb) { color: #fbf3df; --i2: #45d3c1; --i3: #12302a; }
 :is(.vs-ui [data-char=faker] .skills .i, .vs-ui[data-me=faker] .box, .vs-touch[data-char=faker] .tb) { color: #fff3d6; --i2: #ffb92e; --i3: #4a0710; }
 :is(.vs-ui [data-char=slash_fighter] .skills .i, .vs-ui[data-me=slash_fighter] .box, .vs-touch[data-char=slash_fighter] .tb) { color: #fff0f2; --i2: #ff2a48; --i3: #1a0005; }
+:is(.vs-ui [data-char=donk] .skills .i, .vs-ui[data-me=donk] .box, .vs-touch[data-char=donk] .tb) { color: #f4f8ff; --i2: #ff9a4a; --i3: #1b202b; }
 :is(.vs-ui [data-char=niko] .skills .i, .vs-ui[data-me=niko] .box, .vs-touch[data-char=niko] .tb) { color: #f3f7ea; --i2: #6fcf6a; --i3: #0d331e; }
 
 /* 簡體：換成簡體字型，避免同一行裡有字退回別的字型 */

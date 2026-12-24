@@ -71,6 +71,24 @@ export const CHARS = {
     ],
     win: '先停穩，再開槍。', lose: '準星沒歪，是桌子歪了。',
   },
+  donk: {
+    name: 'donk', role: '高速突破手', intro: '停下來就輸了。邊跑邊掃、丟閃貼臉、滑步橫切出去，把每個轉角都變成自己的主場。', face: FACES.donk,
+    skills: [
+      { icon: 'spray', name: '狂風連射', keys: ['左鍵'], desc: '按住全自動掃射，跑動、滑步中都很穩。連續打中同一人傷害遞增，最多 +36%；距離越遠傷害越低。' },
+      { icon: 'slide', name: '極速滑步拉槍', keys: ['右鍵', 'Shift'], desc: '壓低身子朝移動方向高速滑出一小段，往左右滑最遠，過程中可以繼續開火。' },
+      { icon: 'pop', name: '貼臉瞬閃', keys: ['E'], desc: '丟出馬上就爆的閃光彈：面向它的人失明近 2 秒並短暫減速，自己進入 3 秒「破點狂熱」，跑更快、槍更穩。' },
+      { icon: 'runner', name: '跑打法則', keys: ['被動'], desc: '移動時幾乎不散射，射速還會變快；站著不動反而打不準。' },
+      { icon: 'roar', name: 'LAN 咆哮', keys: ['G'], desc: '嘲諷：雙拳緊握、張口怒吼。沒有任何戰鬥效果。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'spray', name: '狂風連射', keys: ['左鍵'], ammo: true },
+      { slot: 'secondary', icon: 'slide', name: '滑步拉槍', keys: ['右鍵', 'Shift'] },
+      { slot: 'e', icon: 'pop', name: '貼臉瞬閃', keys: ['E'] },
+      { slot: 'g', icon: 'roar', name: 'LAN 咆哮', keys: ['G'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+    win: '衝啊啊啊啊！', lose: '下一波，我還是第一個進去。',
+  },
   faker: {
     name: 'Faker', role: '不死大魔王', intro: '冷靜到讓人發毛的中距離法師。脈衝連發又快又痛，看準致命一擊再閃現躲開；一旦你站到崖邊，他會先比個「噓」。', face: FACES.faker,
     skills: [
@@ -105,35 +123,37 @@ export const CHARS = {
   },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
-export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'] };
+export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'] };
 export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name) }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter'];
-export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿']];
+export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk'];
+export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_citadel', 'Dust2（烈日沙城）']];
 export const TRAIN_MAPS = [['training', '訓練場'], ...MAPS];
 export const MODES = [['duel', '1v1 經典對決', '(BO3)'], ['ffa', '4 人大亂鬥', '(FFA)'], ['online', '線上對戰', '(Online 1v1)'], ['train', '訓練場']];
 export const DUMMIES = [['still', '站立'], ['walk', '走動'], ['jump', '跳躍'], ['fight', '還手']];
 // 選角的能力刻度（1～5）：距離、機動、爆發、好上手
 export const TRAITS = ['距離', '機動', '爆發', '好上手'];
-export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4] };
+export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4] };
 
-// 操控表：[按鍵, 說明]，依目前角色顯示；標 door 的列只在有石門的地圖出現
+// 操控表：[按鍵, 說明]，依目前角色顯示；第三欄是地圖 ID，那一列只在該地圖出現
 export const MOVE_D = [['WASD', '移動'], ['滑鼠', '轉動視角']];
-export const TAIL_D = [['F', '轉動石門（靠近時）', 'door'], ['V', '切換第一／第三人稱'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
+export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['V', '切換第一／第三人稱'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
 export const KEYS_DESKTOP = {
   nailong: [['左鍵、Shift', '大肚衝撞'], ['右鍵', '泰山壓頂'], ['空白鍵', '跳躍']],
   kangshen: [['左鍵', '大狙：按住蓄力，放開射擊；手槍：連點'], ['右鍵、Shift', '側向瞬移'], ['1／2／Q', '換大狙、手槍（滾輪也可以）'], ['R', '手槍換彈'], ['4、G', '閃光彈'], ['E', '招牌手勢，下一發狙擊增傷'], ['空白鍵', '跳躍']],
   jiyue: [['左鍵', '近身出拳（按住連拳），遠距推出術式反轉・赫'], ['抓準時機', '節奏條走到金色區再按左鍵：黑閃，第三拳收尾打飛'], ['1', '術式反轉・赫：不論遠近直接推出'], ['2、右鍵、Shift', '無下限術式：瞬移，並展開 1 秒緩衝場'], ['3、G', '術式順轉・蒼：把附近的對手拉過去'], ['4、E', '無量空處 / 虛式・茈：減速後射出光束'], ['空白鍵', '跳躍，空中按住可緩降']],
   niko: [['左鍵', 'AK：按住連射；沙鷹：半自動點射，停步精準'], ['右鍵、Shift', '急停橫移，之後 0.8 秒精準'], ['E／1／2／Q', '切換 AK、沙鷹（滾輪也可以）'], ['R', '換彈'], ['空白鍵', '跳躍']],
+  donk: [['左鍵', '狂風連射：按住掃射，邊跑邊打最準'], ['右鍵、Shift', '滑步拉槍：朝移動方向滑出，可同時開火'], ['E、3', '貼臉瞬閃：爆開後自己進入狂熱'], ['R', '換彈'], ['G、4', 'LAN 咆哮：嘲諷'], ['空白鍵', '跳躍']],
   faker: [['左鍵、1', '奧術脈衝：按住連發'], ['右鍵、Shift、2', '極限閃現：朝移動方向瞬移，0.3 秒無敵'], ['E、3', '禁軍之牆：先「噓」，再推出光牆'], ['G、4', '噓：嘲諷'], ['空白鍵', '跳躍']],
   slash_fighter: [['左鍵、1', '解：高速細斬，雙倍破壞掩體'], ['右鍵、Shift、2', '捌：瞬步貼臉自動觸發三連重斬'], ['E、3', '伏魔御廚子 / 竈・開：展開斬擊領域並補射火焰箭'], ['空白鍵', '跳躍']],
 };
 export const MOVE_T = [['左側搖桿', '移動'], ['右側滑動', '轉動視角']];
-export const TAIL_T = [['石門鈕', '轉動石門（靠近時出現）', 'door'], ['視角鈕', '切換第一／第三人稱']];
+export const TAIL_T = [['石門鈕', '轉動石門（靠近時出現）', 'lotus'], ['C4 鈕', '檢查 C4（靠近時出現）', 'sand_citadel'], ['視角鈕', '切換第一／第三人稱']];
 export const KEYS_TOUCH = {
   nailong: [['衝撞鈕', '大肚衝撞'], ['壓頂鈕', '泰山壓頂'], ['跳躍鈕', '跳躍']],
   kangshen: [['攻擊鈕', '大狙：按住瞄準，放開射擊；手槍：連點'], ['換槍鈕', '換大狙、手槍（打完自動換彈）'], ['閃光鈕', '閃光彈'], ['瞬移鈕', '側向瞬移'], ['手勢鈕', '招牌手勢，下一發狙擊增傷'], ['跳躍鈕', '跳躍']],
   jiyue: [['體術鈕', '近身出拳，遠距推出術式反轉・赫；剛收拳時再按是黑閃'], ['無下限鈕', '瞬移，並展開 1 秒緩衝場'], ['蒼鈕', '把附近的對手拉過去'], ['茈鈕', '減速後射出光束'], ['跳躍鈕', '跳躍，空中按住可緩降']],
+  donk: [['連射鈕', '按住掃射，邊跑邊打最準（打完自動換彈）'], ['滑步鈕', '朝搖桿方向滑出，可同時開火'], ['瞬閃鈕', '丟出馬上就爆的閃光彈，自己進入狂熱'], ['咆哮鈕', '嘲諷'], ['跳躍鈕', '跳躍']],
   faker: [['脈衝鈕', '奧術脈衝：按住連發'], ['閃現鈕', '朝搖桿方向瞬移，0.3 秒無敵'], ['禁軍牆鈕', '先「噓」，再推出光牆'], ['噓鈕', '嘲諷'], ['跳躍鈕', '跳躍']],
   slash_fighter: [['解鈕', '高速斬擊波，雙倍破壞掩體'], ['捌鈕', '瞬步貼臉觸發三連重斬'], ['領域鈕', '展開伏魔御廚子並補射火焰箭'], ['跳躍鈕', '跳躍']],
   niko: [['攻擊鈕', 'AK：按住連射；沙鷹：點射（打完自動換彈）'], ['換槍鈕', '切換 AK、沙鷹'], ['急停鈕', '急停橫移，之後 0.8 秒精準'], ['跳躍鈕', '跳躍']],

@@ -5,6 +5,7 @@
 // - 音樂由預算好的樂器單音即時編排；時間以 AudioContext 時鐘為準，分頁隱藏時整個音訊暫停，不會堆積或漂移。
 import { SOUNDS } from './audio/sounds.js';
 import { SOUNDS_V2 } from './audio/sounds-extra.js';
+import { SOUNDS_V3 } from './audio/sounds-sand.js';
 import { INSTRUMENTS, INSTRUMENTS_V2 } from './audio/instruments.js';
 import { SR, Kit, finite, clamp, mulberry } from './audio/synth.js';
 import { finalize, buildMaster, MUSIC_LEVEL } from './audio/master.js';
@@ -13,7 +14,7 @@ import { st, stepLen, musicStep, SJ_STEP, SJ_BARS } from './audio/music.js';
 // ============================================================ 對外介面
 const MAX_VOICES = 24;
 
-const ALL_SOUNDS = { ...SOUNDS, ...SOUNDS_V2 };
+const ALL_SOUNDS = { ...SOUNDS, ...SOUNDS_V2, ...SOUNDS_V3 };
 const PUMPED = new Set(['supersaw', 'sub', 'synpluck', 'lead', 'piano', 'pianoHi']); // 隨大鼓起伏的樂器
 // 每種音樂需要的最後一個樂器算好後才開始
 const MUSIC_READY = { menu: 'bowl', battle: 'bowl', shinjuku: 'riser' };
@@ -26,7 +27,7 @@ export function createAudio() {
   let ctx = null, bus = null, volume = 0.8, wantMusic = 'off', session = null, timer = 0, dead = false, paused = false;
   const buffers = new Map(), voices = [], loops = new Set(), lastPlayed = new Map();
   const listener = { x: 0, y: 0, z: 0, yaw: 0 };
-  const jobs = [...Object.entries(SOUNDS), ...Object.entries(INSTRUMENTS), ...Object.entries(SOUNDS_V2), ...Object.entries(INSTRUMENTS_V2)];
+  const jobs = [...Object.entries(SOUNDS), ...Object.entries(INSTRUMENTS), ...Object.entries(SOUNDS_V2), ...Object.entries(INSTRUMENTS_V2), ...Object.entries(SOUNDS_V3)];
   const total = jobs.length;
 
   // ---- 背景預算 ----
@@ -183,16 +184,17 @@ export function createAudio() {
   }
   function syncMusic() {
     if (!running()) return;
-    const want = wantMusic === 'shinjuku' && custom && !custom.failed ? 'off' : wantMusic; // 自選曲播放時內建曲讓位
+    const active = customTracks[wantMusic];
+    const want = active && !active.failed ? 'off' : wantMusic; // 自選／預設音檔播放時內建曲讓位
     if (session && session.mode !== want) { closeSession(session, want === 'battle' || want === 'shinjuku' ? 0.4 : 0.9); session = null; }
     if (!session && !paused && want !== 'off' && buffers.has(MUSIC_READY[want])) session = openSession(ctx, bus, want, ctx.currentTime);
   }
-  // ---- 使用者自選曲（只取代新宿戰鬥曲） ----
+  // ---- 自選／地圖預設音檔（依 mode 分別取代對應戰鬥曲） ----
   // 直接用 HTMLAudioElement 播放 objectURL：file:// 下可用，也不必把整首歌解碼進記憶體。
   const CUSTOM_GAIN = 0.32; // 市售歌曲響度高，壓到與內建曲相近
-  let custom = null;        // { el, url, level, failed, blocked, settle }
+  const customTracks = {};  // { [mode]: { el, url, level, failed, blocked, settle } }
   const oldTracks = new Set();
-  const customOn = () => !!custom && !custom.failed && wantMusic === 'shinjuku' && !paused && running() && !document.hidden;
+  const trackOn = (mode, c) => !!c && !c.failed && wantMusic === mode && !paused && running() && !document.hidden;
   const applyCustomVolume = (c) => { c.el.volume = clamp(Math.pow(volume, 1.5) * CUSTOM_GAIN * c.level, 0, 1); };
   function dropTrack(c) {
     oldTracks.delete(c); c.dropped = true; c.settle(false);
@@ -218,14 +220,15 @@ export function createAudio() {
   }
   function tickCustom(dt) {
     for (const c of [...oldTracks]) { c.level -= dt / 0.6; if (c.level <= 0 || document.hidden) dropTrack(c); else applyCustomVolume(c); }
-    const c = custom;
-    if (!c || c.failed) return;
-    const on = customOn();
-    if (on) playCustom(c);
-    c.level = clamp(c.level + (on ? (c.el.paused ? 0 : dt / 0.9) : -dt / 0.5), 0, 1);
-    applyCustomVolume(c);
-    if (!on && !c.el.paused && c.level <= 0) c.el.pause();
-    if (wantMusic === 'menu' && c.el.paused && c.el.currentTime > 0) c.el.currentTime = 0; // 回到選單後，下一場從頭播
+    for (const [mode, c] of Object.entries(customTracks)) {
+      if (!c || c.failed) continue;
+      const on = trackOn(mode, c);
+      if (on) playCustom(c);
+      c.level = clamp(c.level + (on ? (c.el.paused ? 0 : dt / 0.9) : -dt / 0.5), 0, 1);
+      applyCustomVolume(c);
+      if (!on && !c.el.paused && c.level <= 0) c.el.pause();
+      if (wantMusic === 'menu' && c.el.paused && c.el.currentTime > 0) c.el.currentTime = 0; // 回到選單後，下一場從頭播
+    }
   }
 
   let lastTick = 0;
@@ -248,11 +251,14 @@ export function createAudio() {
 
   function onVisibility() {
     if (!ctx) return;
-    if (document.hidden) { custom?.el.pause(); for (const c of [...oldTracks]) dropTrack(c); ctx.suspend?.().catch(() => {}); }
+    if (document.hidden) { for (const c of Object.values(customTracks)) c.el.pause(); for (const c of [...oldTracks]) dropTrack(c); ctx.suspend?.().catch(() => {}); }
     else if (unlocked) ctx.resume?.().catch(() => {});
   }
   let unlocked = false;
-  const nudge = () => { if (custom?.blocked) { custom.blocked = false; if (customOn()) playCustom(custom); } if (unlocked && ctx && ctx.state !== 'running' && !document.hidden) ctx.resume?.().catch(() => {}); };
+  const nudge = () => {
+    for (const [mode, c] of Object.entries(customTracks)) if (c.blocked) { c.blocked = false; if (trackOn(mode, c)) playCustom(c); }
+    if (unlocked && ctx && ctx.state !== 'running' && !document.hidden) ctx.resume?.().catch(() => {});
+  };
 
   // 任何音訊錯誤都不可影響遊戲
   const safe = (fn, fallback) => (...args) => { try { return fn(...args); } catch (e) { console.warn('[audio]', e); return fallback; } };
@@ -279,7 +285,7 @@ export function createAudio() {
     setVolume: safe((v) => {
       volume = clamp(finite(v, 0.8), 0, 1);
       if (bus) bus.volume.gain.setTargetAtTime(Math.pow(volume, 1.5), ctx.currentTime, 0.03);
-      if (custom) applyCustomVolume(custom);
+      for (const c of Object.values(customTracks)) applyCustomVolume(c);
     }),
 
     setListener(pos, yaw) {
@@ -338,14 +344,15 @@ export function createAudio() {
     music: safe((mode) => { wantMusic = MUSIC_MIX[mode] ? mode : 'off'; syncMusic(); }),
 
     /**
-     * 新宿戰鬥曲改播使用者自選的音檔；null 回到內建曲。
+     * 指定戰鬥曲改播音檔（預設取代新宿 'shinjuku'，也可傳 'battle' 取代蓮華古城）；null 回到內建曲。
      * 回傳 Promise<boolean>：檔案能播放為 true，不能播放為 false（自動退回內建曲，不會拋錯）。
      */
-    setCustomMusic: safe((blob) => {
-      if (custom) { const c = custom; custom = null; if (c.el.paused || c.failed) dropTrack(c); else oldTracks.add(c); }
+    setCustomMusic: safe((blob, mode = 'shinjuku') => {
+      const prev = customTracks[mode];
+      if (prev) { delete customTracks[mode]; if (prev.el.paused || prev.failed) dropTrack(prev); else oldTracks.add(prev); }
       if (!blob || dead) { syncMusic(); return Promise.resolve(false); }
       const el = new Audio(), url = URL.createObjectURL(blob);
-      const c = custom = { el, url, level: 0, failed: false, blocked: false, pending: false, dropped: false, settle: null };
+      const c = customTracks[mode] = { el, url, level: 0, failed: false, blocked: false, pending: false, dropped: false, settle: null };
       const done = new Promise((r) => { c.settle = r; });
       el.loop = true; el.preload = 'auto'; el.volume = 0;
       el.addEventListener('canplay', () => c.settle(true), { once: true });
@@ -371,7 +378,7 @@ export function createAudio() {
 
     dispose: safe(() => {
       dead = true; clearInterval(timer);
-      if (custom) { dropTrack(custom); custom = null; } for (const c of [...oldTracks]) dropTrack(c);
+      for (const mode of Object.keys(customTracks)) { dropTrack(customTracks[mode]); delete customTracks[mode]; } for (const c of [...oldTracks]) dropTrack(c);
       document.removeEventListener('visibilitychange', onVisibility);
       for (const e of ['pointerdown', 'touchend', 'keydown']) window.removeEventListener(e, nudge, { capture: true });
       ctx?.close?.(); ctx = null; buffers.clear();
@@ -383,7 +390,7 @@ export function createAudio() {
       get state() { return ctx ? ctx.state : 'none'; },
       get voices() { return voices.length; },
       get session() { return session && { mode: session.mode, step: session.step, ahead: session.next - ctx.currentTime }; },
-      get custom() { return custom && { level: custom.level, paused: custom.el.paused, time: custom.el.currentTime, volume: custom.el.volume, failed: custom.failed, blocked: custom.blocked, old: oldTracks.size }; },
+      get custom() { const c = customTracks[wantMusic] || customTracks.shinjuku || customTracks.battle; return c && { level: c.level, paused: c.el.paused, time: c.el.currentTime, volume: c.el.volume, failed: c.failed, blocked: c.blocked, old: oldTracks.size }; },
       /** 用正式的主輸出鏈離線算出一段混音：events 為 [時間, 音效名, 音量]，music 為音樂模式 */
       async renderMix({ seconds = 4, events = [], music = null, from = 0 } = {}) {
         const o = new OAC(2, Math.round(seconds * SR), SR), m = buildMaster(o, o.destination);

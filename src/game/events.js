@@ -47,7 +47,7 @@ export function onEvent(e) {
     }
     case 'swap': audio.play('swap', { pos, gain: mine ? 1 : 0.5 }); break;
     case 'reload': audio.play(f.weapon === 'ak' ? 'ak_reload' : 'reload', { pos, gain: mine ? 1 : 0.6 }); break;
-    case 'windup': audio.play('throw', { pos }); a.once('throw', 0.5); if (mine) live.vm.once('fp_throw', 0.5); break;
+    case 'windup': audio.play('throw', { pos }); { const t = f.id === 'donk' ? 0.4 : 0.5; a.once('throw', t); if (mine) live.vm.once('fp_throw', t); } break;
     case 'bounce': audio.play('bounce', { pos: e.pos, gain: clamp(e.speed / 9, 0.3, 1) }); break;
     case 'flashbang': fx.flashbang(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('flashbang', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 14, 0, 1)); break;
     case 'blinded': if (mine) audio.play('ringing', { gain: clamp(e.time / 2, 0.3, 1) }); else if (byMe) ui.toast(`閃光命中：${ui.charName(f.id)}失明 ${e.time.toFixed(1)} 秒`); break;
@@ -75,7 +75,7 @@ export function onEvent(e) {
     case 'tideHit': if (mine) ui.toast(ui.skillText('jiyue', '資訊過載：動作變慢，小心貫穿波')); break;
     case 'beam': { const m = muzzlePos(e.f, Q).clone(); if (!(mine && G.blend < 0.5)) live.actors[e.f].boneWorld('sign', m); fx.moonBeam(m, V(e.to.x, e.to.y, e.to.z)); audio.play('beam', { pos }); fx.shake(mine ? 0.7 : 0.45); if (mine) G.kick += 0.05; else heard(e.f, 1.5); break; }
     // Faker
-    case 'taunt': a.once('taunt', 1.25); if (mine) live.vm.once('fp_taunt', 1.25); audio.play('shh', { pos }); fx.hush(V(pos.x, pos.y, pos.z), e.f, mine && G.blend < 0.5); break;
+    case 'taunt': if (f.id === 'donk') { a.once('taunt', 1.4); if (mine) live.vm.once('fp_taunt', 1.4); audio.play('roar', { pos }); break; } a.once('taunt', 1.25); if (mine) live.vm.once('fp_taunt', 1.25); audio.play('shh', { pos }); fx.hush(V(pos.x, pos.y, pos.z), e.f, mine && G.blend < 0.5); break;
     case 'wallStart': audio.play('shh', { pos }); fx.hush(V(pos.x, pos.y, pos.z), e.f, mine && G.blend < 0.5); if (!mine) { heard(e.f, 1.5); ui.toast(ui.skillText('faker', '噓…禁軍之牆要來了，往旁邊閃')); } break;
     case 'wall': fx.guardsRise(V(e.pos.x, e.pos.y, e.pos.z), e.yaw); audio.play('guards', { pos }); fx.shake(mine ? 0.6 : 0.5 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); if (mine) G.kick += 0.03; break;
     case 'wallHit': fx.guardsHit(V(e.pos.x, e.pos.y, e.pos.z), e.dir); if (e.open) { audio.play('guards_hit', { pos: e.pos }); if (mine || G.match.fighters.length === 2) { G.hitstop = 0.08; fx.shake(0.8); } } break;
@@ -99,11 +99,27 @@ export function onEvent(e) {
       if (mine) { G.kick += dg ? 0.06 : e.crit ? 0.016 : 0.011; fx.shake(dg ? 0.3 : 0.05); } else heard(e.f, 1.2);
       break;
     }
+    // donk
+    case 'spray': {
+      const m = muzzlePos(e.f, Q).clone(), to = V(e.to.x, e.to.y, e.to.z), hot = f.frenzy > 0;
+      fx.muzzle(m, e.dir, false, 0.5, f.vel.x, f.vel.z); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
+      audio.play('spray', { pos, rate: 1 + 0.012 * (f.ramp || 0) }); a.once('shoot', 0.13);
+      if (mine) { live.vm.once('fp_shoot', 0.13); G.kick += hot ? 0.004 : 0.008; fx.shake(hot ? 0.025 : 0.045); } else heard(e.f, 1.2);
+      break;
+    }
+    case 'slide': {
+      audio.play('slide', { pos }); const d = { x: e.dir.x, y: 0, z: e.dir.z };
+      if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods.donk?.vfxColors?.afterimage || 0xb9d2ea, life: 0.42, count: 6, interval: 0.05 });
+      fx.speedlines(V(pos.x, pos.y + 0.7, pos.z), d, true); fx.dust(pos, { count: 14, radius: 0.5, up: 0.5 }); a.jolt(-1.2, 1.6); break;
+    }
+    case 'frenzy': audio.play('roar', { pos, gain: mine ? 0.85 : 1 }); if (mine) ui.toast(ui.skillText('donk', '破點狂熱：跑得更快、槍口更穩')); break;
     case 'strafe': audio.play('strafe', { pos }); break;
     case 'steady': fx.steady(V(pos.x, pos.y, pos.z)); break;
     case 'deagleDraw': audio.play('swap', { pos }); break;
     case 'slap': fx.slap(V(e.pos.x, e.pos.y, e.pos.z), forward(f.yaw, 0)); audio.play('slap', { pos }); fx.shake(mine || e.hit ? 0.5 : 0.15); break;
-    case 'break': stage.setBroken?.(e.id, true); fx.shatter(V(e.pos.x, e.pos.y, e.pos.z), e.size); audio.play('shatter', { pos: e.pos }); fx.shake(0.5 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break;
+    case 'break': stage.setBroken?.(e.id, true); fx.shatter(V(e.pos.x, e.pos.y, e.pos.z), e.size, stage.debrisKind); audio.play(stage.debrisKind === 'wood' ? 'crate_break' : 'shatter', { pos: e.pos }); fx.shake(0.5 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break;
+    case 'gate': fx.splinter(V(e.pos.x, e.pos.y, e.pos.z), e.n); fx.splinter(V(e.out.x, e.out.y, e.out.z), e.m); audio.play('wood_hit', { pos: e.pos }); break;      // 穿過木門：進出兩面都噴木屑
+    case 'bomb': stage.beep?.(); audio.play('c4_beep', { pos: e.pos }); break;
     case 'dash': if (f.id === 'faker') fx.goldFlash(V(pos.x, pos.y, pos.z), e.dir, mine && G.blend < 0.5); audio.play({ jiyue: 'blink', faker: 'gold_flash' }[f.id] || 'dash', { pos, gain: f.id === 'niko' ? 0.6 : 1 }); if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods[f.id]?.vfxColors?.afterimage || { jiyue: 0x3fe0cc, niko: 0x54d878, faker: 0xffb52e, slash_fighter: 0xff1e3c }[f.id] || 0xff3344, life: 0.45, count: 4 }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), { x: e.dir.x, y: 0, z: e.dir.z }); fx.dust(pos, { count: 8, radius: 0.4, up: 0.4 }); break;
     case 'gesture': audio.play('gesture', { pos }); later(0.38, () => { if (f.state !== 'gesture') return; if (mine && G.blend < 0.5) { camera.getWorldDirection(D); fx.gestureFlash(V().copy(camera.position).addScaledVector(D, 1.6), camera); } else fx.gestureFlash(V(f.pos.x + Math.sin(f.yaw) * 0.7, f.pos.y + 1.35, f.pos.z + Math.cos(f.yaw) * 0.7), camera); }); break;
     case 'buff': live.auras[e.f]?.set(true); if (mine) ui.toast(ui.skillText('kangshen', '招牌手勢：下一槍傷害提升')); break;
@@ -114,7 +130,7 @@ export function onEvent(e) {
       if (mine || byMe) ui.feed({ by: G.match.fighters[e.by].id, mine: byMe, kind: e.kind, amount: e.amount, head: e.part === 'head', through: e.through });
       a.flash = 1; audio.play(nl ? 'hit_n' : 'hit_k', { pos });
       if (e.kind === 'ak' && e.crit) audio.play('ak_crit', { pos }); else if (e.part === 'head' && e.kind !== 'orb' && e.kind !== 'beam' && e.kind !== 'punch') audio.play('headshot', { pos, gain: e.kind === 'shot' ? 1 : 0.6 });
-      if (e.kind === 'pistol' || e.kind === 'ak') { fx.bulletHit(e.at ? V(e.at.x, e.at.y, e.at.z) : V(pos.x, pos.y + f.h * 0.6, pos.z), 0.12); a.jolt(0.3, -0.8); }
+      if (e.kind === 'pistol' || e.kind === 'ak' || e.kind === 'spray') { fx.bulletHit(e.at ? V(e.at.x, e.at.y, e.at.z) : V(pos.x, pos.y + f.h * 0.6, pos.z), 0.12); a.jolt(0.3, -0.8); }
       if (e.kind === 'shot' || e.kind === 'deagle') { fx.bulletHit(e.at ? V(e.at.x, e.at.y, e.at.z) : V(pos.x, pos.y + f.h * 0.62, pos.z), clamp(e.amount / 45, 0.35, 1)); a.jolt(1.2, -4 * clamp(e.amount / 40, 0.3, 1)); }
       if (e.kind === 'beam') { fx.orbBurst(V(e.at.x, e.at.y, e.at.z), null, 'beam'); a.jolt(1.2, -4); }
       if (e.kind === 'slam') fx.hitSpark(V(pos.x, pos.y + 0.7, pos.z), 0.6);

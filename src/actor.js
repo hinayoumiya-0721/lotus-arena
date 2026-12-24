@@ -3,18 +3,21 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const LOWER = /^(root|hips|thigh|shin|foot)/;
-const ONCE = new Set(['bump', 'slam_up', 'slam_land', 'hit', 'lose', 'shoot', 'dash', 'gesture', 'fp_shoot', 'fp_dash', 'fp_gesture', 'pshoot', 'preload', 'throw', 'fp_pshoot', 'fp_reload', 'fp_preload', 'fp_throw', 'cast', 'punch', 'punch2', 'well', 'fp_punch', 'fp_punch2', 'fp_well', 'tide', 'deagle', 'slap', 'reload', 'fp_cast', 'fp_tide', 'fp_deagle', 'fp_slap', 'taunt', 'wall', 'fp_taunt', 'fp_wall', 'slash', 'slash2', 'cleave', 'shrine', 'fp_slash', 'fp_slash2', 'fp_cleave', 'fp_shrine']);
-const CUT = { nailong: 1.33, kangshen: 1.40, jiyue: 1.40, niko: 1.43, faker: 1.42, slash_fighter: 1.40 };
+const ONCE = new Set(['bump', 'slam_up', 'slam_land', 'hit', 'lose', 'shoot', 'dash', 'gesture', 'fp_shoot', 'fp_dash', 'fp_gesture', 'pshoot', 'preload', 'throw', 'fp_pshoot', 'fp_reload', 'fp_preload', 'fp_throw', 'cast', 'punch', 'punch2', 'well', 'fp_punch', 'fp_punch2', 'fp_well', 'tide', 'deagle', 'slap', 'reload', 'fp_cast', 'fp_tide', 'fp_deagle', 'fp_slap', 'taunt', 'wall', 'fp_taunt', 'fp_wall', 'slash', 'slash2', 'cleave', 'shrine', 'fp_slash', 'fp_slash2', 'fp_cleave', 'fp_shrine', 'slide', 'fp_slide']);
+const CUT = { nailong: 1.33, kangshen: 1.40, jiyue: 1.40, niko: 1.43, faker: 1.42, slash_fighter: 1.40, donk: 1.43 };
 // 依角色與狀態決定哪些可切換的網格要顯示
 function shown(part, f, ctx, alt) {
   switch (part) {
     case 'K_Gun': return !alt; case 'K_Pistol': return alt; case 'K_Flash': return f.throwT > 0;
     case 'N_AK': return !alt && f.state !== 'slap' && !ctx.won && !ctx.select; case 'N_Deagle': return alt && f.state !== 'slap' && !ctx.won && !ctx.select;
     case 'J_Mark': return f.state === 'tide' || !!ctx.won;
+    case 'D_Flash': return f.throwT > 0; case 'D_Calm': return !roars(f, ctx); case 'D_Roar': return roars(f, ctx);
     case 'S_Mark': return f.state === 'shrine' || !!ctx.won;
     default: return null;
   }
 }
+// donk 張口怒吼的時機：選角、勝利、嘲諷，以及進入狂熱的前 0.9 秒
+const roars = (f, ctx) => !!(ctx.won || ctx.select || ctx.roar || (f.frenzy > 0 && f.frenzy > f.def.frenzy.time - 0.9));
 // 換槍過半時才真的換成另一把
 const holdsAlt = f => !!f.weapon && (f.weapon === 'pistol' || f.weapon === 'deagle') === !(f.swapT > (f.def?.swap ?? 0) * 0.5);
 const _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _pi = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -91,9 +94,9 @@ export class Actor {
       if (o.isMesh) {
         o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
         o.material = o.material.clone();
-        o.userData.part = /^([KJNFS]_\w+?|Body|Face)(_\d+)?$/.exec(o.name)?.[1] || /^([KJNFS]_\w+?|Body|Face)(_\d+)?$/.exec(o.parent?.name || '')?.[1] || o.name;
+        o.userData.part = /^([KJNFSD]_\w+?|Body|Face)(_\d+)?$/.exec(o.name)?.[1] || /^([KJNFSD]_\w+?|Body|Face)(_\d+)?$/.exec(o.parent?.name || '')?.[1] || o.name;
         if (o.material.map) { o.material.map.generateMipmaps = false; o.material.map.minFilter = THREE.LinearFilter; }
-        o.userData.ghost = /[KJNFS]_(Head|Arms|Gun|Pistol|Flash|Mark|AK|Deagle)/.test(o.userData.part);
+        o.userData.ghost = /[KJNFSD]_(Head|Arms|Gun|Pistol|Flash|Mark|AK|Deagle|Calm|Roar)/.test(o.userData.part);
         if (!o.userData.ghost) headCut(o.material, this.uCut, o.userData.part === 'Face');
         this.meshes.push(o);
       }
@@ -168,9 +171,10 @@ export class Actor {
     const moving = spd > 0.7 && f.onGround;
     let off = 0, back = false;
     if (moving && (f.state === 'normal' || f.state === 'gesture')) { off = Math.atan2(rt, fw); if (Math.abs(off) > 1.75) { back = true; off += off > 0 ? -Math.PI : Math.PI; } const lim = nl ? 0.6 : 1.1; off = Math.max(-lim, Math.min(lim, off)); }
-    this.legYaw += (off - this.legYaw) * Math.min(1, dt * 12);
+    const sliding = f.state === 'slide'; if (sliding) off = Math.max(-1.5, Math.min(1.5, Math.atan2(rt, fw)));      // 滑步：下半身轉向滑的方向，上身照樣瞄準
+    this.legYaw += (off - this.legYaw) * Math.min(1, dt * (sliding ? 26 : 12));
 
-    const ks = this.id === 'kangshen', nk = this.id === 'niko', alt = (ks || nk) && holdsAlt(f); if (!nl) this.arm(f, ctx, alt);
+    const ks = this.id === 'kangshen', nk = this.id === 'niko', dk = this.id === 'donk', alt = (ks || nk) && holdsAlt(f); if (dk) ctx.roar = this.oneShot === 'taunt'; if (!nl) this.arm(f, ctx, alt);
     const hasClip = n => !!this.upper.actions[n];
     const base = nl ? 'walk' : 'run', rate = Math.max(0.55, spd / (nl ? 5.6 : 6.4)) * (back ? -1 : 1);
     let lo, up, r = 1, fade = 0.14, restart = false;
@@ -183,6 +187,7 @@ export class Actor {
     else if (f.state === 'slamLand') { lo = up = 'slam_land'; fade = 0.03; }
     else if (f.state === 'dash') { lo = up = 'dash'; fade = 0.04; r = 1.6; }
     else if (f.state === 'stun') { lo = up = 'hit'; fade = 0.05; }
+    else if (sliding) { lo = up = 'slide'; fade = 0.05; if (this.oneShot && this.oneShot !== 'taunt') { up = this.oneShot; restart = this.oneNew; } }
     else {
       lo = !f.onGround && f.air > 0.09 ? 'jump' : moving ? base : 'idle';
       if (lo === base) r = rate;
@@ -204,9 +209,9 @@ export class Actor {
     if (nk && alt && this.bones.weaponD && this.bones.weaponD.scale.x < 0.5) this.bones.weaponD.scale.set(1, 1, 1);
 
     this.twist();
-    const aimW = !nl && (f.scoped || this.oneShot === 'shoot' || (alt && !(f.reload > 0)) || (nk && !(f.reload > 0) && f.state !== 'slap' && !ctx.select) || this.oneShot === 'cast' || this.oneShot === 'punch' || this.oneShot === 'punch2' || this.oneShot === 'slash' || this.oneShot === 'slash2' || f.state === 'tide' || f.state === 'cleave' || f.state === 'shrine') ? 1 : 0;
+    const aimW = !nl && (f.scoped || this.oneShot === 'shoot' || (alt && !(f.reload > 0)) || (nk && !(f.reload > 0) && f.state !== 'slap' && !ctx.select) || (dk && !(f.reload > 0) && !ctx.select && !ctx.won && !f.dead && this.oneShot !== 'taunt' && this.oneShot !== 'throw') || this.oneShot === 'cast' || this.oneShot === 'punch' || this.oneShot === 'punch2' || this.oneShot === 'slash' || this.oneShot === 'slash2' || f.state === 'tide' || f.state === 'cleave' || f.state === 'shrine') ? 1 : 0;
     this.aimW = (this.aimW || 0) + (aimW - (this.aimW || 0)) * Math.min(1, dt * 14);
-    if (f.state === 'normal' || f.state === 'gesture' || f.state === 'tide' || f.state === 'shrine') {
+    if (f.state === 'normal' || f.state === 'gesture' || f.state === 'tide' || f.state === 'shrine' || sliding) {
       const p = -f.pitch;
       if (nl) { this.spin('head', X, p * 0.55); }
       else { this.spin('spine', X, p * 0.5 * this.aimW); this.spin('chest', X, p * 0.5 * this.aimW); this.spin('neck', X, p * 0.3 * (1 - this.aimW)); this.spin('head', X, p * 0.4 * (1 - this.aimW)); }
@@ -247,7 +252,7 @@ export class ViewModel {
     this.model = cloneSkinned(gltf.scene);
     this.pivot.add(this.model);
     this.bones = {};
-    this.model.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; const n = o.name + ' ' + (o.parent?.name || ''); const p = /[KJNFS]_(Arms|Gun|Pistol|Flash|AK|Deagle|Mark)/.exec(n)?.[0]; o.visible = !!p; if (p) (this.parts ??= []).push([p, o]); } });
+    this.model.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; const n = o.name + ' ' + (o.parent?.name || ''); const p = /[KJNFSD]_(Arms|Gun|Pistol|Flash|AK|Deagle|Mark)/.exec(n)?.[0]; o.visible = !!p; if (p) (this.parts ??= []).push([p, o]); } });
     this.pistol = false;
     this.eye = new THREE.Vector3(0, 1.66, 0.1);
     this.model.updateMatrixWorld(true);
@@ -277,17 +282,19 @@ export class ViewModel {
       else if (f.reload > 0) n = alt && has('fp_preload') ? 'fp_preload' : 'fp_reload';
       else if (alt && has('fp_pistol')) n = moving && has('fp_prun') ? 'fp_prun' : 'fp_pistol';
       else n = moving ? 'fp_run' : 'fp_idle';
-    } else {
+    } else if (this.id === 'donk') n = this.one || (f.state === 'slide' ? 'fp_slide' : f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
+    else {
       n = f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'dash' ? 'fp_dash' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     }
     this.layer.play(n, changed ? 0 : n === 'fp_aim' ? 0.04 : 0.07, 1, (this.fresh && n === this.one) || ((n === 'fp_reload' || n === 'fp_preload') && this.layer.name !== n)); this.fresh = false;
     this.layer.tick(dt); this.mixer.update(dt);
     if (this.id === 'niko' && alt && this.bones.weaponD && this.bones.weaponD.scale.x < 0.5) this.bones.weaponD.scale.set(1, 1, 1);
+    if (this.id === 'donk') this.tilt = (this.tilt || 0) + ((f.state === 'slide' ? 0.17 : 0) - (this.tilt || 0)) * Math.min(1, dt * 16);      // 滑步拉槍：連開火時槍身也斜著
     this.sway.x += (Math.max(-0.05, Math.min(0.05, look.x * 0.9)) - this.sway.x) * Math.min(1, dt * 10);
     this.sway.y += (Math.max(-0.05, Math.min(0.05, look.y * 0.9)) - this.sway.y) * Math.min(1, dt * 10);
     this.camera.quaternion.copy(cam.quaternion);
     this.camera.aspect = cam.aspect; this.camera.fov = cam.aspect < 1 ? 92 : cam.aspect < 1.5 ? 74 : 68; this.camera.updateProjectionMatrix();
-    _e.set(this.sway.y + (f.onGround ? 0 : Math.max(-0.06, Math.min(0.06, f.vel.y * 0.006))), Math.PI + this.sway.x, 0, 'YXZ');
+    _e.set(this.sway.y + (f.onGround ? 0 : Math.max(-0.06, Math.min(0.06, f.vel.y * 0.006))), Math.PI + this.sway.x, this.tilt || 0, 'YXZ');
     this.pivot.quaternion.copy(cam.quaternion).multiply(_q.setFromEuler(_e));
     // 持槍時往右下讓開，準星附近保持淨空；開鏡與手勢時回到正中
     const lowT = n === 'fp_aim' || n === 'fp_shoot' || n === 'fp_gesture' || alt || this.id !== 'kangshen' ? 0 : 1; this.low = (this.low ?? 1) + (lowT - (this.low ?? 1)) * Math.min(1, dt * 16);

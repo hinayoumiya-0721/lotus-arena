@@ -23,10 +23,11 @@ const SKILLS = {   // 技能欄: [是否按下, 送出方式]
   kangshen: { secondary: [dodgeKey, 'secondaryPressed'], g: [i => i.gPressed || i.slot === 4, 'gPressed'], e: [i => i.ePressed, 'ePressed'] },
   jiyue: { primary: [i => i.slot === 1, 1], secondary: [i => dodgeKey(i) || i.slot === 2, 2], g: [i => i.gPressed || i.slot === 3, 3], e: [i => i.ePressed || i.slot === 4, 4] },
   niko: { secondary: [dodgeKey, 'secondaryPressed'] },
+  donk: { secondary: [dodgeKey, 'secondaryPressed'], e: [i => i.ePressed || i.slot === 3, 'ePressed'], g: [i => i.gPressed || i.slot === 4, 'gPressed'] },
   faker: { secondary: [i => dodgeKey(i) || i.slot === 2, 2], e: [i => i.ePressed || i.slot === 3, 3], g: [i => i.gPressed || i.slot === 4, 4] },
   slash_fighter: { secondary: [i => dodgeKey(i) || i.slot === 2, 2], e: [i => i.ePressed || i.slot === 3, 3] },
 };
-const canUse = (f, k) => f.cd[k] <= 0 && (f.state === 'normal' || (f.id === 'kangshen' && k === 'secondary' && f.state === 'gesture'))
+const canUse = (f, k) => f.cd[k] <= 0 && (f.state === 'normal' || (f.id === 'kangshen' && k === 'secondary' && f.state === 'gesture') || (f.id === 'donk' && k === 'e' && f.state === 'slide'))
   && (f.id === 'kangshen' ? (k !== 'g' || f.busy <= 0) && (k !== 'e' || f.onGround) : f.throwT <= 0 || k === 'secondary' || k === 'e');
 function bufferSkills(it, f) {
   if (G.match.frozen || f.dead) return;

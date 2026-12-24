@@ -3,11 +3,11 @@ import { DEFS, emptyIntent } from './sim.js';
 
 const r3 = v => Math.round(v * 1000) / 1000, isNum = v => typeof v === 'number' && Number.isFinite(v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const STATES = ['normal', 'charge', 'slamUp', 'slamFall', 'slamLand', 'dash', 'gesture', 'stun', 'dead', 'slap', 'tide', 'wall', 'cleave', 'shrine'];
-const NUMS = ['hp', 't', 'charge', 'buff', 'fireBuf', 'stun', 'air', 'ammo', 'reload', 'swapT', 'busy', 'throwT', 'blind', 'blindMax', 'slapCd', 'shield', 'ghost', 'slow', 'steady', 'still', 'heat', 'sinceShot', 'sincePunch', 'sinceHurt', 'chain', 'chainT', 'dealt', 'kills', 'lives', 'safe'];
+const STATES = ['normal', 'charge', 'slamUp', 'slamFall', 'slamLand', 'dash', 'gesture', 'stun', 'dead', 'slap', 'tide', 'wall', 'cleave', 'shrine', 'slide'];
+const NUMS = ['hp', 't', 'charge', 'buff', 'fireBuf', 'stun', 'air', 'ammo', 'reload', 'swapT', 'busy', 'throwT', 'blind', 'blindMax', 'slapCd', 'shield', 'ghost', 'slow', 'steady', 'still', 'heat', 'sinceShot', 'sincePunch', 'sinceHurt', 'chain', 'chainT', 'dealt', 'kills', 'lives', 'safe', 'frenzy', 'ramp', 'rampT'];
 const FLAGS = ['onGround', 'dead', 'scoped', 'falling', 'gone', 'gliding'];
 const CDS = ['primary', 'secondary', 'e', 'g', 'p'];
-const weaponsOf = f => f.id === 'kangshen' ? ['sniper', 'pistol'] : f.id === 'niko' ? ['ak', 'deagle'] : [null];
+const weaponsOf = f => f.id === 'kangshen' ? ['sniper', 'pistol'] : f.id === 'niko' ? ['ak', 'deagle'] : f.id === 'donk' ? ['ak'] : [null];
 
 // ── 輸入（客方 → 房主）──
 const EDGE = ['primaryPressed', 'primaryReleased', 'secondaryPressed', 'shiftPressed', 'ePressed', 'fPressed', 'gPressed', 'rPressed', 'swapPressed'];
@@ -109,7 +109,7 @@ export function createReplica(match, mine) {
 }
 
 // ── 事件：只放行已知種類，數值與字串都重新整理過 ──
-const EVENTS = new Set(['jump', 'land', 'charge', 'bellyHit', 'bonk', 'slamUp', 'slamLand', 'scope', 'charged', 'shot', 'pistol', 'swap', 'reload', 'windup', 'bounce', 'flashbang', 'blinded', 'castStart', 'cast', 'orbHit', 'shield', 'blocked', 'tideStart', 'punch', 'well', 'wellEnd', 'heal', 'tide', 'tideHit', 'edge', 'beam', 'taunt', 'wallStart', 'wall', 'wallHit', 'wallEnd', 'evaded', 'ak', 'deagle', 'strafe', 'steady', 'deagleDraw', 'slap', 'break', 'dash', 'gesture', 'buff', 'buffEnd', 'door', 'hurt', 'falling', 'abyss', 'death', 'slashStart', 'slash', 'cleaveHit', 'shrineStart', 'shrine', 'shrineCut', 'fugaDraw', 'fuga', 'fugaHit']);
+const EVENTS = new Set(['jump', 'land', 'charge', 'bellyHit', 'bonk', 'slamUp', 'slamLand', 'scope', 'charged', 'shot', 'pistol', 'swap', 'reload', 'windup', 'bounce', 'flashbang', 'blinded', 'castStart', 'cast', 'orbHit', 'shield', 'blocked', 'tideStart', 'punch', 'well', 'wellEnd', 'heal', 'tide', 'tideHit', 'edge', 'beam', 'taunt', 'wallStart', 'wall', 'wallHit', 'wallEnd', 'evaded', 'ak', 'deagle', 'strafe', 'steady', 'deagleDraw', 'slap', 'break', 'dash', 'gesture', 'buff', 'buffEnd', 'door', 'hurt', 'falling', 'abyss', 'death', 'slashStart', 'slash', 'cleaveHit', 'shrineStart', 'shrine', 'shrineCut', 'fugaDraw', 'fuga', 'fugaHit', 'gate', 'bomb', 'spray', 'slide', 'frenzy']);
 export const packEvents = list => list.filter(e => EVENTS.has(e.type)).map(e => JSON.parse(JSON.stringify(e, (k, v) => typeof v === 'number' ? (Number.isFinite(v) ? r3(v) : 0) : v)));
 function tidy(v, depth = 0) {
   if (v === null || typeof v === 'boolean') return v;

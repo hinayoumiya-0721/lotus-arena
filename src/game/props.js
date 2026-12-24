@@ -7,9 +7,9 @@ import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
 export let nadeGeo = null, nadeMat = null;
-export function buildNade() {
-  gltfs.kangshen.scene.traverse(o => {
-    if (nadeGeo || !o.isMesh || !/K_Flash/.test(o.name + ' ' + (o.parent?.name || ''))) return;
+export function buildNade(id = 'kangshen') {
+  gltfs[id].scene.traverse(o => {
+    if (nadeGeo || !o.isMesh || !/[KD]_Flash/.test(o.name + ' ' + (o.parent?.name || ''))) return;
     nadeGeo = o.geometry.clone(); for (const n of ['skinIndex', 'skinWeight']) nadeGeo.deleteAttribute(n);
     nadeGeo.center(); nadeMat = o.material.clone();
   });

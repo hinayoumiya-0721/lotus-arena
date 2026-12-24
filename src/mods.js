@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺' };
-const ALIAS = { gojo: 'jiyue', space_fighter: 'jiyue', spacefighter: 'jiyue', teacher: 'jiyue', frog: 'nailong', sniper: 'kangshen', rifler: 'niko', unkillable_demon_king: 'faker', mage: 'faker', sukuna: 'slash_fighter', slasher: 'slash_fighter', slashfighter: 'slash_fighter' };
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk' };
+const ALIAS = { gojo: 'jiyue', space_fighter: 'jiyue', spacefighter: 'jiyue', teacher: 'jiyue', frog: 'nailong', sniper: 'kangshen', rifler: 'niko', rusher: 'donk', entry_fragger: 'donk', unkillable_demon_king: 'faker', mage: 'faker', sukuna: 'slash_fighter', slasher: 'slash_fighter', slashfighter: 'slash_fighter' };
 
 // 技能鍵，順序與選角畫面的技能列相同；後面是可用的別名
 export const SKILLS = {
@@ -13,6 +13,7 @@ export const SKILLS = {
   jiyue: { primary: ['push', 'punch', 'repulsion', 'lmb'], secondary: ['shield', 'dash', 'blink', 'rmb', 'shift'], g: ['well', 'pull', 'gravity'], e: ['beam', 'field', 'domain', 'tide', 'ultimate'], passive: ['heal', 'regen'], crit: ['critical'] },
   faker: { primary: ['pulse', 'arcane', 'lmb'], secondary: ['flash', 'dash', 'rmb', 'shift'], e: ['wall', 'guards', 'shuffle', 'ultimate'], g: ['taunt', 'shhh', 'shh'] },
   slash_fighter: { primary: ['dismantle', 'slash', '解', 'lmb'], secondary: ['cleave', 'dash', '捌', 'rmb', 'shift'], e: ['shrine', 'domain', 'fuga', 'ultimate', '領域'] },
+  donk: { primary: ['spray', 'ak', 'lmb'], secondary: ['slide', 'dash', 'rmb', 'shift'], e: ['pop', 'flash', 'flashbang', 'ultimate'], passive: ['run', 'rush'], g: ['taunt', 'roar'] },
   niko: { primary: ['ak', 'lmb'], secondary: ['strafe', 'dash', 'rmb', 'shift'], e: ['deagle', 'ultimate'], passive: ['slap'] },
 };
 // 特效配色鍵與別名
@@ -22,6 +23,7 @@ export const COLORS = {
   jiyue: { pull: ['gravity', 'well', 'attraction', '引力'], push: ['repulsion', 'orb', '斥力'], beam: ['pierce', 'collapse', '貫穿波', '光束'], beamCore: ['beam_core', 'core'], field: ['domain', 'tide', 'overload', '領域'], shield: ['buffer', '護盾'], crit: ['critical', '臨界重擊'], heal: ['regen', '自癒'], afterimage: ['dash', 'blink', '殘影'] },
   faker: { bolt: ['pulse', 'orb', '脈衝'], flash: ['blink', '閃現'], wall: ['guards', '禁軍之牆'], afterimage: ['dash', '殘影'] },
   slash_fighter: { slash: ['dismantle', '解', '斬擊'], cleave: ['heavy', 'black', '捌', '重斬'], domain: ['shrine', 'field', '領域'], fire: ['fuga', 'arrow', '火焰'], afterimage: ['dash', 'blink', '殘影'] },
+  donk: { muzzle: [], tracer: [], hit: [], afterimage: ['slide', 'dash', '殘影'] },
   niko: { muzzle: [], tracer: [], hit: [], slap: [], steady: ['strafe'], afterimage: ['dash'] },
 };
 const FIELDS = ['displayName', 'skillNames', 'vfxColors', 'glbBase64'];
@@ -94,7 +96,7 @@ export function parseMod(str) {
   let o; try { o = JSON.parse(str.replace(/^\ufeff/, '')); } catch { throw Error('不是有效的 JSON'); }
   if (!isObj(o)) throw Error('JSON 最外層必須是物件');
   const warnings = [], chars = {}, one = o.id ?? o.character ?? o.characterId ?? o.target;
-  const add = (k, v) => { const id = charId(k); if (!id) throw Error(`找不到角色「${String(k).slice(0, 24)}」，可用：nailong、kangshen、jiyue（space_fighter）、niko、faker、slash_fighter`); const c = readChar(id, v, warnings); if (Object.keys(c).length) chars[id] = { ...chars[id], ...c }; };
+  const add = (k, v) => { const id = charId(k); if (!id) throw Error(`找不到角色「${String(k).slice(0, 24)}」，可用：nailong、kangshen、jiyue（space_fighter）、niko、faker、slash_fighter、donk`); const c = readChar(id, v, warnings); if (Object.keys(c).length) chars[id] = { ...chars[id], ...c }; };
   if (typeof one === 'string') add(one, o);
   else if (isObj(o.characters)) for (const [k, v] of Object.entries(o.characters)) add(k, v);
   else if (Array.isArray(o.characters)) for (const v of o.characters) add(v?.id ?? v?.character ?? '', v);
@@ -105,8 +107,8 @@ export function parseMod(str) {
 
 // ───────── 模型 ─────────
 const CORE = /^(hips|spine|chest|neck|head|upperarm_[LR]|forearm_[LR]|hand_[LR]|thigh_[LR]|shin_[LR]|foot_[LR])$/;
-const WEAPON = /^[KN]_(Gun|Pistol|Flash|AK|Deagle)/;
-const partOf = o => [o.name, o.parent?.name || ''].find(n => /^([KJNFS]_|Body|Face)/.test(n)) || '';
+const WEAPON = /^[KND]_(Gun|Pistol|Flash|AK|Deagle)/;
+const partOf = o => [o.name, o.parent?.name || ''].find(n => /^([KJNFSD]_|Body|Face)/.test(n)) || '';
 
 /** 讓外部模型沿用原角色的動畫：缺的動畫、輔助骨、武器由原模型補上。回傳可直接取代原本的 gltf */
 export function adaptModel(id, gltf, base) {
@@ -134,8 +136,8 @@ export function adaptModel(id, gltf, base) {
   const mine = new Map();
   for (const c of gltf.animations) { const n = c.name.split('|').pop(); const t = c.tracks.filter(q => nodes.has(q.name.slice(0, q.name.lastIndexOf('.')))); if (t.length) mine.set(n, new THREE.AnimationClip(n, c.duration, t)); }
   const animations = base.animations.map(c => mine.get(c.name) || new THREE.AnimationClip(c.name, c.duration, c.tracks.filter(q => nodes.has(q.name.slice(0, q.name.lastIndexOf('.'))))));
-  const arms = id === 'nailong' || own.some(o => /^[KJNFS]_Arms/.test(partOf(o)));
-  if (!arms) warnings.push(`沒有名為 ${{ kangshen: 'K', jiyue: 'J', niko: 'N', faker: 'F', slash_fighter: 'S' }[id]}_Arms 的網格，第一人稱沿用原本的手`);
+  const arms = id === 'nailong' || own.some(o => /^[KJNFSD]_Arms/.test(partOf(o)));
+  if (!arms) warnings.push(`沒有名為 ${{ kangshen: 'K', jiyue: 'J', niko: 'N', faker: 'F', slash_fighter: 'S', donk: 'D' }[id]}_Arms 的網格，第一人稱沿用原本的手`);
   return { gltf: { scene, animations }, view: arms ? { scene, animations } : base, own, warnings };
 }
 export function disposeModel(q) {

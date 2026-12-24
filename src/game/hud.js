@@ -14,18 +14,19 @@ HS.me = side(); HS.foe = side();
 export function hud(f) {
   const m = G.match;
   if (G.rule === 'ffa') { ui.match.ffa(f, foes(), FFA.kills); ui.match.note(m.over || !f.dead ? '' : f.lives > 0 ? `${Math.max(1, Math.ceil(f.respawnT))} 秒後復活，還有 ${f.lives} 條命` : `已淘汰，正在觀戰：${ui.charName(spectated().id)}`); }
-  for (const [o, p] of [[HS.me, f], [HS.foe, foe()]]) { o.id = p.id; o.hp = p.hp; o.maxHp = p.maxHp; o.cd = p.cd; o.cdMax = p.cdMax; o.charge = p.charge; o.scoped = p.scoped; o.buffed = p.buff > 0; o.weapon = p.weapon; o.ammo = p.ammo; o.mags = p.mags; o.reload = p.reload; o.reloadMax = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.reload || 1; o.mag = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.mag || 0; o.blind = p.blind; o.shield = p.shield; o.maxShield = p.def.shield || 1; o.slow = p.slow; o.steady = p.steady; o.safe = p.safe; o.still = p.still; }
+  for (const [o, p] of [[HS.me, f], [HS.foe, foe()]]) { o.id = p.id; o.hp = p.hp; o.maxHp = p.maxHp; o.cd = p.cd; o.cdMax = p.cdMax; o.charge = p.charge; o.scoped = p.scoped; o.buffed = p.buff > 0; o.weapon = p.weapon; o.ammo = p.ammo; o.mags = p.mags; o.reload = p.reload; o.reloadMax = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.reload || 1; o.mag = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.mag || 0; o.blind = p.blind; o.shield = p.shield; o.maxShield = p.def.shield || 1; o.slow = p.slow; o.steady = p.steady; o.safe = p.safe; o.frenzy = p.frenzy; o.still = p.still; }
   const M = HS.me, D0 = f.def; M.sinceHurt = f.sinceHurt; M.sincePunch = f.sincePunch; M.chain = f.chain; M.chainT = f.chainT; M.dealt = G.dealt; M.speed = D0.speed * (f.slow > 0 ? SLOW : 1); M.def = D0; M.ghost = f.ghost; M.held = f.weapon === 'sniper' ? null : f.weapon;
   M.gap = f.weapon && f.weapon !== 'sniper' ? Math.tan(spreadOf(f)) * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360) : 0;   // 散布角換算成畫面像素
   HS.map = G.map;
-  if (f.weapon === 'ak') input.setWeapon('ak', f.reload > 0 ? '換彈中' : `AK ${f.ammo}`);
+  if (f.id === 'donk') input.setWeapon('spray', f.reload > 0 ? '換彈中' : `連射 ${f.ammo}`);
+  else if (f.weapon === 'ak') input.setWeapon('ak', f.reload > 0 ? '換彈中' : `AK ${f.ammo}`);
   else if (f.weapon === 'deagle') input.setWeapon('deagle', f.reload > 0 ? '換彈中' : `沙鷹 ${f.ammo}`);
   else if (f.weapon) input.setWeapon(f.weapon, f.weapon === 'pistol' ? (f.reload > 0 ? '換彈中' : `手槍 ${f.ammo}`) : '按住瞄準');
   ui.setBlind(m.over ? 0 : Math.min(1, f.blind / (f.blindMax * 0.45)) * Math.min(1, f.blindMax / 0.9));
   HS.view = G.view; HS.time = m.time; ui.updateHUD(HS); if (G.train) trainHud();
   ui.setScope(f.scoped && G.blend < 0.3 && G.scopeT > 0.045, f.charge);
   const d = !m.over && !m.frozen && f.state === 'normal' ? m.world.nearestDoor(f.pos.x, f.pos.z, f.pos.y) : null;
-  ui.setPrompt(d && !d.turning ? 'F 轉動石門' : null);
+  ui.setPrompt(d && !d.turning ? 'F 轉動石門' : !m.over && !m.frozen && m.nearBomb(f) ? 'F 檢查 C4' : null);
 }
 export function radar(dt, m, f) {
   const all = foes(); for (const e of all) { const s = G.spots[e.index]; s.t += dt; s.shot = Math.max(0, s.shot - dt); }

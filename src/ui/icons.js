@@ -82,6 +82,11 @@ export const ICONS = {
   // 怒拍：手掌＋震波
   slap: svg(`<path d="M13 41c-5-3-7-8-7-13v-9a2.500 2.500 0 0 1 5 0v6-14a2.500 2.500 0 0 1 5 0v11-13a2.500 2.500 0 0 1 5 0v13-10a2.500 2.500 0 0 1 5 0v17c0 6-3 10-6 12Z" fill="currentColor"/><path d="M31 14c4 6 4 14 0 20M37 9c7 9 7 21 0 30" fill="none" stroke="var(--i2)" stroke-width="3.200" stroke-linecap="round"/>`),
   // 跳躍
+  // donk：滑步（低身人影＋風壓）、瞬閃、咆哮、跑打
+  slide: svg(`<path d="M2 14h13M5 22h9M2 30h8" stroke="var(--i2)" stroke-width="2.800" stroke-linecap="round"/><circle cx="26" cy="12" r="5" fill="currentColor"/><path d="M24 19 19 31l12 3 13 7M31 34l-9 7H10M25 21l8 5 11-4" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/>`),
+  pop: svg(`<path d="M17 22h14v19l-3 4h-8l-3-4Z" fill="currentColor"/><path d="M15 28h18v5H15Z" fill="var(--i3)"/><path d="M20 17h8v5h-8Z" fill="currentColor"/><path d="m24 1 2.500 8 7-5-3 8 8 1-8 3M24 1l-2.500 8-7-5 3 8-8 1 8 3" fill="none" stroke="var(--i2)" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/>`),
+  roar: svg(`<path d="M8 20C8 9 15 4 24 4s16 5 16 16v8c0 9-7 16-16 16S8 37 8 28Z" fill="currentColor"/><path d="m13 17 8 4M35 17l-8 4" stroke="var(--i3)" stroke-width="3.200" stroke-linecap="round"/><path d="M16 27h16c0 8-3 12-8 12s-8-4-8-12Z" fill="var(--i3)"/><path d="M18 27h12v3H18Z" fill="#fff"/><path d="M3 12 0 9M3 24H-1M45 12l3-3M45 24h4M4 35l-3 3M44 35l3 3" stroke="var(--i2)" stroke-width="2.600" stroke-linecap="round"/>`),
+  runner: svg(`<g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${RUNNER}</g><path d="M3 9h11M2 15h7M35 38h11M39 44h7" stroke="var(--i2)" stroke-width="2.600" stroke-linecap="round"/>`),
   jump: svg(`<path d="M24 5 38 20h-8v11H18V20h-8Z" fill="currentColor"/><path d="M10 37h28M15 43h18" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/>`),
   // 旋轉石門
   door: svg(`<circle cx="24" cy="24" r="13.500" fill="currentColor"/><g fill="var(--i3)">${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M24 22.500c-3-2.600-3-6 0-9 3 3 3 6.400 0 9Z" transform="rotate(${a} 24 24)"/>`).join('')}</g>
@@ -140,6 +145,9 @@ export const FACES = {
     <circle cx="32" cy="32" r="16" fill="#0d331e" stroke="#f3f7ea" stroke-width="4"/><path d="M32 7v15M32 42v15M7 32h15M42 32h15" stroke="#f3f7ea" stroke-width="4.500"/><circle cx="32" cy="32" r="4.500" fill="#ffc94d"/>`, '0 0 64 64'),
 };
 
+ICONS.spray = ICONS.ak.replace('</svg>', '<path d="M6 40h13M12 45h16M30 8h12M36 3h10" stroke="var(--i2)" stroke-width="2.600" stroke-linecap="round"/></svg>');
+FACES.donk = svg(`<rect width="64" height="64" fill="#1b202b"/><path d="M0 0h40L18 64H0Z" fill="#3a4458"/><path d="M4 66c1-11 9-15 19-17h18c10 2 18 6 19 17Z" fill="#15171c"/><path d="M4 66c1-11 9-15 17-16l-6 16ZM60 66c-1-11-9-15-17-16l6 16Z" fill="#eef1f6"/><path d="M11 28C10 12 20 4 32 4s22 8 21 24l3 28-9 3-4-9H21l-4 9-9-3Z" fill="#8e6a42"/><path d="M17 22c0-8 6-12 15-12s15 4 15 12v10c0 9-8 17-15 17s-15-8-15-17Z" fill="#eec4a0"/><path d="M11 32C9 14 20 5 32 5s23 9 21 27l1 24-6-5-2-26-7-8-4-3-3 6-3-6-4 3-7 8-2 26-6 5Z" fill="#b48a5a"/><path d="m21 26 8 3M43 26l-8 3" stroke="#6b4a2b" stroke-width="2.400" stroke-linecap="round"/><circle cx="26" cy="32" r="1.800" fill="#33506a"/><circle cx="38" cy="32" r="1.800" fill="#33506a"/><path d="M26 38h12c0 6-2 9-6 9s-6-3-6-9Z" fill="#401418"/><path d="M27 38h10v2H27Z" fill="#fff"/>`, '0 0 64 64');
+
 // 蓮花：載入進度、倒數、結算共用
 const PETAL = 'M0-21C15-40 13-68 0-90-13-68-15-40 0-21Z';
 export const lotus = (n, cls = '') => `<svg class="lotus ${cls}" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
@@ -149,7 +157,7 @@ export const lotus = (n, cls = '') => `<svg class="lotus ${cls}" viewBox="-100 -
 
 // 射擊角色 HUD 用的橫放槍枝剪影：沿用同一組路徑，去掉傾斜與裝飾
 const flat = (s, vb) => s.replace(/ transform="rotate\([^"]*\)"/, '').replace('0 0 48 48', vb);
-export const GUNS = { ak: flat(ICONS.ak, '0 12 48 27'), sniper: flat(ICONS.sniper, '0 10 48 26').replace(/<\/g>[\s\S]*$/, '</g></svg>'), pistol: flat(ICONS.pistol, '-14 10 62 36'), deagle: flat(ICONS.deagle, '-8 8 58 38') };
+export const GUNS = { ak: flat(ICONS.ak, '0 12 48 27'), spray: flat(ICONS.ak, '0 12 48 27'), sniper: flat(ICONS.sniper, '0 10 48 26').replace(/<\/g>[\s\S]*$/, '</g></svg>'), pistol: flat(ICONS.pistol, '-14 10 62 36'), deagle: flat(ICONS.deagle, '-8 8 58 38') };
 // 眼罩老師的技能圖示：共用漸層與光暈定義在 ART_DEFS，圖示本身是分層的光影，不是單色線稿
 export const ART_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="a-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffc766"/><stop offset="1" stop-color="#b8601c"/></linearGradient>
@@ -186,7 +194,7 @@ export const ART = {
 };
 export const HP_ICON = svg('<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13Z" fill="currentColor"/>');
 // 電腦版 HUD 佈局：cs＝射擊遊戲式，lol＝MOBA 式；沒列出的角色與觸控裝置用原本的佈局
-export const SKIN = { kangshen: 'cs', niko: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol' };
-export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e' };
+export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol' };
+export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e' };
 
 export const icon = (name) => ICONS[name] || '';

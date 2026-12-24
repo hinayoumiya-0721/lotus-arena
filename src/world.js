@@ -5,13 +5,13 @@ const EPS = 1e-6;
 
 export function createWorld(layout) {
   const boxes = layout.boxes.map(b => ({
-    kind: b.kind, brk: b.brk ?? -1,
+    kind: b.kind, brk: b.brk ?? -1, light: !!b.light,
     x0: b.x - b.sx / 2, x1: b.x + b.sx / 2,
     y0: b.y - b.sy / 2, y1: b.y + b.sy / 2,
     z0: b.z - b.sz / 2, z1: b.z + b.sz / 2,
   }));
   const whole = boxes.filter(b => b.brk >= 0).map(b => ({ ...b }));
-  const coverHp = {};
+  const coverHp = {}, gates = boxes.filter(b => b.kind === 'gate');      // gate：木門，人過不去但子彈與直線技能穿得過
   const resetCoverHp = () => { for (const b of whole) coverHp[b.brk] = 2; };
   resetCoverHp();
   const cyls = layout.cylinders.map(c => ({ ...c }));
@@ -35,6 +35,7 @@ export function createWorld(layout) {
       coverHp[id] = Math.max(0, coverHp[id] - dmg);
       return coverHp[id] <= 0 ? world.breakCover(id) : null;
     },
+    isLight: id => id >= 0 && whole.some(b => b.brk === id && b.light),      // 輕型木箱：任何攻擊都打得壞
     // 訓練場重設：把打碎的掩體補回來，回傳補回的編號
     mendCovers() {
       resetCoverHp();
@@ -108,10 +109,12 @@ export function createWorld(layout) {
     },
 
     // 射線；方向需為單位向量。回傳 { t, x, y, z, nx, ny, nz, kind } 或 null
-    raycast(ox, oy, oz, dx, dy, dz, max = 200) {
+    // thru：略過木門
+    raycast(ox, oy, oz, dx, dy, dz, max = 200, thru = false) {
       let best = max, nx = 0, ny = 0, nz = 0, kind = null, brk = -1;
       const ix = 1 / (dx || 1e-12), iy = 1 / (dy || 1e-12), iz = 1 / (dz || 1e-12);
       for (const b of boxes) {
+        if (thru && b.kind === 'gate') continue;
         let a0 = (b.x0 - ox) * ix, a1 = (b.x1 - ox) * ix, s = -1; if (a0 > a1) { const q = a0; a0 = a1; a1 = q; s = 1; }
         let t0 = a0, t1 = a1, ax = 0, sg = s;
         a0 = (b.y0 - oy) * iy; a1 = (b.y1 - oy) * iy; s = -1; if (a0 > a1) { const q = a0; a0 = a1; a1 = q; s = 1; }
@@ -154,8 +157,25 @@ export function createWorld(layout) {
       return kind ? { t: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx, ny, nz, kind, brk } : null;
     },
 
+    hasGate: gates.length > 0,
+    // 射線在 max 之前穿過的第一扇木門：{ t0, t1, 進出兩面的法線 a、b } 或 null
+    gateHit(ox, oy, oz, dx, dy, dz, max) {
+      let best = null;
+      for (const g of gates) {
+        let t0 = -Infinity, t1 = Infinity, a = null, b = null;
+        for (const [o, d, lo, hi, n] of [[ox, dx, g.x0, g.x1, [1, 0, 0]], [oy, dy, g.y0, g.y1, [0, 1, 0]], [oz, dz, g.z0, g.z1, [0, 0, 1]]]) {
+          if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) t1 = -Infinity; continue; }
+          const p = (lo - o) / d, q = (hi - o) / d, s = d > 0 ? -1 : 1;
+          if (Math.min(p, q) > t0) { t0 = Math.min(p, q); a = n.map(v => v * s); }
+          if (Math.max(p, q) < t1) { t1 = Math.max(p, q); b = n.map(v => -v * s); }
+        }
+        if (t0 < t1 && t0 >= 0 && t0 < max && (!best || t0 < best.t0)) best = { t0, t1, a, b };
+      }
+      return best;
+    },
+
     // 射線穿過的每一段實體，由近到遠：{ t0, t1, kind, brk, 進出兩面的法線 }，重疊的合併成一段（給穿牆用）
-    spans(ox, oy, oz, dx, dy, dz, max) {
+    spans(ox, oy, oz, dx, dy, dz, max, thru = false) {
       const list = [], add = (t0, t1, a, b, kind, brk) => { if (t1 > Math.max(t0, 0) + 1e-4 && t0 < max) list.push({ t0: Math.max(0, t0), t1, a, b, kind, brk: brk ?? -1 }); };
       const slab = (o, d, lo, hi, r, n) => {      // 依序收緊區間，記住是哪一面
         if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) r.t1 = -1; return; }
@@ -163,7 +183,7 @@ export function createWorld(layout) {
         if (p > r.t0) { r.t0 = p; r.a = n.map(v => v * s); } if (q < r.t1) { r.t1 = q; r.b = n.map(v => -v * s); }
       };
       const fresh = () => ({ t0: -Infinity, t1: Infinity, a: [0, 1, 0], b: [0, 1, 0] });
-      for (const b of boxes) { const r = fresh(); slab(ox, dx, b.x0, b.x1, r, [1, 0, 0]); slab(oy, dy, b.y0, b.y1, r, [0, 1, 0]); slab(oz, dz, b.z0, b.z1, r, [0, 0, 1]); add(r.t0, r.t1, r.a, r.b, b.kind, b.brk); }
+      for (const b of boxes) { if (thru && b.kind === 'gate') continue; const r = fresh(); slab(ox, dx, b.x0, b.x1, r, [1, 0, 0]); slab(oy, dy, b.y0, b.y1, r, [0, 1, 0]); slab(oz, dz, b.z0, b.z1, r, [0, 0, 1]); add(r.t0, r.t1, r.a, r.b, b.kind, b.brk); }
       const round = (px, pz, mx, mz, rad, r, side) => {
         const A = mx * mx + mz * mz, B = px * mx + pz * mz, C = px * px + pz * pz - rad * rad;
         if (A < 1e-9) { if (C > 0) r.t1 = -1; return; }
