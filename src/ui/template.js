@@ -49,7 +49,7 @@ ${MATCH_HTML}
 <section class="scr sel" aria-label="選擇角色與地圖">
   <div class="topbar">
     <div class="modes" role="radiogroup" aria-label="模式">${MODES.map(([v, n, x]) => `<label data-mode="${v}"><input type="radio" name="vs-mode" value="${v}"><span>${n}${x ? ` <small>${x}</small>` : ''}</span></label>`).join('')}</div>
-    <div class="tools"><button class="lk" type="button" data-do="modpick">載入 Mod</button><button class="lk" type="button" data-do="modreset" disabled>還原預設</button>
+    <div class="tools"><button class="lk langbtn" type="button" data-do="lang" data-raw></button><button class="lk" type="button" data-do="modpick">載入 Mod</button><button class="lk" type="button" data-do="modreset" disabled>還原預設</button>
     <button class="lk gearbtn" type="button" data-do="settings" aria-label="設定">${ICONS.gear}</button></div>
   </div>
   <input type="file" accept=".json,application/json" class="modfile" hidden>
@@ -92,6 +92,7 @@ ${MATCH_HTML}
       <label class="rng"><span>視角靈敏度</span><input type="range" data-set="sens" min="0.2" max="3" step="0.05"><output></output></label>
       <label class="rng"><span>音量</span><input type="range" data-set="volume" min="0" max="1" step="0.05"><output></output></label>
       <div class="seg3 qual" role="radiogroup" aria-label="畫質"><span class="lab">畫質</span><div><label><input type="radio" name="vs-qual" value="high"><span>高</span></label><label><input type="radio" name="vs-qual" value="low"><span>低</span></label></div></div>
+      <div class="seg3 lang" role="radiogroup" aria-label="語言"><span class="lab">語言</span><div data-raw><label><input type="radio" name="vs-lang" value="hant"><span lang="zh-Hant">繁體</span></label><label><input type="radio" name="vs-lang" value="hans"><span lang="zh-Hans">简体</span></label></div></div>
       <div class="seg3 boxes" role="radiogroup" aria-label="碰撞箱"><span class="lab">碰撞箱</span><div><label><input type="radio" name="vs-boxes" value="on"><span>顯示</span></label><label><input type="radio" name="vs-boxes" value="off"><span>隱藏</span></label></div></div>
       <div class="seg3 music" role="radiogroup" aria-label="新宿音樂"><span class="lab">新宿音樂</span><div><label><input type="radio" name="vs-music" value="off"><span>內建</span></label><label><input type="radio" name="vs-music" value="on"><span>選擇音檔</span></label></div></div>
       <div class="mfile" hidden><span></span><button class="btn" type="button" data-do="mpick"><span>換音檔</span></button></div>

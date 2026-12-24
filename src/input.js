@@ -368,7 +368,7 @@ export function createInput(canvas, ui, touchRootEl) {
   // ui.setPrompt 改變時顯示或隱藏石門鈕
   ui.onPrompt = (label) => {
     fBtn.classList.toggle('on', !!label);
-    if (label && fTxt.textContent !== label) fTxt.textContent = label;
+    if (label && fTxt.src !== label) fTxt.textContent = fTxt.src = label;   // 比對原文：畫面上的字可能已轉成簡體
   };
 
   // ── 每幀輪詢（回傳同一個物件，不配置記憶體）──
@@ -440,7 +440,7 @@ export function createInput(canvas, ui, touchRootEl) {
         const name = ui.shortName?.(c, act === 'swap' ? (c === 'niko' ? 'e' : 'pistol') : act) || b[1];     // Mod 改過的技能名
         el.setAttribute('aria-label', name);
         const s = el.querySelector('small');
-        if (s) s.textContent = name;
+        if (s) s.textContent = s.src = name;
       }
     },
 
@@ -453,7 +453,7 @@ export function createInput(canvas, ui, touchRootEl) {
         else if (char === 'niko') btnEl.swap.firstElementChild.outerHTML = icon(w === 'deagle' ? 'ak' : 'deagle');
       }
       const s = btnEl.primary.querySelector('small');
-      if (s.textContent !== text) s.textContent = text;
+      if (s.src !== text) s.textContent = s.src = text;
     },
 
     setActive(on) {

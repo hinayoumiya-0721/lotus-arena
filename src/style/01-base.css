@@ -79,3 +79,10 @@
 :is(.vs-ui [data-char=slash_fighter] .skills .i, .vs-ui[data-me=slash_fighter] .box, .vs-touch[data-char=slash_fighter] .tb) { color: #fff0f2; --i2: #ff2a48; --i3: #1a0005; }
 :is(.vs-ui [data-char=niko] .skills .i, .vs-ui[data-me=niko] .box, .vs-touch[data-char=niko] .tb) { color: #f3f7ea; --i2: #6fcf6a; --i3: #0d331e; }
 
+/* 簡體：換成簡體字型，避免同一行裡有字退回別的字型 */
+html:lang(zh-Hans) .vs-ui {
+  --f: "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --fn: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.vs-ui [lang=zh-Hans] { font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
+.vs-ui [lang=zh-Hant] { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
