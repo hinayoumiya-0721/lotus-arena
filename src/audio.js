@@ -5,6 +5,7 @@
 // - 音樂由預算好的樂器單音即時編排；時間以 AudioContext 時鐘為準，分頁隱藏時整個音訊暫停，不會堆積或漂移。
 import { SOUNDS } from './audio/sounds.js';
 import { SOUNDS_V2 } from './audio/sounds-extra.js';
+import { SOUNDS_V3 } from './audio/sounds-sand.js';
 import { INSTRUMENTS, INSTRUMENTS_V2 } from './audio/instruments.js';
 import { SR, Kit, finite, clamp, mulberry } from './audio/synth.js';
 import { finalize, buildMaster, MUSIC_LEVEL } from './audio/master.js';
@@ -13,7 +14,7 @@ import { st, stepLen, musicStep, SJ_STEP, SJ_BARS } from './audio/music.js';
 // ============================================================ 對外介面
 const MAX_VOICES = 24;
 
-const ALL_SOUNDS = { ...SOUNDS, ...SOUNDS_V2 };
+const ALL_SOUNDS = { ...SOUNDS, ...SOUNDS_V2, ...SOUNDS_V3 };
 const PUMPED = new Set(['supersaw', 'sub', 'synpluck', 'lead', 'piano', 'pianoHi']); // 隨大鼓起伏的樂器
 // 每種音樂需要的最後一個樂器算好後才開始
 const MUSIC_READY = { menu: 'bowl', battle: 'bowl', shinjuku: 'riser' };
@@ -26,7 +27,7 @@ export function createAudio() {
   let ctx = null, bus = null, volume = 0.8, wantMusic = 'off', session = null, timer = 0, dead = false, paused = false;
   const buffers = new Map(), voices = [], loops = new Set(), lastPlayed = new Map();
   const listener = { x: 0, y: 0, z: 0, yaw: 0 };
-  const jobs = [...Object.entries(SOUNDS), ...Object.entries(INSTRUMENTS), ...Object.entries(SOUNDS_V2), ...Object.entries(INSTRUMENTS_V2)];
+  const jobs = [...Object.entries(SOUNDS), ...Object.entries(INSTRUMENTS), ...Object.entries(SOUNDS_V2), ...Object.entries(INSTRUMENTS_V2), ...Object.entries(SOUNDS_V3)];
   const total = jobs.length;
 
   // ---- 背景預算 ----

@@ -446,7 +446,7 @@ export function createFX(scene) {
       petals.update(dt, 4, t);
 
       for (const L of lasers) if (L) { L.phase = (L.phase + dt * (7 + 34 * L.charge * L.charge)) % (TAU * 100); if (L.visible || L.drawn) tinted('kangshen', ['laser'], () => drawLaser(L)); }
-      for (const A of auras) if (A) tinted('kangshen', ['aura'], () => drawAura(A, dt));
+      for (const A of auras) if (A) { if (!A.look) { tinted('kangshen', ['aura'], () => drawAura(A, dt)); continue; } const old = {}; for (const k in A.look) { old[k] = PAL[k]; PAL[k] = A.look[k]; } drawAura(A, dt); Object.assign(PAL, old); }
 
       for (const set of ghostRoots.values()) {
         for (const s of set.slots) {
@@ -559,7 +559,7 @@ export function createFX(scene) {
       for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, v = rnd(1, 2.6); puff(x, y + 0.1, z, Math.cos(a) * v, rnd(0.3, 1.4), Math.sin(a) * v, 0.3, rnd(0.8, 1.3), rnd(0.8, 1.4), PAL.smoke, 0.7, 0.05, 0.8); }
     },
 
-    muzzle(pos, dir, buffed = false, size = 1) {
+    muzzle(pos, dir, buffed = false, size = 1, mvx = 0, mvz = 0) {   // mvx、mvz：開槍的人的速度，火光跟著走
       basis(dir);
       const dx = v1.x, dy = v1.y, dz = v1.z, rx = v2.x, ry = v2.y, rz = v2.z, ux = v3.x, uy = v3.y, uz = v3.z;
       const near = clamp(camPos.distanceTo(pos) / 3.8, 0.2, 1); // 第一人稱時槍口就在眼前，縮小避免糊滿畫面
@@ -568,13 +568,13 @@ export function createFX(scene) {
       const flame = (ax, ay, az, w, len, col, life) => {
         begin(T.FLAME, STRETCH, col, 1);
         at(x + ax * len * 0.46, y + ay * len * 0.46, z + az * len * 0.46);
-        E.vx = ax * 0.4; E.vy = ay * 0.4; E.vz = az * 0.4; E.s0 = w * 0.75; E.s1 = w; E.stretch = len / w; E.life = life; E.add = 0.1; emit();
+        E.vx = ax * 0.4 + mvx; E.vy = ay * 0.4; E.vz = az * 0.4 + mvz; E.s0 = w * 0.75; E.s1 = w; E.stretch = len / w; E.life = life; E.add = 0.1; emit();
       };
-      begin(T.GLOW, BILLBOARD, c2, 0.8); at(x + dx * 0.2, y + dy * 0.2, z + dz * 0.2); E.s0 = 1.6 * k; E.s1 = 2.8 * k; E.life = 0.15; E.add = 0.55; emit();
+      begin(T.GLOW, BILLBOARD, c2, 0.8); at(x + dx * 0.2, y + dy * 0.2, z + dz * 0.2); E.vx = mvx; E.vz = mvz; E.s0 = 1.6 * k; E.s1 = 2.8 * k; E.life = 0.15; E.add = 0.55; emit();
       flame(dx, dy, dz, 0.8 * k, 2.0 * k, c2, 0.11);
       flame(dx, dy, dz, 0.46 * k, 1.35 * k, c, 0.13);
       for (const s of [-1, 1]) flame(rx * s * 0.85 + dx * 0.5, ry * s * 0.85 + dy * 0.5, rz * s * 0.85 + dz * 0.5, 0.42 * k, 0.95 * k, c, 0.095);
-      begin(T.BURST2, BILLBOARD, c, 1); at(x + dx * 0.1, y + dy * 0.1, z + dz * 0.1); E.s0 = 0.6 * k; E.s1 = 1.15 * k; E.life = 0.1; E.rot = rnd(TAU); E.add = 0.25; emit();
+      begin(T.BURST2, BILLBOARD, c, 1); at(x + dx * 0.1, y + dy * 0.1, z + dz * 0.1); E.vx = mvx; E.vz = mvz; E.s0 = 0.6 * k; E.s1 = 1.15 * k; E.life = 0.1; E.rot = rnd(TAU); E.add = 0.25; emit();
       if (buffed) for (let i = 0; i < 2; i++) {
         begin(T.RING, PLANE, i ? PAL.gold : PAL.goldRed, 1); at(x + dx * (0.5 + i * 0.7) * near, y + dy * (0.5 + i * 0.7) * near, z + dz * (0.5 + i * 0.7) * near); E.vx = dx; E.vy = dy; E.vz = dz; E.s0 = 0.3 * near; E.s1 = (2.1 - i * 0.7) * near; E.life = 0.26 + i * 0.06; E.delay = i * 0.03; E.add = 0.35; emit();
       }
@@ -649,13 +649,13 @@ export function createFX(scene) {
     /** 選用：載入角色後先建立殘影池，避免第一次衝刺時才配置。 */
     prepareAfterimage(target) { if (target && !ghostRoots.has(target)) buildGhosts(target); },
 
-    speedlines(pos, dir) {
+    speedlines(pos, dir, plain = false) {   // plain：只用白色
       basis(dir);
       const dx = v1.x, dy = v1.y, dz = v1.z, rx = v2.x, ry = v2.y, rz = v2.z, ux = v3.x, uy = v3.y, uz = v3.z;
       const n = 34;
       for (let i = 0; i < n; i++) {
         const a = ((i + rnd(0.8)) / n) * TAU, r = rnd(0.55, 1.6), q = Math.cos(a) * r, w = Math.sin(a) * r * 0.9, b = rnd(-1.8, 1.4), v = rnd(5, 10), kind = i % 5;
-        begin(T.STREAK, STRETCH, kind < 2 ? PAL.white : kind < 4 ? PAL.red : PAL.crimson, 0.95);
+        begin(T.STREAK, STRETCH, plain || kind < 2 ? PAL.white : kind < 4 ? PAL.red : PAL.crimson, 0.95);
         at(pos.x + rx * q + ux * w + dx * b, pos.y + ry * q + uy * w + dy * b, pos.z + rz * q + uz * w + dz * b);
         // 光條相對世界往後掠過
         E.vx = -dx * v; E.vy = -dy * v; E.vz = -dz * v; E.s0 = rnd(0.08, 0.14); E.s1 = 0.03; E.stretch = rnd(14, 26); E.life = rnd(0.18, 0.34); E.delay = rnd(0.12); E.drag = 3; E.add = 0.1; E.fadeIn = 0.15; emit();
@@ -686,10 +686,10 @@ export function createFX(scene) {
       }
     },
 
-    aura(object3D) {
+    aura(object3D, color) {   // color：不用康神的紅金色時指定
       const index = auras.indexOf(null);
       if (index < 0) { console.warn('[fx] 光環數量已達上限'); return { set: NOOP, dispose: NOOP }; }
-      const A = { index, object: object3D, on: false, level: 0, phase: 0, emit: 0, pos: new THREE.Vector3() };
+      const A = { index, object: object3D, on: false, level: 0, phase: 0, emit: 0, pos: new THREE.Vector3(), look: color === undefined ? null : TINT.aura(new THREE.Color(color)) };
       auras[index] = A;
       return {
         set(on) { A.on = !!on; },
@@ -888,18 +888,26 @@ export function createFX(scene) {
       for (let i = 0; i < 9; i++) { const a = a0 + (i / 8) * Math.PI * 0.9, r = 0.62; spark(x + Math.cos(a) * r, y + 0.12 + 0.02 * i, z + Math.sin(a) * r, -Math.sin(a) * 2.6, 0.25, Math.cos(a) * 2.6, 0.055, 6, 0.16 + 0.012 * i, PAL.white, 0, 3, i * 0.008); }
     },
 
-    /** 混凝土碎裂。pos＝方塊中心、size＝全尺寸 {x,y,z} */
-    shatter(pos, size) {
+    /** 木屑：子彈或斬波打穿木門。pos＝命中點、n＝噴出方向 */
+    splinter(pos, n) {
+      const { x, y, z } = pos, fl = floorAt(x + n.x * 0.4, y, z + n.z * 0.4);
+      for (let i = 0, m = qn(15); i < m; i++) { const v = rnd(2, 6.5), s = 1.7; chips.spawn(x + n.x * 0.06, y + n.y * 0.06, z + n.z * 0.06, n.x * v + rnd(-s, s), n.y * v + rnd(-0.4, 2.6), n.z * v + rnd(-s, s), rnd(0.035, 0.1), rnd(0.6, 1.15), 0, fl, 0, [PAL.wood, PAL.woodPale, PAL.woodDark][i % 3], rnd(0.85, 1.2)); }
+      for (let i = 0, m = qn(5); i < m; i++) { const v = rnd(0.8, 2.6); puff(x + n.x * 0.1, y + n.y * 0.1, z + n.z * 0.1, n.x * v + rnd(-0.5, 0.5), rnd(0, 0.8), n.z * v + rnd(-0.5, 0.5), 0.1, rnd(0.3, 0.55), rnd(0.35, 0.6), PAL.sawdust, 0.8, 0.02, 0.4); }
+    },
+
+    /** 混凝土或木箱（kind 為 'wood'）碎裂。pos＝方塊中心、size＝全尺寸 {x,y,z} */
+    shatter(pos, size, kind) {
+      const wood = kind === 'wood', cA = wood ? PAL.woodPale : PAL.concrete, cB = wood ? PAL.wood : PAL.concreteDark, dust = wood ? PAL.sawdust : PAL.concreteDust;
       const { x, y, z } = pos, sx = size?.x || 1.5, sy = size?.y || 1.2, sz = size?.z || 1.5, vol = Math.cbrt(sx * sy * sz), low = y - sy / 2;
       const n = qn(clamp(20 + vol * 18, 22, 56)), big = clamp(vol * 0.12, 0.08, 0.22);
       for (let i = 0; i < n; i++) {
         const ox = rnd(-0.5, 0.5), oy = rnd(-0.5, 0.5), oz = rnd(-0.5, 0.5), px = x + ox * sx, pz = z + oz * sz, v = rnd(2.5, 6.5);
         const f = fx.groundY ? floorAt(px + ox * 2, low + 0.2, pz + oz * 2) : low;
-        chips.spawn(px, y + oy * sy, pz, ox * v * 1.7, rnd(1.8, 6) * (0.7 + oy), oz * v * 1.7, big * (i % 4 ? rnd(0.25, 0.6) : rnd(0.7, 1.15)), rnd(1.1, 2.0), rnd(0.03), f, 0, i % 3 ? PAL.concrete : PAL.concreteDark, rnd(0.8, 1.2));
+        chips.spawn(px, y + oy * sy, pz, ox * v * 1.7, rnd(1.8, 6) * (0.7 + oy), oz * v * 1.7, big * (i % 4 ? rnd(0.25, 0.6) : rnd(0.7, 1.15)), rnd(1.1, 2.0), rnd(0.03), f, 0, i % 3 ? cA : cB, rnd(0.8, 1.2));
       }
       for (let i = 0, m = qn(clamp(12 + vol * 7, 14, 26)); i < m; i++) {
         const ox = rnd(-0.5, 0.5), oy = rnd(-0.5, 0.4), oz = rnd(-0.5, 0.5), v = rnd(2, 4.5), s = clamp(vol * 0.55, 0.4, 1.1) * rnd(0.7, 1.3);
-        puff(x + ox * sx, y + oy * sy, z + oz * sz, ox * v * 2, rnd(0.5, 2.6), oz * v * 2, s * 0.5, s * 1.7, rnd(0.7, 1.3), i % 3 ? PAL.concreteDust : PAL.concrete, 0.92, rnd(0.05), 0.6);
+        puff(x + ox * sx, y + oy * sy, z + oz * sz, ox * v * 2, rnd(0.5, 2.6), oz * v * 2, s * 0.5, s * 1.7, rnd(0.7, 1.3), i % 3 ? dust : cA, 0.92, rnd(0.05), 0.6);
       }
       begin(T.BURST2, BILLBOARD, PAL.white, 0.85 * calm); at(x, y, z); E.s0 = vol * 0.6; E.s1 = vol * 2; E.life = 0.14; E.rot = rnd(TAU); E.add = 0.2; E.stretch = 0.5; emit();
       for (let i = 0, m = qn(12); i < m; i++) { const a = rnd(TAU), v = rnd(5, 10); spark(x, y, z, Math.cos(a) * v, rnd(1, 7), Math.sin(a) * v, rnd(0.04, 0.07), rnd(5, 8), rnd(0.2, 0.4), i % 2 ? PAL.hot : PAL.steel, -12, 2.5); }

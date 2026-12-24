@@ -50,6 +50,16 @@ export const DEFS = {
     // 禁軍之牆：先噓一聲，at 秒後推出；half 半寬、high 高度、range 推進距離
     wall: { time: 0.74, at: 0.42, speed: 13, range: 10, half: 1.9, high: 2.4, damage: 40, push: 16, up: 4.5, stun: 0.6 },
   },
+  donk: {
+    name: 'donk', hp: 100, r: 0.36, h: 1.8, eye: 1.66, speed: 6.7, jump: 8.6, weight: 1,
+    cd: { primary: 0, secondary: 3, e: 13, g: 1.8 },
+    // 跑打步槍：stand 站著不動時多出的散布（移動越快越準）、run 移動或滑步時的射擊間隔倍率、ramp 連續命中同一人的傷害遞增、chip 每發對可破壞掩體的耐久傷害（掩體耐久 2）
+    ak: { damage: 3.7, every: 0.115, mag: 35, reload: 1.8, spread: 0.007, heatSpread: 0.014, stand: 0.026, airSpread: 0.012, moveSpread: 0, near: 10, far: 26, farMult: 0.5, run: 0.86, parts: { head: 1.5, body: 1, limb: 0.8 },
+      ramp: { step: 0.06, max: 6, hold: 0.7 }, chip: 0.1, chipLight: 0.25 },
+    slide: { time: 0.34, speed: 15, side: 0.18, duck: 0.45 },      // side：左右滑比前後多出的速度；duck：視線降低的高度
+    flash: { windup: 0.15, busy: 0.3, speed: 17, up: 1.6, fuse: 0.38, prox: 2.4, range: 15, blind: 2, fall: 0.2, self: 0, slow: 0.7 },   // prox：飛到對手面前這個距離就提早引爆；fall：距離造成的衰減；slow：面向閃光的人減速秒數
+    frenzy: { time: 3, speed: 1.1, spread: 0.5 },      // 破點狂熱
+  },
   slash_fighter: {
     name: '兩面宿儺', hp: 100, r: 0.36, h: 1.8, eye: 1.66, speed: 6.3, jump: 8.6, weight: 1,
     cd: { primary: 0.48, secondary: 4.6, e: 23 },
@@ -64,8 +74,15 @@ export const moveBlur = f => Math.min(1, Math.hypot(f.vel.x, f.vel.z) / f.def.sp
 // 手上槍枝此刻的散布角（弧度）；開火與準星共用，準星才會跟實際彈著一致
 export function spreadOf(f) {
   const s = f.def[f.weapon]; if (!s?.spread) return 0;
+  if (s.stand) return (s.spread + s.heatSpread * f.heat + s.stand * (1 - runBlend(f)) + (f.onGround ? 0 : s.airSpread)) * (f.frenzy > 0 ? f.def.frenzy.spread : 1);   // 跑打：反過來，站著才不準
   if (s.gap && f.sinceShot >= s.gap && (f.steady > 0 || f.still >= s.still) && f.onGround) return f.weapon === 'ak' ? 0 : 0.002;
   return s.spread + (s.heatSpread || 0) * f.heat + s.moveSpread * moveBlur(f);
+}
+export const runBlend = f => f.state === 'slide' ? 1 : Math.min(1, Math.hypot(f.vel.x, f.vel.z) / (f.def.speed * 0.55));   // donk 的「有在跑」程度 0~1
+// 滑步時視線壓低多少（公尺）；頭尾平滑，射線起點與鏡頭共用
+export function duckOf(f) {
+  const s = f.def.slide; if (!s || f.state !== 'slide') return 0;
+  const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
 export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2 };   // 施放中仍可緩步移動的狀態與速度倍率
@@ -78,4 +95,5 @@ export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // ids: [玩家0角色, 玩家1角色]
 // training：訓練場規則，沒有人會倒下（打空就補滿、掉落就回到起點）；{ noCd } 為玩家技能幾乎不用等
 // ffa：大亂鬥規則 { lives, kills, wait, safe }（見 rules.js）；兩人對戰不傳
+export const GATE_DAMAGE = 0.65;      // 穿過木門後剩下的傷害倍率
 export const VEIL = { damage: 8, every: 0.6, touch: 0.12, push: 6 };      // 結界：每次扣血、間隔秒數、觸發距離、彈開速度

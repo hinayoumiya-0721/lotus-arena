@@ -37,6 +37,13 @@ export const SKILL = {
     hard: { react: 0.16, lead: 0.92, noise: 0.02, noiseMove: 0.026, turn: 6.6, respond: 0.95, recover: 0.95, pause: 11, sound: 1.4, tol: 1, aimDelay: 0.12, near: 3.8, flee: 7, regain: 12, edgeFear: 0.7, range: 11, avert: 0.7, reflex: 8, wallP: 1.5, headP: 0.4 },
     shura: { react: 0.11, lead: 0.97, noise: 0.011, noiseMove: 0.015, turn: 8.2, respond: 0.98, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.04, near: 4.2, flee: 7, regain: 12, edgeFear: 0.75, range: 11, avert: 0.85, reflex: 12, wallP: 2.3, headP: 0.65 },
   },
+  // 極端侵略破點型：popP 每次檢查時丟貼臉瞬閃的積極度、swingP 滑步拉槍的積極度、burst／rest 連射與停火的秒數、zig AD 扭槍的換邊間隔、range 想貼到的距離、keep 面對近戰角色時保持的距離
+  donk: {
+    easy: { react: 0.56, lead: 0.2, noise: 0.055, noiseMove: 0.07, turn: 2.4, respond: 0.15, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.75, near: 2.4, flee: 3.5, regain: 6, edgeFear: 0.15, range: 5, keep: 7.5, avert: 0.05, headP: 0.02, popP: 0.12, swingP: 0.15, burst: 0.7, rest: 0.45, zig: 0.9 },
+    normal: { react: 0.33, lead: 0.55, noise: 0.05, noiseMove: 0.062, turn: 4.1, respond: 0.48, recover: 0.75, pause: 5.5, sound: 2.7, tol: 1.35, near: 3, flee: 3.5, regain: 6, edgeFear: 0.45, range: 4, keep: 8, avert: 0.25, headP: 0.12, popP: 0.5, swingP: 0.6, burst: 0.8, rest: 0.35, zig: 0.55 },
+    hard: { react: 0.18, lead: 0.92, noise: 0.022, noiseMove: 0.03, turn: 6.6, respond: 0.9, recover: 0.95, pause: 13, sound: 1.4, tol: 1.05, near: 3.8, flee: 3.5, regain: 6, edgeFear: 0.7, range: 3.5, keep: 8.5, avert: 0.6, headP: 0.35, popP: 1.2, swingP: 1.5, burst: 1.4, rest: 0.12, zig: 0.38 },
+    shura: { react: 0.12, lead: 0.97, noise: 0.012, noiseMove: 0.016, turn: 8.2, respond: 0.97, recover: 0.98, pause: 18, sound: 0.9, tol: 0.9, near: 4.2, flee: 3.5, regain: 6, edgeFear: 0.75, range: 3, keep: 8.5, avert: 0.85, headP: 0.6, popP: 2, swingP: 2.4, burst: 2.2, rest: 0.05, zig: 0.32 },
+  },
   // 高壓侵略型斬擊者：dashP 瞬步突進積極度、slashDelay 斬擊間隔、shrineP 開領域意願
   slash_fighter: {
     easy: { react: 0.56, lead: 0.2, noise: 0.108, noiseMove: 0.128, turn: 2.3, respond: 0.15, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.75, aimDelay: 1.25, near: 2.4, flee: 3.5, regain: 6, edgeFear: 0.15, range: 7.5, avert: 0.05, dashP: 0.16, shrineP: 0.12 },
@@ -46,16 +53,24 @@ export const SKILL = {
   },
 };
 /* 對戰係數：遠程角色面對某個對手時，失準與出手間隔的倍率（越大越弱、越慢；1 = 照 SKILL 原值）。
-   HANDICAP[地圖類型][難度][自己][對手]；edge 有懸崖（蓮華古城）、flat 沒有懸崖（新宿）。由 tools/ai-sim.mjs 反覆對戰調出，讓同難度勝率接近五五波 */
+   HANDICAP[地圖類型][難度][自己][對手]；沒列到的組合是 1；edge 有懸崖（蓮華古城）、flat 沒有懸崖（新宿）。由 tools/ai-sim.mjs 反覆對戰調出，讓同難度勝率接近五五波 */
 export const HANDICAP = {
   edge: {
-    easy: { kangshen: { nailong: 1, jiyue: 1, niko: 1, faker: 1 }, jiyue: { nailong: 1.42, kangshen: 6, niko: 3.3, faker: 3 }, niko: { nailong: 1, kangshen: 1.5, jiyue: 1, faker: 0.6 }, faker: { nailong: 2.2, kangshen: 4.2, jiyue: 1.6, niko: 3.5 } },
-    normal: { kangshen: { nailong: 1.25, jiyue: 1, niko: 1.2, faker: 1.25 }, jiyue: { nailong: 1.4, kangshen: 5, niko: 2.2, faker: 2.3 }, niko: { nailong: 1.7, kangshen: 1, jiyue: 1, faker: 1 }, faker: { nailong: 3.4, kangshen: 3.6, jiyue: 2.3, niko: 3.2 } },
-    hard: { kangshen: { nailong: 3, jiyue: 1, niko: 1.8, faker: 1.2 }, jiyue: { nailong: 3.5, kangshen: 3.7, niko: 1.9, faker: 2.9 }, niko: { nailong: 3, kangshen: 1, jiyue: 1, faker: 1 }, faker: { nailong: 9, kangshen: 2.4, jiyue: 3.4, niko: 2.5 } },
+    easy: { kangshen: { nailong: 1, jiyue: 1, niko: 1, faker: 1, donk: 1 }, jiyue: { nailong: 1.42, kangshen: 6, niko: 3.3, faker: 3, donk: 1.5 }, niko: { nailong: 1, kangshen: 1.5, jiyue: 1, faker: 0.6, donk: 1 }, faker: { nailong: 2.2, kangshen: 4.2, jiyue: 1.6, niko: 3.5, donk: 2.6 }, slash_fighter: { donk: 1.8 }, donk: { nailong: 1, kangshen: 2.6, jiyue: 1, niko: 1.7, faker: 1, slash_fighter: 1 } },
+    normal: { kangshen: { nailong: 1.25, jiyue: 1, niko: 1.2, faker: 1.25, donk: 1 }, jiyue: { nailong: 1.4, kangshen: 5, niko: 2.2, faker: 2.3, donk: 3.3 }, niko: { nailong: 1.7, kangshen: 1, jiyue: 1, faker: 1, donk: 1 }, faker: { nailong: 3.4, kangshen: 3.6, jiyue: 2.3, niko: 3.2, donk: 1.9 }, slash_fighter: { donk: 2 }, donk: { nailong: 1, kangshen: 3.3, jiyue: 1, niko: 1.5, faker: 1, slash_fighter: 1 } },
+    hard: { kangshen: { nailong: 3, jiyue: 1, niko: 1.8, faker: 1.2, donk: 1 }, jiyue: { nailong: 3.5, kangshen: 3.7, niko: 1.9, faker: 2.9, donk: 2.7 }, niko: { nailong: 3, kangshen: 1, jiyue: 1, faker: 1, donk: 1 }, faker: { nailong: 9, kangshen: 2.4, jiyue: 3.4, niko: 2.5, donk: 1.2 }, slash_fighter: { donk: 1 }, donk: { nailong: 3.3, kangshen: 5, jiyue: 1, niko: 3, faker: 1, slash_fighter: 1 } },
+    shura: { kangshen: { donk: 1 }, jiyue: { donk: 2.35 }, niko: { donk: 1 }, faker: { donk: 1 }, slash_fighter: { donk: 1 }, donk: { nailong: 6, kangshen: 6.5, jiyue: 1, niko: 3.7, faker: 2.6, slash_fighter: 2.9 } },
   },
   flat: {
-    easy: { kangshen: { nailong: 1.15, jiyue: 1, niko: 1, faker: 1 }, jiyue: { nailong: 1.8, kangshen: 5, niko: 3, faker: 3 }, niko: { nailong: 1.7, kangshen: 1.3, jiyue: 1, faker: 0.6 }, faker: { nailong: 2.6, kangshen: 3.3, jiyue: 1.65, niko: 3 } },
-    normal: { kangshen: { nailong: 1.8, jiyue: 1, niko: 1.35, faker: 1.5 }, jiyue: { nailong: 2.0, kangshen: 3, niko: 1.8, faker: 1.6 }, niko: { nailong: 2.0, kangshen: 1.25, jiyue: 1.3, faker: 1 }, faker: { nailong: 4.4, kangshen: 2.8, jiyue: 2.5, niko: 2.6 } },
-    hard: { kangshen: { nailong: 6, jiyue: 1, niko: 1.5, faker: 2.4 }, jiyue: { nailong: 6, kangshen: 1.1, niko: 2.1, faker: 2 }, niko: { nailong: 3.8, kangshen: 1, jiyue: 1.7, faker: 1.9 }, faker: { nailong: 12, kangshen: 1.9, jiyue: 3, niko: 2.2 } },
+    easy: { kangshen: { nailong: 1.15, jiyue: 1, niko: 1, faker: 1, donk: 1 }, jiyue: { nailong: 1.8, kangshen: 5, niko: 3, faker: 3, donk: 1.8 }, niko: { nailong: 1.7, kangshen: 1.3, jiyue: 1, faker: 0.6, donk: 1 }, faker: { nailong: 2.6, kangshen: 3.3, jiyue: 1.65, niko: 3, donk: 1.9 }, slash_fighter: { donk: 1.35 }, donk: { nailong: 1, kangshen: 2.5, jiyue: 1, niko: 1.8, faker: 1, slash_fighter: 1 } },
+    normal: { kangshen: { nailong: 1.8, jiyue: 1, niko: 1.35, faker: 1.5, donk: 1 }, jiyue: { nailong: 2.0, kangshen: 3, niko: 1.8, faker: 1.6, donk: 2.4 }, niko: { nailong: 2.0, kangshen: 1.25, jiyue: 1.3, faker: 1, donk: 1 }, faker: { nailong: 4.4, kangshen: 2.8, jiyue: 2.5, niko: 2.6, donk: 2.1 }, slash_fighter: { donk: 2.3 }, donk: { nailong: 1.2, kangshen: 3.1, jiyue: 1, niko: 1.75, faker: 1, slash_fighter: 1 } },
+    hard: { kangshen: { nailong: 6, jiyue: 1, niko: 1.5, faker: 2.4, donk: 1 }, jiyue: { nailong: 6, kangshen: 1.1, niko: 2.1, faker: 2, donk: 1.5 }, niko: { nailong: 3.8, kangshen: 1, jiyue: 1.7, faker: 1.9, donk: 1 }, faker: { nailong: 12, kangshen: 1.9, jiyue: 3, niko: 2.2, donk: 1 }, slash_fighter: { donk: 1 }, donk: { nailong: 3.6, kangshen: 4, jiyue: 1, niko: 2.95, faker: 1, slash_fighter: 1.4 } },
+    shura: { kangshen: { donk: 1 }, jiyue: { donk: 1.8 }, niko: { donk: 1 }, faker: { donk: 1 }, slash_fighter: { donk: 1 }, donk: { nailong: 6, kangshen: 5.5, jiyue: 1, niko: 3.3, faker: 3.2, slash_fighter: 3.3 } },
+  },
+  // 只給 Dust2（sand_citadel）：蓋過 flat 的同名項目
+  sand: {
+    easy: { jiyue: { nailong: 2, kangshen: 7, niko: 6 }, niko: { nailong: 1.25 }, faker: { nailong: 1.6, slash_fighter: 1.35 }, slash_fighter: { kangshen: 4, niko: 2.4 } },
+    normal: { kangshen: { nailong: 0.65 }, jiyue: { kangshen: 5, niko: 3, faker: 3 }, faker: { kangshen: 4.7, niko: 3.7 }, slash_fighter: { nailong: 0.45, kangshen: 6, jiyue: 1.25, niko: 3.2 } },
+    hard: { kangshen: { nailong: 2 }, jiyue: { nailong: 3.5, kangshen: 3.2, niko: 3.4 }, niko: { nailong: 3.2 }, faker: { slash_fighter: 2.5 }, slash_fighter: { kangshen: 6, niko: 1.9 } },
   },
 };

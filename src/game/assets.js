@@ -5,6 +5,7 @@ import jiyueGlb from '../../assets/jiyue.glb';
 import nikoGlb from '../../assets/niko.glb';
 import fakerGlb from '../../assets/faker.glb';
 import slashGlb from '../../assets/slash_fighter.glb';
+import donkGlb from '../../assets/donk.glb';
 import arenaGlb from '../../assets/arena.glb';
 import shinjukuGlb from '../../assets/shinjuku.glb';
 import { renderFace, GUNS_OF, renderGun } from '../portraits.js';
@@ -17,20 +18,20 @@ import { baseRatio, resScale, resize } from './display.js';
 import { frame } from './loop.js';
 import { stage } from './maps.js';
 
-const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
-export const glbJobs = {}, mapKey = id => id === 'shinjuku' ? 'shinjuku' : id === 'training' ? 'training' : 'arena';
+const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, donk: donkGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
+export const glbJobs = {}, mapKey = id => id === 'shinjuku' ? 'shinjuku' : id === 'training' || id === 'sand_citadel' ? 'training' : 'arena';
 
 export function ensureGlb(id) {
-  if (id === 'training') return Promise.resolve(gltfs.training ||= {});   // 訓練場由程式產生，不需要模型
+  if (id === 'training') return Promise.resolve(gltfs.training ||= {});   // 訓練場與 Dust2 由程式產生，不需要模型
   if (gltfs[id]) return Promise.resolve(gltfs[id]);
   if (glbJobs[id]) return glbJobs[id];
   const raw = RAW_GLB[id];
   if (!raw) return Promise.reject(new Error('Unknown asset: ' + id));
   glbJobs[id] = parse(raw).then(g => {
     gltfs[id] = g;
-    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1 }) baseGltf[id] = g;
-    if (id === 'kangshen' && !nadeGeo) buildNade();
-    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter') && !vms[id]) buildView(id);
+    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1 }) baseGltf[id] = g;
+    if ((id === 'kangshen' || id === 'donk') && !nadeGeo) buildNade(id);
+    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter' || id === 'donk') && !vms[id]) buildView(id);
     if (id === 'kangshen' && !live.vm) live.vm = vms.kangshen;
     return g;
   }).finally(() => { delete glbJobs[id]; });
@@ -49,7 +50,7 @@ export function makeArt(ids) {
   renderer.setPixelRatio(baseRatio * resScale); resize();
 }
 export function warmRest() {
-  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
+  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
   const next = () => {
     const id = queue.shift();
     if (!id) { if (G.mode === 'select') { makeArt(Object.keys(baseGltf)); frame(0); } return; }   // 全部載入後，選角頭像一起換成算圖

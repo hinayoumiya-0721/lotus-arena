@@ -2,12 +2,12 @@
 import { createWorld } from './world.js';
 import { createFighter } from './sim/fighter.js';
 import { hitPart } from './sim/hitbox.js';
-import { forward, DEFS, VEIL, spreadOf, GRAVITY, wrap, STEADY_STATES, SLOW, COYOTE, DT } from './sim/defs.js';
-export { DT, GRAVITY, DEFS, SLOW, moveBlur, spreadOf, emptyIntent, forward, VEIL } from './sim/defs.js';
+import { forward, DEFS, VEIL, GATE_DAMAGE, spreadOf, GRAVITY, wrap, STEADY_STATES, SLOW, COYOTE, DT, runBlend, duckOf } from './sim/defs.js';
+export { DT, GRAVITY, DEFS, SLOW, moveBlur, duckOf, spreadOf, emptyIntent, forward, VEIL } from './sim/defs.js';
 export { hitboxes, hitPart } from './sim/hitbox.js';
 
 export function createMatch(layout, ids, training = null, ffa = null, bossIdx = null) {
-  const world = createWorld(layout); let nadeId = 0, orbId = 0, wellId = 0, wallId = 0;
+  const world = createWorld(layout); let bombAt = 0, nadeId = 0, orbId = 0, wellId = 0, wallId = 0;
   const bosses = new Set(bossIdx || []);
   const applyBoss = f => { if (!bosses.has(f.index)) return; f.boss = true; f.maxHp = f.hp = Math.round(f.def.hp * 1.3); };
   const fighters = ids.map((id, i) => createFighter(id, i, layout.spawns[i])), duo = fighters.length === 2;
@@ -21,13 +21,14 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   const match = {
     world, fighters, training, ffa, respawn, resetRound, time: 0, over: false, winner: -1, reason: null, events: [], frozen: true, nades: [], orbs: [], wells: [], walls: [],
     other: f => duo ? fighters[1 - f.index] : nearest(f), foesOf,
-    eyePos: f => ({ x: f.pos.x, y: f.pos.y + f.def.eye, z: f.pos.z }),
+    eyePos: f => ({ x: f.pos.x, y: f.pos.y + f.def.eye - duckOf(f), z: f.pos.z }),
+    nearBomb: f => !!layout.bomb && Math.hypot(f.pos.x - layout.bomb.x, f.pos.z - layout.bomb.z) < layout.bomb.r && Math.abs(f.pos.y - layout.bomb.y) < 1.2,
     drain() { const e = match.events; match.events = []; return e; },
     step,
   };
   const emit = (type, f, data) => match.events.push({ type, f: f ? f.index : -1, ...data });
 
-  const BULLET = { shot: 1, pistol: 1, ak: 1, deagle: 1 };
+  const BULLET = { shot: 1, pistol: 1, ak: 1, deagle: 1, spray: 1 };
   function setState(f, s) { f.state = s; f.t = 0; f.phase = 0; f.hitDone = false; }
 
   function hurt(target, amount, from, kind, push, part, at, crit, through) {
@@ -72,7 +73,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   // 新回合：所有人回到出生點，清空場上物件，石門與掩體還原。回傳還原了哪些掩體
   function resetRound() {
     match.nades.length = match.orbs.length = match.wells.length = match.walls.length = 0;
-    const mended = world.mendCovers(); world.reset();
+    const mended = world.mendCovers(); world.reset(); bombAt = 0;
     for (const f of fighters) { respawn(f); f.dealt = f.kills = 0; f.lives = ffa ? ffa.lives : 1; f.view = null; }
     Object.assign(match, { time: 0, over: false, winner: -1, reason: null, frozen: true, events: [] });
     return mended;
@@ -86,7 +87,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (!by && f.lastFrom >= 0 && f.sinceHurt < 6) by = fighters[f.lastFrom];      // 被打下懸崖也算對方的擊殺
     if (duo) by = fighters[1 - f.index];
     if (by) by.kills++;
-    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = 0; setState(f, 'dead');
+    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = 0; setState(f, 'dead');
     if (ffa) {
       f.lives--; const left = fighters.filter(q => q.lives > 0);
       if (by && by.kills >= ffa.kills) match.winner = by.index; else if (left.length === 1) match.winner = left[0].index;
@@ -109,6 +110,15 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     return { foe: foe || nearest(f), h };
   }
 
+  // 彈道在 len 之前若穿過木門：噴木屑並回傳傷害倍率（沒有木門的地圖直接回傳 1）
+  function gateCross(f, o, d, len) {
+    const g = world.hasGate ? world.gateHit(o.x, o.y, o.z, d.x, d.y, d.z, len) : null; if (!g) return 1;
+    const at = t => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t }), dir = v => ({ x: v[0], y: v[1], z: v[2] });
+    emit('gate', f, { pos: at(g.t0), n: dir(g.a), out: at(g.t1), m: dir(g.b) }); return GATE_DAMAGE;
+  }
+  // 輕型木箱：連小口徑子彈也能慢慢打壞（耐久 2）
+  function nick(id, dmg) { if (!world.isLight(id)) return; const q = world.damageCover(id, dmg); if (q) emit('break', null, { id, ...q }); }
+
   function fire(f) {
     const s = f.def.shot, buffed = f.buff > 0, power = f.charge;
     const o = match.eyePos(f), d = forward(f.yaw, f.pitch);
@@ -117,20 +127,20 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const len = t ?? max;
     const end = { x: o.x + d.x * len, y: o.y + d.y * len, z: o.z + d.z * len };
     f.cd.primary = f.def.cd.primary; f.buff = 0; f.scoped = false; f.charge = 0; f.shotT = 0;
-    const crossed = spans.filter(q => q.t1 < len), thick = crossed.reduce((n, q) => n + q.t1 - q.t0, 0), holes = {};
+    const wood = gateCross(f, o, d, len), crossed = spans.filter(q => q.t1 < len), thick = crossed.reduce((n, q) => n + q.t1 - q.t0, 0), holes = {};
     crossed.slice(0, 3).forEach((q, i) => { for (const [k, at, n] of [['a', q.t0, q.a], ['b', q.t1, q.b]]) holes[k + i] = { x: o.x + d.x * at, y: o.y + d.y * at, z: o.z + d.z * at, nx: n[0], ny: n[1], nz: n[2] }; });
     emit('shot', f, { from: o, to: end, dir: d, power, buffed, hit: t !== null, part: h?.part, ...(crossed.length ? { holes } : {}), wall: t === null && wall ? { nx: wall.nx, ny: wall.ny, nz: wall.nz, kind: wall.kind } : null });
-    if (t === null && wall && power >= 0.6) smash(wall.brk);
+    if (t === null && wall && (power >= 0.6 || world.isLight(wall.brk))) smash(wall.brk);
     if (power >= 0.6) for (const id of new Set(crossed.flatMap(q => q.parts.map(p => p.brk)))) smash(id);
     if (t !== null) {
       const k = 0.45 + 0.55 * power, m = buffed ? 1.3 : 1;
-      hurt(foe, (s.min + (s.max - s.min) * power) * (buffed ? f.def.gesture.mult : 1) * s.parts[h.part] * (thick ? Math.max(s.pierce.least, 1 - s.pierce.loss * thick) : 1), f, 'shot',
-        { x: d.x * s.push * k * m, z: d.z * s.push * k * m, y: s.up * k * m, stun: power > 0.6 ? 0.22 : 0.1 }, h.part, end, undefined, thick > 0);
+      hurt(foe, (s.min + (s.max - s.min) * power) * (buffed ? f.def.gesture.mult : 1) * s.parts[h.part] * (thick ? Math.max(s.pierce.least, 1 - s.pierce.loss * thick) : 1) * wood, f, 'shot',
+        { x: d.x * s.push * k * m, z: d.z * s.push * k * m, y: s.up * k * m, stun: power > 0.6 ? 0.22 : 0.1 }, h.part, end, undefined, thick > 0 || wood < 1);
     }
   }
   // 大狙的彈道：穿過夠薄的牆，停在地板、結界或太厚的東西前
   function pierceLine(o, d, power, p) {
-    const spans = world.spans(o.x, o.y, o.z, d.x, d.y, d.z, 120); let left = p.base + p.charge * power;
+    const spans = world.spans(o.x, o.y, o.z, d.x, d.y, d.z, 120, true); let left = p.base + p.charge * power;
     for (const q of spans) {
       left -= q.t1 - q.t0;
       if (left < 0 || q.parts.some(b => b.kind === 'veil' || b.kind === 'floor')) return { spans, max: q.t0, wall: { nx: q.a[0], ny: q.a[1], nz: q.a[2], kind: q.kind, brk: q.brk } };
@@ -156,8 +166,8 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   // ── NiKo：AK 與沙漠之鷹 ──
   function bullet(f, kind, spec, d, max, o) {
-    const wall = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, max), len0 = wall ? wall.t : max, { foe, h } = aimHit(f, o, d, len0), len = h ? h.t : len0;
-    return { foe, h, wall: h ? null : wall, to: { x: o.x + d.x * len, y: o.y + d.y * len, z: o.z + d.z * len } };
+    const wall = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, max, true), len0 = wall ? wall.t : max, { foe, h } = aimHit(f, o, d, len0), len = h ? h.t : len0;
+    return { foe, h, wood: gateCross(f, o, d, len), wall: h ? null : wall, to: { x: o.x + d.x * len, y: o.y + d.y * len, z: o.z + d.z * len } };
   }
   const wallInfo = w => w ? { nx: w.nx, ny: w.ny, nz: w.nz, kind: w.kind } : null;
   function fireAK(f) {
@@ -167,8 +177,30 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     f.heat = Math.min(1, f.heat + 0.17);
     const b = bullet(f, 'ak', a, d, 80, o);
     emit('ak', f, { from: o, to: b.to, dir: d, hit: !!b.h, part: b.h?.part, crit, wall: wallInfo(b.wall) });
-    if (b.h) hurt(b.foe, a.damage * (f.boss ? 1.12 : 1) * a.parts[b.h.part] * (crit ? a.crit : 1) * (1 - (1 - a.farMult) * Math.max(0, Math.min(1, (b.h.t - a.near) / (a.far - a.near)))), f, 'ak', null, b.h.part, b.to, crit);
+    if (b.h) hurt(b.foe, a.damage * (f.boss ? 1.12 : 1) * a.parts[b.h.part] * (crit ? a.crit : 1) * (1 - (1 - a.farMult) * Math.max(0, Math.min(1, (b.h.t - a.near) / (a.far - a.near)))) * b.wood, f, 'ak', null, b.h.part, b.to, crit, b.wood < 1);
+    else if (b.wall) nick(b.wall.brk, 0.34);
     if (f.ammo <= 0) reload(f);
+  }
+  // ── donk：跑打連射、滑步拉槍 ──
+  function fireSpray(f) {
+    const a = f.def.ak, sp = spreadOf(f), R = a.ramp;
+    f.shots++; f.ammo--; if (f.mags) f.mags.ak = f.ammo; f.cd.p = a.every * (runBlend(f) > 0.8 ? a.run : 1); f.sinceShot = 0;
+    const q = f.shots * 2.399963, r = sp * Math.sqrt((f.shots * 0.618034) % 1), d = forward(f.yaw + Math.cos(q) * r, f.pitch + Math.sin(q) * r), o = match.eyePos(f);
+    f.heat = Math.min(1, f.heat + 0.12);
+    const b = bullet(f, 'spray', a, d, 80, o);
+    emit('spray', f, { from: o, to: b.to, dir: d, hit: !!b.h, part: b.h?.part, wall: wallInfo(b.wall) });
+    if (b.h) {
+      if (f.rampOn !== b.foe.index || f.rampT <= 0) f.ramp = 0;      // 換人或斷掉太久就重新累積
+      const far = Math.max(0, Math.min(1, (b.h.t - a.near) / (a.far - a.near))), open = b.foe.shield <= 0 && b.foe.ghost <= 0;
+      hurt(b.foe, a.damage * (f.boss ? 1.12 : 1) * a.parts[b.h.part] * (1 + R.step * f.ramp) * (1 - (1 - a.farMult) * far) * b.wood, f, 'spray', null, b.h.part, b.to, undefined, b.wood < 1);
+      if (open) { f.ramp = Math.min(R.max, f.ramp + 1); f.rampOn = b.foe.index; f.rampT = R.hold; }
+    } else if (b.wall && b.wall.brk >= 0) { const c = world.damageCover(b.wall.brk, world.isLight(b.wall.brk) ? a.chipLight : a.chip); if (c) emit('break', null, { id: b.wall.brk, ...c }); }
+    if (f.ammo <= 0) reload(f);
+  }
+  function startSlide(f, wx, wz, sy, cy) {
+    const s = f.def.slide, l = Math.hypot(wx, wz), dx = l > 0.2 ? wx / l : sy, dz = l > 0.2 ? wz / l : cy;      // 沒按方向就往前
+    f.dir = { x: dx, z: dz }; f.glide = s.speed * (1 + s.side * Math.abs(-dx * cy + dz * sy)); f.cd.secondary = f.def.cd.secondary; setState(f, 'slide');
+    emit('slide', f, { dir: { ...f.dir }, pos: { ...f.pos } });
   }
   function fireDeagle(f) {
     const s = f.def.deagle, sp = spreadOf(f);
@@ -180,7 +212,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (b.wall) smash(b.wall.brk);
     if (b.h) {
       const falloff = 1 - (1 - s.farMult) * Math.max(0, Math.min(1, (b.h.t - s.near) / (s.far - s.near)));
-      hurt(b.foe, s.damage * (f.boss ? 1.12 : 1) * s.parts[b.h.part] * falloff, f, 'deagle', { x: d.x * s.push * (head ? 1.35 : 1), z: d.z * s.push * (head ? 1.35 : 1), y: s.up, stun: head ? s.headStun : s.stun }, b.h.part, b.to, head);
+      hurt(b.foe, s.damage * (f.boss ? 1.12 : 1) * s.parts[b.h.part] * falloff * b.wood, f, 'deagle', { x: d.x * s.push * (head ? 1.35 : 1), z: d.z * s.push * (head ? 1.35 : 1), y: s.up, stun: head ? s.headStun : s.stun }, b.h.part, b.to, head, b.wood < 1);
     } else if (f.slapCd <= 0 && !b.foe.dead && Math.hypot(b.foe.pos.x - f.pos.x, b.foe.pos.z - f.pos.z) < s.slapRange && Math.abs(b.foe.pos.y - f.pos.y) < 1.6) {
       // 貼臉空槍：怒拍空氣（有冷卻）
       f.slapCd = s.slapCd; setState(f, 'slap');
@@ -297,7 +329,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     match.orbs.push({ id: ++orbId, owner: f.index, kind: 'fuga', t: s.fugaLife, pos, vel: { x: d.x * s.fugaSpeed, y: d.y * s.fugaSpeed, z: d.z * s.fugaSpeed } });
     emit('fuga', f, { pos: { ...pos }, dir: d });
   }
-  function fugaExplode(own, pos) {
+  function fugaExplode(own, pos, wood = 1) {
     const s = own.def.shrine;
     emit('fugaHit', own, { pos: { ...pos }, radius: s.fugaRadius });
     for (const id of world.coversNear(pos.x, pos.y, pos.z, s.fugaRadius * 0.72)) smash(id);
@@ -306,7 +338,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       const dx = foe.pos.x - pos.x, dy = (foe.pos.y + 1.0) - pos.y, dz = foe.pos.z - pos.z, d = Math.hypot(dx, dy, dz);
       if (d > s.fugaRadius + foe.r) continue;
       const k = 1 - Math.max(0, d - 0.8) / s.fugaRadius, hl = Math.hypot(dx, dz) || 1;
-      hurt(foe, s.fugaMin + (s.fugaMax - s.fugaMin) * Math.max(0, k), own, 'fuga',
+      hurt(foe, (s.fugaMin + (s.fugaMax - s.fugaMin) * Math.max(0, k)) * wood, own, 'fuga',
         { x: (dx / hl) * s.fugaPush, z: (dz / hl) * s.fugaPush, y: s.fugaUp * (0.65 + 0.35 * k), stun: s.fugaStun }, 'body', { ...pos });
     }
   }
@@ -341,9 +373,11 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       const f = fighters[b.owner], bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga';
       const s = bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : f.def.orb;
       const v = Math.hypot(b.vel.x, b.vel.y, b.vel.z), d = { x: b.vel.x / v, y: b.vel.y / v, z: b.vel.z / v }, L = v * dt;
-      const w = world.raycast(b.pos.x, b.pos.y, b.pos.z, d.x, d.y, d.z, L + s.r * 0.4), { foe, h: h0 } = aimHit(f, b.pos, d, w ? w.t : L, s.r), h = foe.dead ? null : h0, go = h ? h.t : w ? Math.max(0, w.t - s.r * 0.4) : L;
+      const w = world.raycast(b.pos.x, b.pos.y, b.pos.z, d.x, d.y, d.z, L + s.r * 0.4, true), { foe, h: h0 } = aimHit(f, b.pos, d, w ? w.t : L, s.r), h = foe.dead ? null : h0, go = h ? h.t : w ? Math.max(0, w.t - s.r * 0.4) : L;
+      if (!b.wood && gateCross(f, b.pos, d, go) < 1) b.wood = true;
+      const wood = b.wood ? GATE_DAMAGE : 1;
       b.pos.x += d.x * go; b.pos.y += d.y * go; b.pos.z += d.z * go; b.t -= dt;
-      if (fuga && (h || w || b.t <= 0)) { b.t = 0; fugaExplode(f, b.pos); continue; }
+      if (fuga && (h || w || b.t <= 0)) { b.t = 0; fugaExplode(f, b.pos, wood); continue; }
       if (slash && !h && w && w.brk >= 0) {
         const q = world.damageCover(w.brk, s.coverDmg);
         if (q) emit('break', null, { id: w.brk, ...q });
@@ -353,20 +387,22 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       }
       if (h || w) {
         b.t = 0; emit('orbHit', f, { kind: b.kind, pos: { ...b.pos }, n: h ? null : { x: w.nx, y: w.ny, z: w.nz } });
-        if (h && bolt) hurt(foe, s.damage * s.parts[h.part], f, 'bolt', null, h.part, { ...b.pos }, h.part === 'head');
-        else if (h && slash) hurt(foe, s.damage * s.parts[h.part] * (b.pierced ? s.pierceMult : 1), f, 'slash', { x: d.x * s.push, z: d.z * s.push, y: 0 }, h.part, { ...b.pos }, h.part === 'head');
-        else if (h) hurt(foe, s.damage, f, 'orb', { x: d.x * s.push, z: d.z * s.push, y: s.up, stun: s.stun }, h.part, { ...b.pos });
+        if (h && bolt) hurt(foe, s.damage * s.parts[h.part] * wood, f, 'bolt', null, h.part, { ...b.pos }, h.part === 'head', wood < 1);
+        else if (h && slash) hurt(foe, s.damage * s.parts[h.part] * (b.pierced ? s.pierceMult : 1) * wood, f, 'slash', { x: d.x * s.push, z: d.z * s.push, y: 0 }, h.part, { ...b.pos }, h.part === 'head', wood < 1);
+        else if (h) hurt(foe, s.damage * wood, f, 'orb', { x: d.x * s.push, z: d.z * s.push, y: s.up, stun: s.stun }, h.part, { ...b.pos }, undefined, wood < 1);
+        else nick(w.brk, bolt ? 1 : 2);
       }
     }
     if (match.orbs.some(b => b.t <= 0)) match.orbs = match.orbs.filter(b => b.t > 0);
   }
   function fireBeam(f) {
     const s = f.def.tide, o = match.eyePos(f), d = forward(f.yaw, f.pitch);
-    let w = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 70);
-    while (w && w.brk >= 0 && smash(w.brk)) w = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 70);   // 貫穿可破壞掩體
+    let w = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 70, true);
+    while (w && w.brk >= 0 && smash(w.brk)) w = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 70, true);   // 貫穿可破壞掩體
     const len = w ? w.t : 70, { foe, h: h0 } = aimHit(f, o, d, len, s.width), h = foe.dead ? null : h0;
     emit('beam', f, { from: o, to: { x: o.x + d.x * len, y: o.y + d.y * len, z: o.z + d.z * len }, dir: d, hit: !!h });
-    if (h) hurt(foe, s.damage, f, 'beam', { x: d.x * s.push, z: d.z * s.push, y: s.up, stun: s.stun }, h.part, { x: o.x + d.x * h.t, y: o.y + d.y * h.t, z: o.z + d.z * h.t });
+    const wood = gateCross(f, o, d, h ? h.t : len);
+    if (h) hurt(foe, s.damage * wood, f, 'beam', { x: d.x * s.push, z: d.z * s.push, y: s.up, stun: s.stun }, h.part, { x: o.x + d.x * h.t, y: o.y + d.y * h.t, z: o.z + d.z * h.t }, undefined, wood < 1);
   }
 
   // ── 副手手槍 ──
@@ -375,13 +411,13 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     f.shots++; f.ammo--; if (f.mags) f.mags[f.weapon] = f.ammo; f.cd.p = p.every;
     // 移動或騰空時準度下降；散布由射擊序號決定，模擬可重現
     const sp = spreadOf(f), a = f.shots * 2.399963, r = sp * Math.sqrt((f.shots * 0.618034) % 1), d = forward(f.yaw + Math.cos(a) * r, f.pitch + Math.sin(a) * r);
-    const wall = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 60), max = wall ? wall.t : 60, { foe, h } = aimHit(f, o, d, max), len = h ? h.t : max;
+    const wall = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 60, true), max = wall ? wall.t : 60, { foe, h } = aimHit(f, o, d, max), len = h ? h.t : max, wood = gateCross(f, o, d, len);
     emit('pistol', f, { from: o, to: { x: o.x + d.x * len, y: o.y + d.y * len, z: o.z + d.z * len }, dir: d, hit: !!h, part: h?.part, wall: !h && wall ? { nx: wall.nx, ny: wall.ny, nz: wall.nz, kind: wall.kind } : null });
     if (h) {
       const at = { x: o.x + d.x * h.t, y: o.y + d.y * h.t, z: o.z + d.z * h.t };
       const far = Math.max(0, Math.min(1, (h.t - p.near) / (p.far - p.near)));
-      hurt(foe, p.damage * p.parts[h.part] * (1 - (1 - p.farMult) * far), f, 'pistol', null, h.part, at);
-    }
+      hurt(foe, p.damage * p.parts[h.part] * (1 - (1 - p.farMult) * far) * wood, f, 'pistol', null, h.part, at, undefined, wood < 1);
+    } else if (wall) nick(wall.brk, 0.4);
     if (f.ammo <= 0) reload(f);
   }
   const gun = f => f.def[f.weapon] || f.def.pistol || f.def.ak;
@@ -418,6 +454,8 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         n.vel.x = (n.vel.x - h.nx * vn) * fr - h.nx * vn * 0.42; n.vel.y = (n.vel.y - h.ny * vn) * fr - h.ny * vn * 0.42; n.vel.z = (n.vel.z - h.nz * vn) * fr - h.nz * vn * 0.42;
         if (vn < -1.5) emit('bounce', fighters[n.owner], { pos: { ...n.pos }, speed: -vn });
       }
+      const near = fighters[n.owner].def.flash.prox;      // 貼臉瞬閃：飛到人面前就炸，不會飛過頭
+      if (near && n.t > 0 && foesOf(fighters[n.owner]).some(q => !q.dead && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < near && Math.abs(q.pos.y + q.def.eye - n.pos.y) < 1.6 && world.clear(n.pos.x, n.pos.y, n.pos.z, q.pos.x, q.pos.y + q.def.eye, q.pos.z))) n.t = 0;
       if (n.t <= 0) detonate(n);
     }
     if (match.nades.some(n => n.t <= 0)) match.nades = match.nades.filter(n => n.t > 0);
@@ -426,13 +464,15 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const own = fighters[n.owner], s = own.def.flash;
     emit('flashbang', own, { pos: { ...n.pos } });
     if (match.over) return;
+    if (own.def.frenzy && !own.dead) { own.frenzy = own.def.frenzy.time * (own.boss ? 1.3 : 1); emit('frenzy', own); }
     for (const f of fighters) {
       if (f.dead) continue;
       const e = match.eyePos(f), dx = n.pos.x - e.x, dy = n.pos.y - e.y, dz = n.pos.z - e.z, d = Math.hypot(dx, dy, dz) || 0.01;
       if (d > s.range || !world.clear(n.pos.x, n.pos.y + 0.05, n.pos.z, e.x, e.y, e.z)) continue;
       // 看著它最亮，背對幾乎沒事
       const v = forward(f.yaw, f.pitch), dot = (v.x * dx + v.y * dy + v.z * dz) / d;
-      const face = dot > 0.5 ? 1 : dot > -0.2 ? 0.35 + 0.65 * (dot + 0.2) / 0.7 : 0.2, k = face * (1 - 0.6 * d / s.range) * (f === own ? s.self : 1), t = s.blind * k;
+      if (s.slow && f !== own && dot > 0.2 && f.shield <= 0 && f.ghost <= 0 && f.safe <= 0) f.slow = Math.max(f.slow, s.slow);
+      const face = dot > 0.5 ? 1 : dot > -0.2 ? 0.35 + 0.65 * (dot + 0.2) / 0.7 : 0.2, k = face * (1 - (s.fall ?? 0.6) * d / s.range) * (f === own ? s.self : 1), t = s.blind * k;
       if (t < 0.25 || t <= f.blind) continue;
       f.blind = f.blindMax = t; emit('blinded', f, { by: own.index, time: t });
     }
@@ -469,7 +509,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         // 站在圓心哪一側就讓那側遠離玩家
         const side = (f.pos.x - d.x) * (f.pos.z - d.z) >= 0 ? 1 : -1;
         if (world.turnDoor(d.id, side)) emit('door', f, { id: d.id, pos: { x: d.x, y: d.y, z: d.z } });
-      }
+      } else if (match.nearBomb(f) && match.time >= bombAt) { bombAt = match.time + 1.1; emit('bomb', f, { pos: { x: layout.bomb.x, y: layout.bomb.y, z: layout.bomb.z } }); }   // 裝飾用 C4：只有聲音
     }
     if (nl && f.state === 'normal') {
       if ((it.primaryPressed || it.shiftPressed) && f.cd.primary <= 0) {
@@ -540,6 +580,15 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         if (f.pBuf > 0 && f.reload <= 0 && f.cd.p <= 0 && f.ammo > 0) { f.pBuf = 0; fireDeagle(f); }
       }
     }
+    if (f.id === 'donk' && (f.state === 'normal' || f.state === 'slide')) {
+      if ((it.secondaryPressed || it.shiftPressed) && f.cd.secondary <= 0 && f.state === 'normal') startSlide(f, wx, wz, sy, cy);
+      if ((it.ePressed || it.slot === 3) && f.cd.e <= 0 && f.throwT <= 0) { f.cd.e = def.cd.e; f.busy = def.flash.busy; f.throwT = def.flash.windup; emit('windup', f); }
+      else if ((it.gPressed || it.slot === 4) && f.cd.g <= 0 && f.throwT <= 0 && f.state === 'normal') { f.cd.g = def.cd.g; emit('taunt', f); }   // 純表演
+      else if (f.busy <= 0) {
+        if (it.rPressed) reload(f);
+        if ((it.primaryPressed || it.primary) && f.reload <= 0 && f.cd.p <= 0 && f.ammo > 0) fireSpray(f);      // 滑步中照樣開火
+      }
+    }
     if (ks && free) {
       if ((it.secondaryPressed || it.shiftPressed) && f.cd.secondary <= 0) {
         const l = Math.hypot(wx, wz), dx = l > 0.2 ? wx / l : -sy, dz = l > 0.2 ? wz / l : -cy;
@@ -584,6 +633,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.scoped) speed *= def.shot.scopedSpeed;
     if (drift) speed *= drift;
     if (f.slow > 0) speed *= SLOW;
+    if (f.frenzy > 0) speed *= def.frenzy.speed;
     f.gliding = !!def.hover && f.state === 'normal' && it.jump && !f.onGround && f.vel.y < 0 && f.hover > 0;
     if (free && it.jump && (f.onGround || (f.air > 0 && f.air < COYOTE && f.vel.y <= 0))) { f.vel.y = def.jump; f.onGround = false; emit('jump', f); }
 
@@ -618,11 +668,13 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.shoved > 0) f.shoved = Math.max(0, f.shoved - dt);
     if (f.slow > 0) f.slow = Math.max(0, f.slow - dt);
     if (f.steady > 0) f.steady = Math.max(0, f.steady - dt);
+    if (f.frenzy > 0) f.frenzy = Math.max(0, f.frenzy - dt);
+    if (f.rampT > 0 && (f.rampT -= dt) <= 0) { f.rampT = 0; f.ramp = 0; }
     f.heat = Math.max(0, f.heat - dt * 1.9 * (f.sinceShot > 0.15 ? 1 : 0)); f.sinceShot += dt; f.sincePunch += dt; f.sinceHurt += dt;
     if (def.regen && !f.dead && !match.over && f.sinceHurt > def.regen.delay) f.hp = Math.min(f.maxHp, f.hp + def.regen.rate * (f.boss ? 2 : 1) * dt);
     if (training) {
       if (f.sinceHurt > 2 && f.hp < f.maxHp) f.hp = f.maxHp;
-      if (training.noCd && f.index === 0) for (const k of f.id === 'niko' || f.id === 'kangshen' ? ['secondary', 'e', 'g'] : ['primary', 'secondary', 'e', 'g']) f.cd[k] = Math.min(f.cd[k], f.id === 'faker' && k === 'primary' ? 9 : 0.25);
+      if (training.noCd && f.index === 0) for (const k of f.id === 'niko' || f.id === 'kangshen' || f.id === 'donk' ? ['secondary', 'e', 'g'] : ['primary', 'secondary', 'e', 'g']) f.cd[k] = Math.min(f.cd[k], f.id === 'faker' && k === 'primary' ? 9 : 0.25);
     }
     f.still = f.onGround && f.state === 'normal' && Math.hypot(f.vel.x, f.vel.z) < 0.5 ? f.still + dt : 0;
     if (f.onGround) f.hover = def.hover?.time ?? 0; else if (f.gliding) f.hover -= dt;
@@ -664,6 +716,12 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
           if (hitFoe) { f.dashCleave = false; f.vel.x *= 0.15; f.vel.z *= 0.15; f.yaw = Math.atan2(hitFoe.pos.x - f.pos.x, hitFoe.pos.z - f.pos.z); setState(f, 'cleave'); break; }
         }
         if (f.t >= d.time) { f.dashCleave = false; f.vel.x *= 0.2; f.vel.z *= 0.2; setState(f, 'normal'); if (def.steady) { f.vel.x = f.vel.z = 0; f.steady = def.steady * (f.boss ? 1.6 : 1); f.sinceShot = 9; emit('steady', f); } }
+        break;
+      }
+      case 'slide': {      // 貼地滑行：前段最快、尾段收成跑速；仍受重力影響
+        const s = def.slide, k = Math.min(1, f.t / s.time), v = (f.glide || s.speed) * (1 - 0.45 * k * k) * (f.slow > 0 ? 0.7 : 1);
+        f.vel.x = f.dir.x * v; f.vel.z = f.dir.z * v;
+        if (f.t >= s.time) { f.vel.x = f.dir.x * def.speed; f.vel.z = f.dir.z * def.speed; setState(f, 'normal'); }
         break;
       }
       case 'gesture':

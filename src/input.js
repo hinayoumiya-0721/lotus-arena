@@ -18,6 +18,7 @@ const TOUCH = {
   jiyue: { primary: ['push', '赫'], secondary: ['buffer', '無下限'], e: ['collapse', '茈'], g: ['well', '蒼'] },
   faker: { hold: true, primary: ['arc', '脈衝'], secondary: ['gflash', '閃現'], e: ['guards', '禁軍牆'], g: ['hush', '噓'] },
   slash_fighter: { hold: true, primary: ['dismantle', '解'], secondary: ['cleave', '捌'], e: ['shrine', '領域'] },
+  donk: { hold: true, primary: ['spray', '連射'], secondary: ['slide', '滑步'], e: ['pop', '瞬閃'], g: ['roar', '咆哮'] },
   niko: { hold: true, primary: ['ak', 'AK'], secondary: ['strafe', '急停'], swap: ['deagle', '換槍'] },
 };
 

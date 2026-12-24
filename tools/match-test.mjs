@@ -5,7 +5,7 @@ import { createAI } from '../src/ai.js';
 import { createSeries, canGo, fillFoes, ffaLayout, FFA, PHASE } from '../src/rules.js';
 import { newInput, mergeInput, packInput, readInput, takeInput, packState, validState, createReplica, packEvents, readEvents } from '../src/netplay.js';
 const load = n => JSON.parse(readFileSync(new URL(`../src/${n}.json`, import.meta.url)));
-const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku') }, IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker'];
+const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku'), sand_citadel: load('layout-sand') }, IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk'];
 const part = process.argv[2] || 'all', RULES = part !== 'net', NET = part !== 'rules';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '通過' : '失敗') + '  ' + n + (x !== '' ? '  ' + x : '')); };
 const rng = s => () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6d2b79f5 | 0), ((s ^ s >>> 14) >>> 0) / 4294967296);
@@ -45,17 +45,17 @@ ok('階段順序', canGo('SELECT', 'INTRO') && canGo('INTRO', 'FIGHT') && canGo(
 }
 
 // ── 四人大亂鬥 ──
-{ const r = rng(5); let good = true; for (let i = 0; i < 200; i++) { const l = fillFoes(IDS, IDS[i % 5], [IDS[i % 5], IDS[(i + 1) % 5]], r); if (new Set([...l, IDS[i % 5]]).size !== 4) good = false; } ok('隨機補滿三名不重複的對手', good); }
+{ const r = rng(5); let good = true; const N = IDS.length; for (let i = 0; i < 200; i++) { const l = fillFoes(IDS, IDS[i % N], [IDS[i % N], IDS[(i + 1) % N]], r); if (new Set([...l, IDS[i % N]]).size !== 4) good = false; } ok('隨機補滿三名不重複的對手', good); }
 if (RULES) {
   let nan = 0, stuck = 0, wrong = 0, by = 0, sum = 0, n = 0; const wins = {};
-  for (const map of ['lotus', 'shinjuku']) for (let k = 0; k < 10; k++) {
-    const ids = IDS.filter((_, i) => i !== k % 5), m = createMatch(ffaLayout(MAPS[map], map), ids, null, FFA), r = rng(k + 1), ai = ids.map((_, i) => createAI(m, i, 'normal', r)); m.frozen = false;
+  for (const map of Object.keys(MAPS)) for (let k = 0; k < 7; k++) {
+    const ids = [0, 1, 3, 5].map(q => IDS[(k + q) % IDS.length]), m = createMatch(ffaLayout(MAPS[map], map), ids, null, FFA), r = rng(k + 1), ai = ids.map((_, i) => createAI(m, i, 'normal', r)); m.frozen = false;
     while (!m.over && m.time < 420) { m.step(ai.map(a => a.think(DT)), DT); for (const e of m.drain()) if (e.type === 'hurt' && !(Number.isInteger(e.by) && e.by < 4)) by++; for (const f of m.fighters) if (!Number.isFinite(f.pos.x + f.pos.y + f.pos.z + f.hp)) nan++; }
     if (!m.over) { stuck++; continue; }
     const w = m.fighters[m.winner], alive = m.fighters.filter(f => !f.dead || f.lives > 0); if (w.kills < FFA.kills && !(alive.length === 1 && alive[0] === w)) wrong++;
     sum += m.time; n++; wins[w.id] = (wins[w.id] || 0) + 1;
   }
-  ok('20 場四方混戰都能分出勝負，勝者符合規則', !nan && !stuck && !wrong && !by, `NaN ${nan} 未結束 ${stuck} 勝者不符 ${wrong} 無來源傷害 ${by}；平均 ${(sum / n).toFixed(0)} 秒；勝場 ${JSON.stringify(wins)}`);
+  ok('21 場四方混戰都能分出勝負，勝者符合規則', !nan && !stuck && !wrong && !by, `NaN ${nan} 未結束 ${stuck} 勝者不符 ${wrong} 無來源傷害 ${by}；平均 ${(sum / n).toFixed(0)} 秒；勝場 ${JSON.stringify(wins)}`);
 }
 
 // ── 線上封包 ──
@@ -67,12 +67,12 @@ if (NET) {
   for (const a of IDS) for (const b of IDS) {
     const host = createMatch(MAPS.shinjuku, [a, b]), guest = createMatch(MAPS.shinjuku, [a, b]), rep = createReplica(guest, 1), r = rng(3), ai = [0, 1].map(i => createAI(host, i, 'normal', r)); host.frozen = false; host.world.breakCover(1);
     let t = 0, lastT = 0; for (let i = 0; i < 1500 && !host.over; i++) { host.step(ai.map(q => q.think(DT)), DT); host.drain(); t += DT * 1000; if (i % 3 === 0) { const s = wire(packState(host, t)); size = Math.max(size, JSON.stringify(s).length); if (!validState(s, guest)) { miss.push(`${a}/${b}`); break; } rep.push(s, t + 30); lastT = t; } for (const [id, gone] of rep.apply(t + 30, DT)) if (gone) guest.world.breakCover(id); else guest.world.mendCovers(); }
-    { host.step([emptyIntent(), emptyIntent()], DT); t += 50; const s = wire(packState(host, t)); if (validState(s, guest)) rep.push(s, t + 30); lastT = t; }      // 擊倒後房主仍會繼續送
+    for (let i = 1; i <= 90; i++) { host.step([emptyIntent(), emptyIntent()], DT); host.drain(); t += DT * 1000; if (i % 3) continue; const s = wire(packState(host, t)); if (validState(s, guest)) rep.push(s, t + 30); lastT = t; for (const [id, gone] of rep.apply(t + 30, 3 * DT)) if (gone) guest.world.breakCover(id); else guest.world.mendCovers(); }      // 擊倒後房主仍會繼續送
     for (let i = 0; i < 60; i++) for (const [id, gone] of rep.apply(lastT + 500 + i * 16, DT)) if (gone) guest.world.breakCover(id); else guest.world.mendCovers();      // 停下來後應該收斂到同一個狀態
     const last = host.fighters.map((f, i) => { const g = guest.fighters[i]; return Math.hypot(f.pos.x - g.pos.x, f.pos.z - g.pos.z) > 1 || Math.abs(f.hp - g.hp) > 0.01; }); if (last.some(Boolean)) { off++; console.log('  ', a, b, host.fighters.map((f, i) => [f.pos, guest.fighters[i].pos, f.hp, guest.fighters[i].hp])); }
     if (guest.world.boxes.length !== host.world.boxes.length) off++;
   }
-  ok('25 種組合的快照都通過驗證', !miss.length, miss.join(' ')); ok('客方還原後的位置、血量、掩體一致', !off, `不一致 ${off}`); ok('快照夠精簡（最大 < 2 KB）', size < 2048, `${size} 位元組`);
+  ok('49 種組合的快照都通過驗證', !miss.length, miss.join(' ')); ok('客方還原後的位置、血量、掩體一致', !off, `不一致 ${off}`); ok('快照夠精簡（最大 < 2 KB）', size < 2048, `${size} 位元組`);
 }
 {
   const m = createMatch(MAPS.lotus, ['kangshen', 'faker']), s = () => wire(packState(m, 5)), bads = [x => { x.f.pop(); }, x => { x.f[0][3] = null; }, x => { x.f[0].pop(); }, x => { x.f[0][8] = 99; }, x => { x.o = Array(500).fill([1, 0, 0, 0, 0, 0, 0, 0, 0]); }, x => { x.o = [[1, 7, 0, 0, 0, 0, 0, 0, 0]]; }, x => { x.d = 'x'; }, x => { x.c = ['<b>']; }];

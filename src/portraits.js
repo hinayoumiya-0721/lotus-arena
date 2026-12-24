@@ -3,18 +3,19 @@ import * as THREE from 'three';
 import { Actor } from './actor.js';
 
 const S = 384;
-// 頭像取景：[看向高度, 畫面涵蓋高度, 鏡頭水平角, 背景亮色, 背景暗色, 輪廓光]
+// 頭像取景：[看向高度, 畫面涵蓋高度, 鏡頭水平角, 背景亮色, 背景暗色, 輪廓光, 頭往前伸的距離]
 const SHOT = {
   nailong: [1.5, 1.12, 0.2, '#c98a1e', '#3a2206', 0xffe08a],
   kangshen: [1.6, 0.5, 0.24, '#9c2233', '#1d070c', 0xff6a78],
   jiyue: [1.63, 0.5, -0.2, '#0b5ed7', '#060c24', 0x66ccff],
   faker: [1.63, 0.5, 0.22, '#a81c2c', '#1a0508', 0xffd27a],
   slash_fighter: [1.63, 0.5, -0.22, '#8e1424', '#160206', 0xff3b54],
+  donk: [1.45, 0.6, 0.24, '#7d879c', '#0b0d13', 0xf2f6ff, 0.42],
   niko: [1.63, 0.5, 0.24, '#3b7d4c', '#08190e', 0xa8ffb8],
 };
 // 武器：[網格名稱, 轉正角度, 輸出寬高比]
-const GUN = { sniper: ['K_Gun', 0], pistol: ['K_Pistol', 0], flash: ['K_Flash', 2], ak: ['N_AK', 0], deagle: ['N_Deagle', 1] };
-export const GUNS_OF = { kangshen: ['sniper', 'pistol', 'flash'], niko: ['ak', 'deagle'] };
+const GUN = { sniper: ['K_Gun', 0], pistol: ['K_Pistol', 0], flash: ['K_Flash', 2], ak: ['N_AK', 0], deagle: ['N_Deagle', 1], spray: ['D_AK', 0], pop: ['D_Flash', 2] };
+export const GUNS_OF = { kangshen: ['sniper', 'pistol', 'flash'], niko: ['ak', 'deagle'], donk: ['spray', 'pop'] };
 const pose = { vel: { x: 0, y: 0, z: 0 }, state: 'normal', onGround: true, scoped: false, pitch: 0, air: 0, pos: { x: 0, y: 0, z: 0 } };
 
 function shoot(renderer, scene, cam, w, h) {
@@ -25,7 +26,7 @@ function shoot(renderer, scene, cam, w, h) {
 }
 
 export function renderFace(renderer, gltf, id) {
-  const [y, span, ang, hi, lo, rimC] = SHOT[id], scene = new THREE.Scene(), a = new Actor(gltf, id);
+  const [y, span, ang, hi, lo, rimC, fwd = 0] = SHOT[id], scene = new THREE.Scene(), a = new Actor(gltf, id);
   for (let i = 0; i < 20; i++) a.update(1 / 30, pose, 0, 0, 0, 0, { select: true });
   for (const m of a.meshes) { if (/Gun|Pistol|Flash|AK|Deagle/.test(m.userData.part)) m.visible = false; m.castShadow = m.receiveShadow = false; }
   scene.add(a.root);
@@ -37,7 +38,7 @@ export function renderFace(renderer, gltf, id) {
   const s = Math.sign(ang);
   light(0xfff0d8, 3.6, 1.8 * s, 2.6, 3.4); light(rimC, 3.6, -3 * s, 2.4, -2.2); light(rimC, 1.2, 3 * s, 1.6, -2.4);
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 20), d = span / 2 / Math.tan(10 * Math.PI / 180);
-  cam.position.set(Math.sin(ang) * d, y + 0.03, Math.cos(ang) * d); cam.lookAt(0, y, 0);
+  cam.position.set(Math.sin(ang) * d, y + 0.03, Math.cos(ang) * d + fwd); cam.lookAt(0, y, fwd);
   const cv = shoot(renderer, scene, cam, S, S);
   a.dispose(); tex.dispose();
   return cv.toDataURL('image/webp', 0.92);

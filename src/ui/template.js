@@ -1,6 +1,7 @@
 // 介面的 HTML 範本
 import shotLotus from '../../assets/map-lotus.webp';
 import shotShinjuku from '../../assets/map-shinjuku.webp';
+import shotSand from '../../assets/map-sand.webp';
 import shotTraining from '../../assets/map-training.webp';
 import { MID_HTML, MATCH_HTML, STAT_HTML, NOTICE_HTML } from '../ui-match.js';
 import { LOBBY_HTML } from '../ui-lobby.js';
@@ -11,13 +12,13 @@ import { MODES, TRAITS, TRAIN_MAPS, DUMMIES, DIFFS, CHAR_IDS, CHARS } from './co
 export const kbds = (keys) => `<span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>`;
 
 // 地圖橫幅：遊戲場景的實拍縮圖
-const MAP_ART = Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`]));
+const MAP_ART = Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, sand_citadel: shotSand, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`]));
 export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2', '電腦']];   // f1、f2 只用在大亂鬥
 
 const barHTML = (who) => `<div class="fighter ${who}"><div class="face"></div>
   <div class="info"><div class="line"><strong class="name"></strong><span class="tag"></span><span class="hpn"><b>0</b><i>/ 0</i></span></div>
   <div class="bar"><div class="trail"></div><div class="fill"></div><div class="seg"></div></div>
-  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st safe">復活保護</span></div></div></div>`;
+  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span></div></div></div>`;
 
 export const TEMPLATE = `
 <div class="hud" aria-hidden="true">
@@ -62,7 +63,7 @@ ${MATCH_HTML}
     <div class="duel" role="tablist" aria-label="選擇哪一邊">${SIDES.map(([v, n]) => `<button type="button" role="tab" id="vs-tab-${v}" aria-controls="vs-roster" data-side="${v}"><span class="fc"></span><span class="tx"><small>${n}</small><b></b></span></button>`).join('')}<i class="vs">VS</i></div>
     <button class="lk reroll" type="button" data-do="reroll">隨機換一批對手</button>
     ${LOBBY_HTML}
-    <div class="opt"><p class="ol">場地</p><div class="maps" role="radiogroup" aria-label="地圖">${TRAIN_MAPS.map(([v, n]) => `<label data-map="${v}"><input type="radio" name="vs-map" value="${v}"><span>${MAP_ART[v]}<b>${n}</b></span></label>`).join('')}</div></div>
+    <div class="opt"><p class="ol">場地</p><div class="maps" role="radiogroup" aria-label="地圖">${TRAIN_MAPS.map(([v, n]) => `<label data-map="${v}"><input type="radio" name="vs-map" value="${v}" aria-label="${n}"><span>${MAP_ART[v]}<b>${n.replace(/（(.+)）/, '<small>$1</small>')}</b></span></label>`).join('')}</div></div>
     <div class="opt o-dummy"><p class="ol">木樁</p><div class="seg3" role="radiogroup" aria-label="木樁動作"><div>${DUMMIES.map(([v, n]) => `<label><input type="radio" name="vs-dummy-a" value="${v}"><span>${n}</span></label>`).join('')}</div></div></div>
     <div class="opt o-diff"><p class="ol">難度</p><div class="seg3 diff" role="radiogroup" aria-label="電腦難度"><div>${DIFFS.map(([v, n]) => `<label><input type="radio" name="vs-diff" value="${v}"><span>${n}</span></label>`).join('')}</div></div></div>
     <button class="go start" type="button" data-do="start"><span></span><kbd>Enter</kbd></button>

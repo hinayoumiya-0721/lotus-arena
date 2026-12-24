@@ -1,6 +1,6 @@
 # 奶蛙大亂鬥
 
-在瀏覽器裡玩的 3D 對戰遊戲。六個角色、兩張地圖，整個遊戲就是一個 `index.html`。
+在瀏覽器裡玩的 3D 對戰遊戲。七個角色、三張地圖，整個遊戲就是一個 `index.html`。
 
 ![選角畫面](docs/select.jpg)
 ![四人大亂鬥](docs/battle.jpg)
@@ -9,11 +9,11 @@
 
 ## 開始玩
 
-**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 13 MB）
+**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 16 MB）
 
-也可以下載 [`index.html`](index.html)（約 27 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+也可以下載 [`index.html`](index.html)（約 33 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
 
-- **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難
+- **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難、修羅
 - **4 人大亂鬥**：每人 2 條命，先拿 3 擊殺或最後存活者獲勝
 - **線上對戰**：建立房間後把 6 碼房號給朋友。兩邊要用同一版 `index.html`
 - **訓練場**：練技能、看傷害
@@ -22,7 +22,7 @@
 
 ## 操作
 
-`WASD` 移動、滑鼠轉視角、空白鍵跳、左右鍵與 `E`／`G` 放技能、`F` 轉石門、`V` 切換第一／第三人稱、`Esc` 暫停。各角色的按鍵在暫停畫面有說明。手機有虛擬搖桿。
+`WASD` 移動、滑鼠轉視角、空白鍵跳、左右鍵與 `E`／`G` 放技能、`F` 轉石門（Dust2 是檢查 C4）、`V` 切換第一／第三人稱、`Esc` 暫停。各角色的按鍵在暫停畫面有說明。手機有虛擬搖桿。
 
 ## 自己改
 
@@ -40,6 +40,8 @@ npm run dev     # http://localhost:4780
 node tools/match-test.mjs
 node tools/combat-test.mjs
 node tools/combat-test2.mjs
+node tools/sand-test.mjs
+node tools/donk-test.mjs
 ```
 
 | 要改什麼 | 檔案 |

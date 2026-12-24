@@ -4,7 +4,7 @@ import { emptyIntent, DT, GRAVITY } from './sim.js';
 import { SKILL, HANDICAP } from './ai/tuning.js';
 export { SKILL, HANDICAP } from './ai/tuning.js';
 
-const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14 };
+const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15 };
 const wrap = a => (a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HN = 64;
@@ -12,17 +12,17 @@ const HN = 64;
 export function createAI(match, index, difficulty = 'normal', rng = Math.random) {
   const me = match.fighters[index], world = match.world, def = me.def, crowd = match.fighters.length > 2, hasVeil = world.layout.boxes.some(q => q.kind === 'veil');
   let foe = crowd ? match.other(me) : match.fighters[1 - index], pickT = 0;
-  const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter';
+  const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter', isRusher = me.id === 'donk';
   let melee, flee, regain, quick, ez = 1;
   // 依目前對手決定距離與失準；大亂鬥換目標時重算
   function study() {
-  melee = foe.id === 'nailong' || foe.id === 'slash_fighter' || (isMage && foe.id === 'jiyue'); flee = melee ? sk.flee : sk.flee * 0.5; regain = melee ? sk.regain : sk.flee * 0.5 + 3;   // 對手也是遠程時不必一直逃
+  melee = foe.id === 'nailong' || foe.id === 'slash_fighter' || ((isMage || isRusher) && foe.id === 'jiyue'); flee = melee ? sk.flee : sk.flee * 0.5; regain = melee ? sk.regain : sk.flee * 0.5 + 3;   // 對手也是遠程時不必一直逃
   quick = melee ? 1 : sk.quick;
-  if (nav) ez = HANDICAP[flat ? 'flat' : 'edge'][difficulty]?.[me.id]?.[foe.id] ?? 1;
+  if (nav) ez = (world.layout.bomb ? HANDICAP.sand[difficulty]?.[me.id]?.[foe.id] : undefined) ?? HANDICAP[flat ? 'flat' : 'edge'][difficulty]?.[me.id]?.[foe.id] ?? 1;   // Dust2 有自己的微調，沒列到的沿用 flat
   }
   let nav, mover, field = null, foeField = null, coverN = -1, flat = false;
   study();
-  const dashLen = isFrog ? 0 : def.dash.time * def.dash.speed, sideOnly = me.id === 'niko';
+  const dashLen = isFrog ? 0 : isRusher ? def.slide.time * def.slide.speed * 0.85 : def.dash.time * def.dash.speed, sideOnly = me.id === 'niko';
   const opts = navOptions(), fieldOpts = navOptions(), foeOpts = navOptions();
   // 掩體碎掉後換用對應的導航
   function loadNav() {
@@ -74,7 +74,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     H.x[head] = foe.pos.x; H.y[head] = foe.pos.y; H.z[head] = foe.pos.z; H.vx[head] = foe.vel.x; H.vy[head] = foe.vel.y; H.vz[head] = foe.vel.z;
     H.yaw[head] = foe.yaw; H.state[head] = CODE[foe.state] || 0; H.scoped[head] = foe.scoped ? 1 : 0; H.charge[head] = foe.charge; H.shield[head] = foe.shield > 0 ? 1 : 0; H.shots[head] = foe.shots;
     shieldT += dt; heardShot += dt; bulletT += dt; foeBlindT -= dt; guardHeat = Math.max(0, guardHeat - dt * 0.8);
-    if (me.hp < lastHp) { if (me.lastHitBy === 'ak' || me.lastHitBy === 'pistol') { bulletN = bulletT < 1 ? bulletN + 1 : 1; bulletT = 0; guardHeat += 0.5; } lastHp = me.hp; }
+    if (me.hp < lastHp) { if (me.lastHitBy === 'ak' || me.lastHitBy === 'pistol' || me.lastHitBy === 'spray') { bulletN = bulletT < 1 ? bulletN + 1 : 1; bulletT = 0; guardHeat += 0.5; } lastHp = me.hp; }
     const real = Math.hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z);
     if (--losT <= 0) {
       losT = 5;
@@ -452,6 +452,17 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     const ey = Math.abs(wrap(wantYaw - n1 - yaw)), ep = Math.abs(wantPitch - n2 * 0.6 - pitch);
     return ey < Math.atan((foe.r + 0.08 + wide) / d) * sk.tol * k && ep < Math.atan((0.6 + wide) / d) * sk.tol * k;
   }
+  // 有木門的地圖：對手剛躲到門後，隔著門補槍（子彈穿得過木門）
+  let woodT = 0, woodOn = false;
+  function behindGate(dt) {
+    if (!world.hasGate || visible || clock - lastSeen > 1.6 || d > 24 || me.blind >= 0.3) return false;
+    if ((woodT -= dt) <= 0) {
+      woodT = 0.5; const o = match.eyePos(me), x = b.x - o.x, y = b.y + 1.1 - o.y, z = b.z - o.z, l = Math.hypot(x, y, z) || 1;
+      woodOn = rng() < sk.respond * 0.7 && !!world.gateHit(o.x, o.y, o.z, x / l, y / l, z / l, l) && !world.raycast(o.x, o.y, o.z, x / l, y / l, z / l, l - 0.3, true);
+    }
+    if (woodOn) lookAt(b.x, b.y + 1.1, b.z, true);
+    return woodOn;
+  }
   // 遠程角色共用的走位：選點、跟隨路徑、看得到時側移
   function roam(dt, effD) {
     plan(dt); follow(dt);
@@ -544,6 +555,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       if (rng() < (sk.wallP / Math.min(2, ez)) * (want + (sinceDash < 3 ? 1.2 : 0)) * (d > 5 && !cliff && !low ? 0.3 : 1) * dt) { it.ePressed = true; mover.stop(); return; }
     }
     if (visible && me.cd.primary <= 0 && me.throwT <= 0 && aimWait <= 0 && !shielded() && d < 32 && aimed(1.1, 0.04)) { it.primary = true; aimWait = def.cd.primary * Math.max(1, ez * 0.8) + rand(0, 1) * sk.aimDelay * ez; headAim = rng() < sk.headP; }
+    if (me.cd.primary <= 0 && me.throwT <= 0 && aimWait <= 0 && behindGate(dt) && aimed(1.6)) { it.primary = true; aimWait = def.cd.primary + rand(0.1, 0.1 + sk.aimDelay * ez); }
     if (visible && p.state === CODE.stun && d > 6 && me.cd.g <= 0 && me.throwT <= 0 && rng() < 0.25 * dt) it.gPressed = true;
     if (evadeT > 0 && evadeKind !== 3) { strafe = (me.pos.x - p.x) * -uz + (me.pos.z - p.z) * ux >= 0 ? 1 : -1; mover.stop(); move(-ux * 0.5 - uz * strafe * 0.85, -uz * 0.5 + ux * strafe * 0.85); return; }
     // 對手也是遠程時，牆一好就壓近到推得到的距離
@@ -567,6 +579,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       return;
     }
     if (me.state !== 'normal') { move(ux, uz); return; }
+    if (me.cd.primary <= 0 && me.throwT <= 0 && aimWait <= 0 && behindGate(dt) && aimed(1.6)) { it.primary = true; aimWait = def.cd.primary + rand(0.1, 0.1 + sk.aimDelay * ez); }
     // 對手躲在可破壞掩體後時，優先用「解」直接拆牆
     const o = { x: me.pos.x, y: me.pos.y + def.eye, z: me.pos.z };
     const dx = b.x - o.x, dy = (b.y + 1.0) - o.y, dz = b.z - o.z, L = Math.hypot(dx, dy, dz) || 1;
@@ -637,6 +650,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     if (dg) {
       if (me.reload <= 0 && me.ammo < 4 && !visible && clock - lastSeen > 0.5) { it.rPressed = true; hide = true; planT = 0; }
     } else if (me.reload <= 0 && me.ammo < 12 && (!visible || (me.ammo < 4 && d > 8)) && clock - lastSeen > (visible ? -1 : 0.5)) { it.rPressed = true; hide = true; planT = 0; }
+    if (me.reload <= 0 && me.ammo > 0 && behindGate(dt) && aimed(1.6)) it.primary = dg ? !wasHeld : true;
     const ready = visible && me.reload <= 0 && me.ammo > 0 && !shielded();
     if (ready && dg) {
       if (d < 5 && me.cd.p <= 0 && aimed(1.4)) { it.primary = !wasHeld; deagleShots++; }
@@ -669,6 +683,79 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     } else trigger = -1;
     roam(dt, effD);
     if (visible && !mover.busy && rng() < 0.08 * dt) it.jump = true;
+  }
+
+  // ── donk：開場就壓上去。轉角前先丟瞬閃，再滑步橫切出去，全程 AD 扭槍跑打貼臉 ──
+  let popYaw = 0, popPitch = 0, popT = 0, popRoll = 0, swingT = 0, restT = 0;
+  function rusher(dt) {
+    popT -= dt; swingT -= dt; popRoll -= dt; sprayT -= dt; restT -= dt; evadeAge += dt;
+    if (popT > 0) { wantYaw = popYaw; wantPitch = popPitch; }
+    else if (visible) lookAt(b.x, b.y + (headAim ? foe.h * 0.87 : aimH), b.z, true);
+    else if (clock - lastSeen < 1.6) lookAt(b.x, b.y + 1.1, b.z, false); else lookTravel();
+    const canShoot = me.reload <= 0 && me.ammo > 0 && me.busy <= 0, sliding = me.state === 'slide';
+    // 開火：滑步、跑動中都照打；一串打完只停一下手
+    if (canShoot && popT <= 0) {
+      if (visible && !shielded() && d < 30 && aimed(1.5)) {
+        if (sprayT <= 0 && restT <= 0) { sprayT = sk.burst * rand(0.7, 1.4); restT = sprayT + sk.rest * rand(0.6, 1.4) * ez * ez; headAim = rng() < sk.headP; }
+        if (sprayT > 0) it.primary = true;
+      } else if (behindGate(dt) && aimed(1.6)) it.primary = true;
+    }
+    if (sliding) return;
+    if (me.state !== 'normal') { move(-ux, -uz); return; }
+    restyle(dt);
+    if (me.reload <= 0 && me.ammo < 14 && !visible && clock - lastSeen > 0.5) it.rPressed = true;
+    // 保命：雷射鎖定、近戰衝過來就橫滑
+    const slip = me.cd.secondary <= 0, spent = melee && (sinceCharge < 2.3 || p.state === CODE.stun || p.state === CODE.slamLand);
+    if (visible && melee && d < sk.near && evadeT <= 0 && !spent && (nearRoll -= dt) <= 0) { nearRoll = 0.3; if (rng() < sk.respond * 0.6) { evadeT = 0.3; evadeKind = 3; evadeAge = 0; } }
+    if (slip && evadeT <= 0 && laser && p.charge > 0.55 && rng() < sk.respond * 4 * dt) { evadeT = 0.2; evadeKind = 1; evadeAge = 0; }
+    if (evadeT > 0) {
+      evadeT -= dt;
+      if (slip && dashAway()) { evadeT = 0; return; }
+      if (evadeKind === 2 && me.onGround && evadeAge > 0.3 - Math.min(0.2, sk.react * 0.5)) it.jump = true;
+      if (evadeKind !== 3) { strafe = (me.pos.x - p.x) * -uz + (me.pos.z - p.z) * ux >= 0 ? 1 : -1; mover.stop(); move(-ux * 0.3 - uz * strafe * 0.95, -uz * 0.3 + ux * strafe * 0.95); return; }
+    }
+    // 貼臉瞬閃：先轉向炸點，準了再丟
+    if (popT > 0) { if (Math.abs(wrap(popYaw - yaw)) < 0.14 && Math.abs(popPitch - pitch) < 0.2) { it.ePressed = true; popT = 0; swingT = 1.3; } }
+    else if (me.cd.e <= 0 && me.throwT <= 0 && popRoll <= 0 && d > 3.5 && d < 17 && !p.shield) {
+      popRoll = 0.25;
+      if (rng() < sk.popP * (visible ? 0.35 : 1) * (d < 13 ? 1 : 0.4) && popSpot()) popT = 0.6;
+    }
+    const direct = visible && !mover.busy && nav.walkLine(me.pos.x, me.pos.z, me.pos.y, b.x, b.z);
+    if (direct) {
+      mover.stop(); updateStrafe(dt, sk.zig * Math.max(1, ez * 0.7));
+      if (slip && d > 4.5 && d < 20 && rng() < sk.swingP * (swingT > 0 ? 3 : 1) * (d > 8 ? 1.4 : 0.7) / ez * dt && swing()) return;
+      const want = melee && !spent ? sk.keep : sk.range, f = d > want + 1.5 ? 0.75 : d < want - 1.2 ? (melee && !spent ? -0.9 : -0.3) : 0.1;
+      const x = ux * f - uz * strafe, z = uz * f + ux * strafe, l = Math.hypot(x, z) || 1; move(x / l, z / l);
+      if (me.onGround && rng() < 0.1 * dt) it.jump = true;
+      return;
+    }
+    // 看不到人：直接走最短的路壓過去；快到轉角時滑出去
+    if (mover.goTo(b.x, b.z, b.y, d > 12 ? 1.1 : 0.6), follow(dt), slip && !mover.busy && mover.has && Math.hypot(mvx, mvz) > 0.5 && d < 15 && rng() < sk.swingP * (swingT > 0 ? 4 : 0.35) * dt) {
+      const go = nav.run(me.pos.x, me.pos.z, me.pos.y, mvx, mvz, dashLen + 0.8, hit);
+      if (!hit.void && go > dashLen * 0.7) { it.shiftPressed = true; lockMove = true; swingT = 0; }
+    }
+    if (visible && !mover.busy) { updateStrafe(dt, sk.zig); mvx -= uz * strafe * 0.9; mvz += ux * strafe * 0.9; const l = Math.hypot(mvx, mvz) || 1; mvx /= l; mvz /= l; }
+  }
+  // 斜前方左右擇一滑出去：不撞牆、不掉落
+  function swing() {
+    let bx = 0, bz = 0, bs = -1;
+    for (const k of [strafe, -strafe]) for (const f of [0.45, 0.9]) {
+      const x = ux * f - uz * k, z = uz * f + ux * k, l = Math.hypot(x, z), go = nav.run(me.pos.x, me.pos.z, me.pos.y, x / l, z / l, dashLen + 0.8, hit);
+      if (hit.void || go < dashLen * 0.75 || nav.edgeAt(me.pos.x + x / l * dashLen, me.pos.z + z / l * dashLen) < 1.2) continue;
+      const s = go + (k === strafe ? 1 : 0) + rng(); if (s > bs) { bs = s; bx = x / l; bz = z / l; }
+    }
+    if (bs < 0) return false;
+    it.shiftPressed = true; move(bx, bz); lockMove = true; swingT = 0; return true;
+  }
+  // 找一個丟出去後「炸點看得到對手」的方向：先試對手方向，再往兩側轉角偏
+  function popSpot() {
+    const s = def.flash, ex = me.pos.x, ey = me.pos.y + def.eye, ez0 = me.pos.z, R = Math.min(s.speed * s.fuse * 0.92, Math.max(2.5, d - 1.5)), a0 = Math.atan2(b.x - ex, b.z - ez0);
+    for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95]) {
+      const a = a0 + o, x = Math.sin(a), z = Math.cos(a), w = world.raycast(ex, ey, ez0, x, 0.03, z, R), go = w ? w.t - 0.25 : R;
+      if (go < 2.2 || !world.clear(ex + x * go, ey, ez0 + z * go, b.x, b.y + 1.5, b.z)) continue;
+      popYaw = wrap(a); popPitch = 0.05; return true;
+    }
+    return false;
   }
 
   function aim(dt, minD) {
@@ -720,8 +807,8 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     const wantHide = !hunting && (hide || me.reload > 0.6 && (me.weapon === 'ak' || me.weapon === 'deagle') || me.slow > 0.3 || (isSniper && me.cd.e <= 0 && !me.buff && d > 7));
     const minF = hunting || range < 8 ? 4 : 6, maxT = hunting ? 14 : 6;
     let best = -1, bs = -1e9;
-    for (let c = 0; c < nav.rep.length; c++) {
-      const i = nav.rep[c];
+    for (let k = 0; k < nav.rep.length + nav.spots.length; k++) {
+      const sp = nav.spots[k - nav.rep.length], i = sp ? sp.i : nav.rep[k], c = i < 0 ? -1 : nav.coarse[i];
       if (i < 0 || !field.reached(i)) continue;
       const t = field.g[i] / def.speed, f = Math.hypot(nav.X[i] - b.x, nav.Z[i] - b.z), e = nav.edge[i];
       if (f < minF || t > maxT) continue;
@@ -729,6 +816,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       let s = rng() * 1.3 - Math.abs(f - range) * (range < 8 ? 0.4 : 0.16) - t * (danger ? 0.55 : hunting ? 0.3 : 0.75) + (nav.y[i] - b.y) * 0.5;
       s += hunting ? (row[c] ? 5.0 : -1.5) : (row[c] ? (wantHide ? -1.2 : 2.4) : (wantHide ? 1.5 : 0));
       if (e < 6.5) s -= (6.5 - e) * sk.edgeFear;
+      if (sp) s += sp.w; if (nav.spots.length) s -= nav.danger(i);
       s += lead * (danger ? 1.1 : 0.55);
       if (danger) {         // 逃離：離對手遠、而且不是迎面跑過去
         s += Math.min(f, 18) * 0.15;
@@ -821,7 +909,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       if (match.frozen) lookAt(foe.pos.x, foe.pos.y + 1, foe.pos.z, false);
       else {
         tick = (tick + 1) % 5;
-        if (isFrog) frog(dt); else if (isSniper) sniper(dt); else if (isBrawler) fighter(dt); else if (isMage) mage(dt); else if (isSlasher) slasher(dt); else rifle(dt);
+        if (isFrog) frog(dt); else if (isSniper) sniper(dt); else if (isBrawler) fighter(dt); else if (isMage) mage(dt); else if (isSlasher) slasher(dt); else if (isRusher) rusher(dt); else rifle(dt);
         if (dodgeT > 0 && !lockMove && !mover.busy && me.state === 'normal') { mvx = dodgeX; mvz = dodgeZ; }
         if (avertT > 0 && me.state !== 'charge') lookAt(avertX, me.pos.y + def.eye, avertZ, false);
         if (!lockMove) { unstick(dt); guard(); }

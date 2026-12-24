@@ -10,6 +10,7 @@ export const FFA = { lives: 2, kills: 3, wait: 3, safe: 1.6 };   // 每人兩條
 export const FFA_SPAWNS = {
   lotus: [[-18.5, 0], [18.5, 0], [-5, 11], [5, -11]],
   shinjuku: [[-18.5, 0], [18.5, 0], [-3, -10], [3, 10]],
+  sand_citadel: [[-18.5, 9.5], [19, -12], [-18.5, -12], [18.5, 9.5]],
 };
 export const ffaLayout = (layout, id) => ({ ...layout, spawns: FFA_SPAWNS[id].map(([x, z]) => ({ x, y: 0, z, yaw: Math.atan2(-x, -z) })) });
 

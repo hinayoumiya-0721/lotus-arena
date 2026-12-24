@@ -1,6 +1,6 @@
 // 每一幀的角色呈現與攝影機
 import { PHASE } from '../rules.js';
-import { forward, hitPart } from '../sim.js';
+import { forward, hitPart, duckOf } from '../sim.js';
 import { V, G, me, clamp, lerp, live, damp, wrap, camera, audio, foes } from './core.js';
 import { introTime } from './match.js';
 import { still } from './menu.js';
@@ -27,6 +27,7 @@ export function present(dt, sdt, al) {
     if (show) { Object.assign(still, { state: p.id === 'kangshen' && G.phaseT > 0.15 ? 'gesture' : 'normal' }); a.update(sdt, still, p.view.x, p.view.y, p.view.z, p.yaw, { won: p.id === 'nailong', select: true }); return; }
     a.update(sdt, p, p.view.x, p.view.y, p.view.z, i === G.me && !m.over ? G.yaw : (a.yawS = a.yawS === undefined ? p.yaw : a.yawS + wrap(p.yaw - a.yawS) * Math.min(1, dt * 18)), { won: posing && m.winner === i });
     footsteps(p, a, i, sdt);
+    if (p.def.frenzy && !p.boss) live.auras[i]?.set(p.frenzy > 0 && !p.dead);      // 狂熱的光環跟著剩餘時間亮滅
   });
   updateCamera(dt, sdt, f);
   // 瞄準反光（只有一個小亮點，不畫光束）
@@ -68,7 +69,7 @@ function updateCamera(dt, sdt, f) {
   const yaw = G.yaw, pitch = clamp(G.pitch + G.kick, -1.5, 1.5);
   fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); right.set(-Math.cos(yaw), 0, Math.sin(yaw));
   const down = Math.max(0, Math.sin(-pitch));
-  eyeP.set(v.x, v.y + f.def.eye + G.dip - Math.abs(Math.cos(w)) * 0.055 * bob * wob, v.z).addScaledVector(fwd, 0.06 + (nl ? 0.20 : 0.12) * down).addScaledVector(right, Math.sin(w) * 0.05 * bob * wob);
+  eyeP.set(v.x, v.y + f.def.eye - (G.duck = damp(G.duck || 0, duckOf(f), 45, dt)) + G.dip - Math.abs(Math.cos(w)) * 0.055 * bob * wob, v.z).addScaledVector(fwd, 0.06 + (nl ? 0.20 : 0.12) * down).addScaledVector(right, Math.sin(w) * 0.05 * bob * wob);
   if (f.state === 'slamLand' || f.state === 'slamFall') eyeP.y += 0.12;
   G.lunge = damp(G.lunge || 0, f.state === 'charge' ? 1 : 0, 14, dt); eyeP.y += 0.30 * G.lunge * (nl ? 1 : 0);
   // 第三人稱
@@ -78,7 +79,7 @@ function updateCamera(dt, sdt, f) {
   const wn = m.over ? m.fighters[m.winner] : null, end = m.over && G.phase !== PHASE.FIGHT, watch = !m.over && f.dead ? spectated() : null;
   if (m.over) { const l = m.fighters.find(q => q.dead && q !== wn && !q.gone && !q.falling), g = G.phase === PHASE.MATCH_END || !l ? wn : l, p = g.view || g.pos; pivot.set(p.x, Math.max(p.y, 0) + (G.phase === PHASE.MATCH_END ? 0.55 : 0.75), p.z); }
   else if (watch) pivot.set(watch.view.x, watch.view.y + 1.45, watch.view.z);
-  else pivot.set(v.x, v.y + high + G.dip * 0.4, v.z);
+  else pivot.set(v.x, v.y + high + G.dip * 0.4 - G.duck * 0.4, v.z);
   G.tpDist = damp(G.tpDist || dist, dist, 10, dt); G.tpSide = damp(G.tpSide ?? side, side, 10, dt);
   const cp = Math.cos(pitch), dx = fwd.x * cp, dy = Math.sin(pitch), dz = fwd.z * cp;
   if (intro()) { introCam(m); return; }
@@ -100,7 +101,7 @@ function updateCamera(dt, sdt, f) {
   camera.position.addScaledVector(fx.shakeOffset, 0.6 + 0.4 * b);
   let fov = lerp(78, 64, b);
   if (f.scoped) fov = b > 0.5 ? lerp(50, 40, f.charge) : G.scopeT > 0.02 ? lerp(34, 24, f.charge) : 48;
-  if (f.state === 'charge' || f.state === 'dash') fov += 13;
+  if (f.state === 'charge' || f.state === 'dash') fov += 13; else if (f.state === 'slide') fov += 9;
   if (camera.aspect < 1) fov = Math.min(100, fov * 1.25);
   G.fov = damp(G.fov, fov, f.scoped ? 38 : 22, dt); camera.fov = G.fov; camera.updateProjectionMatrix();
 }

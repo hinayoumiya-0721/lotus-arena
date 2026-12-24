@@ -23,7 +23,19 @@
 - 公開專案：https://github.com/hinayoumiya-0721/lotus-arena（使用者 2026-12-24 要求開源，MIT）。試玩網址 https://hinayoumiya-0721.github.io/lotus-arena/ 由 GitHub Pages 直接提供 `main` 的 `index.html`，推送後自動更新。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
-# 最新狀態（2026-12-24，BO3 賽制、四人大亂鬥、線上雙人）
+# 最新狀態（2026-12-25，第三張地圖 Dust2、第七個角色 donk）
+
+- **Dust2（`sand_citadel`）**：碰撞由 `node tools/layout-sand.mjs` 產生 `src/layout-sand.json`，畫面在 `src/stage-sand.js`。中門木門是可穿透的 `gate`（`sim.js` 的 `GATE_DAMAGE` 0.65，人過不去）；三個輕型木箱沿用可破壞掩體，`resetRound()` 時還原；A 點按 `F` 播 C4 音效。配樂沿用古城的 `battle`。
+- **donk 規則**：數值在 `src/sim/defs.js` 的 `DEFS.donk`。跑動中幾乎不散射且射速較快，站著反而不準（`ak.stand`），與 NiKo 相反；連續命中同一人遞增（`ramp`）；滑步是狀態 `slide`，途中可開火、可丟閃光；瞬閃 `flash.prox` 會在對手面前提早引爆，爆開後 `frenzy` 3 秒。
+- **donk 碰撞箱**：滑步時上半身往反方向仰，`hitbox.js` 的 `LEAN` 讓碰撞箱跟著偏移。改滑步動畫要重新量。
+- **donk 模型**：`blender/donk.py`（用法同 `faker.py`）。及肩長髮由 `strand()` 產生，髮尾權重 `w_hair` 分給脖子與胸口，避免低頭時插進肩膀。`D_Calm`／`D_Roar` 兩組表情由 `actor.js` 的 `roars` 切換。
+- **donk 電腦**：`ai.js` 的 `rusher()`。對戰係數全部寫在 `HANDICAP` 裡含 donk 的項目，舊組合沒動（72 場逐位元比對相同）。
+- **測試**：`node tools/sand-test.mjs [rules|play]`、`node tools/donk-test.mjs`；`match-test.mjs` 已涵蓋七個角色與三張地圖。
+- **Dust2 平衡**：`HANDICAP.sand` 只給 Dust2，沒列到的沿用 `flat`。普通難度每格 60 場，15 組舊角色多在 40–68%，奶蛙對康神 80%、對宿儺 77%；donk 對六人三張地圖都在 35–58%。簡單難度奶蛙對康神仍近 100%（舊地圖也是 97.5%，未動）。
+- **未驗證**：真手機、人耳聽音效、兩個不同網路之間的連線。線上版本號是 `online.js` 的 `VERSION` 2，新舊版不能互連。
+
+---
+# 前一版（2026-12-24，BO3 賽制、四人大亂鬥、線上雙人）
 
 改動前的原始碼與成品在 `backup-src-before-match/`。
 - **階段**：`src/rules.js` 的 `PHASE`（SELECT→INTRO→FIGHT→ROUND_END→MATCH_END）、時間常數、BO3 計分 `createSeries`。切換流程在 `src/main.js` 的 `setPhase`、`phaseTick`、`newRound`。回合重置由 `sim.js` 的 `resetRound()` 負責（含新宿掩體）。
