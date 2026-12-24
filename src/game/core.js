@@ -3,6 +3,7 @@ import css from '../style/index.js';
 import * as THREE from 'three';
 import { createAudio } from '../audio.js';
 import shinjukuBgm from '../../assets/shinjuku-bgm.mp3';
+import lotusBgm from '../../assets/lotus-bgm.mp3';
 import { PHASE } from '../rules.js';
 import layout from '../layout.json';
 import layoutShinjuku from '../layout-shinjuku.json';
@@ -26,7 +27,9 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 export const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 900);
 export const audio = createAudio();
 export const defaultShinjukuBgm = shinjukuBgm?.byteLength ? new Blob([shinjukuBgm], { type: 'audio/mpeg' }) : null;
-if (defaultShinjukuBgm) audio.setCustomMusic(defaultShinjukuBgm);
+if (defaultShinjukuBgm) audio.setCustomMusic(defaultShinjukuBgm, 'shinjuku');
+export const defaultLotusBgm = lotusBgm?.byteLength ? new Blob([lotusBgm], { type: 'audio/mpeg' }) : null;
+if (defaultLotusBgm) audio.setCustomMusic(defaultLotusBgm, 'battle');
 
 export const G = { mode: 'loading', phase: PHASE.SELECT, phaseT: 0, rule: 'duel', role: null, series: null, brains: [], spots: [], match: null, me: 0, char: 'nailong', difficulty: 'normal', view: 'fp', blend: 0, yaw: 0, pitch: 0, acc: 0, timeScale: 1, hitstop: 0, paused: false, ended: false, fov: 75, dip: 0, dipV: 0, roll: 0, walk: 0, kick: 0, pending: {}, look: { x: 0, y: 0 }, freeCam: null };
 export const gltfs = {};
