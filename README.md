@@ -9,7 +9,9 @@
 
 ## 開始玩
 
-下載 [`index.html`](index.html)（約 27 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 13 MB）
+
+也可以下載 [`index.html`](index.html)（約 27 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
 
 - **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難
 - **4 人大亂鬥**：每人 2 條命，先拿 3 擊殺或最後存活者獲勝
