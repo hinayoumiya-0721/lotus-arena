@@ -4,6 +4,7 @@ import { createMatchUI } from './ui-match.js';
 import { createLobbyUI } from './ui-lobby.js';
 import { TEMPLATE, OVER, kbds, SIDES } from './ui/template.js';
 import { CHAR_IDS, CHARS, MODES, TRAIN_MAPS, MAPS, STORE, DIFFS, DUMMIES, MOVE_T, KEYS_TOUCH, TAIL_T, MOVE_D, KEYS_DESKTOP, TAIL_D, esc, RATE, DEFAULT_TEXT, SKILL_KEYS } from './ui/content.js';
+import { getLang, setLang, onLang } from './i18n.js';
 import { idb, clamp01, fmtClock } from './ui/util.js';
 import { SKIN, ICONS, HP_ICON, GUNS, ART_DEFS, ART, KIND_SKILL } from './ui/icons.js';
 export { icon } from './ui/icons.js';
@@ -70,6 +71,14 @@ export function createUI(rootEl, handlers = {}) {
   } catch { /* 無法使用 localStorage 時用預設值 */ }
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ ...settings, difficulty, ...pick, ...train })); } catch { /* 忽略 */ } };
 
+  // 語言鈕寫的是「按下去會變成的語言」
+  const showLang = () => {
+    const hans = getLang() === 'hans', b = $('.langbtn');
+    b.textContent = hans ? '繁體中文' : '简体中文'; b.lang = hans ? 'zh-Hant' : 'zh-Hans';
+    $$('input[name=vs-lang]').forEach((r) => { r.checked = r.value === getLang(); });
+  };
+  showLang(); onLang(showLang);
+
   const ranges = $$('input[type=range]');
   const showRange = (r) => {
     const v = settings[r.dataset.set];
@@ -100,6 +109,7 @@ export function createUI(rootEl, handlers = {}) {
   });
   root.addEventListener('change', (e) => {
     if (e.target.name === 'vs-qual') { settings.quality = e.target.value; handlers.onSettings?.({ ...settings }); }
+    else if (e.target.name === 'vs-lang') setLang(e.target.value);
     else if (e.target.name === 'vs-boxes') { settings.boxes = e.target.value === 'on'; handlers.onSettings?.({ ...settings }); }
     else if (e.target.name === 'vs-diff' || e.target.name === 'vs-tdiff') { difficulty = e.target.value; showTrain(); paintPick(); handlers.onTrain?.({ ...train, difficulty }); }
     else if (e.target.name === 'vs-dummy-a' || e.target.name === 'vs-dummy-b') ui.setTrain({ dummy: e.target.value });
@@ -296,6 +306,7 @@ export function createUI(rootEl, handlers = {}) {
 
   // ── 按鈕 ──
   const actions = {
+    lang: () => { sound('ui_click'); setLang(getLang() === 'hans' ? 'hant' : 'hans'); },
     modpick: () => { sound('ui_click'); modFile.click(); },
     modreset: () => { sound('ui_click'); modRun(() => handlers.onModReset()); },
     start,

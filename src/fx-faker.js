@@ -1,4 +1,5 @@
 // Faker 的特效：奧術脈衝、極限閃現、禁軍之牆、「噓」。由 fx.js 傳入共用的粒子工具後組成方法。
+import { t, onLang } from './i18n.js';
 import * as THREE from 'three';
 
 const BOLT_VERT = /* glsl */`
@@ -63,9 +64,15 @@ function wallGeometry() {   // 五片微弧排開；local +Z 為推進方向
 }
 function hushTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
-  g.font = '900 88px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  g.lineWidth = 16; g.strokeStyle = '#5a0712'; g.strokeText('噓…', 128, 66); g.fillStyle = '#ffd775'; g.fillText('噓…', 128, 66);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+  const draw = () => {
+    const word = t('噓…'); g.clearRect(0, 0, 256, 128);
+    g.font = '900 88px "Noto Sans TC","Noto Sans SC","PingFang TC","Microsoft JhengHei","Microsoft YaHei",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 16; g.strokeStyle = '#5a0712'; g.strokeText(word, 128, 66); g.fillStyle = '#ffd775'; g.fillText(word, 128, 66);
+  };
+  draw();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  tex.addEventListener('dispose', onLang(() => { draw(); tex.needsUpdate = true; }));   // 換語言時重畫，貼圖釋放時一併取消
+  return tex;
 }
 
 export function fakerFX(k) {

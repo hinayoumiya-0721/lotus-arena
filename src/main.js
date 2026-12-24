@@ -1,5 +1,6 @@
 // 遊戲入口：建立介面、操作與線上大廳，載入後進入選角。其餘流程在 game/ 資料夾
 import { createUI, CHAR_IDS, MAPS } from './ui.js';
+import { localize } from './i18n.js';
 import { createOnline } from './online.js';
 import { createInput } from './input.js';
 import { PHASE } from './rules.js';
@@ -17,6 +18,7 @@ import { stage, fx, lasers, useMap } from './game/maps.js';
 
 // ---------------------------------------------------------------- 載入
 async function boot() {
+  localize(uiRoot); localize(document.querySelector('title'));
   setUI(createUI(uiRoot, {
     onSelect: s => { if (G.mode === 'select') menuPose(s); },
     onStart: s => { audio.unlock(); startMatch(s.char, s.difficulty, s.foe, s.map, s.train, s.mode === 'ffa' ? { foes: s.foes } : {}); },
