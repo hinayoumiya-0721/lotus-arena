@@ -20,6 +20,7 @@
 
 - 共用狀態在 `src/game/core.js`：`G`（對戰狀態）與 `live`（多個檔案都會改寫的變數）。`core.js` 不可引用其他 `game/` 檔案，否則會有初始化順序問題。
 - 其他模組仍可從 `sim.js`、`ai.js`、`ui.js`、`fx.js`、`audio.js` 取用原本的名稱。
+- 公開專案：https://github.com/hinayoumiya-0721/nailong-brawl（使用者 2026-12-24 要求開源，MIT）。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
 # 最新狀態（2026-12-24，BO3 賽制、四人大亂鬥、線上雙人）
