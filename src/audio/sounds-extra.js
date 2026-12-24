@@ -208,6 +208,39 @@ export const SOUNDS_V2 = {
     k.noise({ color: 'brown', a: [[0, 1.8], [0.25, 1.1], [1.3, 0]], filters: [['lowpass', [[0, 4800], [0.25, 1100], [1.2, 240]], 0.8]], dest: d });
     k.rubble(0.05, 1.3, 30, 0.5, 360, 2200);
   } },
+  // ── 奧術法師／惠惠 ──
+  mbolt_cast: { dur: 0.42, lv: -15, rev: 0.16, vary: 0.05, pri: 2, build(k) {
+    k.osc({ type: 'triangle', f: [[0, 340], [0.06, 860], [0.28, 320]], a: [[0, 0], [0.015, 0.75], [0.3, 0]] });
+    k.noise({ color: 'pink', a: [[0, 0], [0.02, 0.9], [0.22, 0]], filters: [['bandpass', [[0, 1800], [0.2, 620]], 1.2]] });
+  } },
+  mbolt_hit: { dur: 0.55, lv: -12, rev: 0.18, vary: 0.05, pri: 2, build(k) {
+    k.osc({ f: [[0, 210], [0.08, 68]], a: [[0, 1.2], [0.22, 0]], dest: k.drive(1.9) });
+    k.noise({ a: [[0, 1.0], [0.05, 0.4], [0.24, 0]], filters: [['lowpass', [[0, 3400], [0.2, 420]]]] });
+  } },
+  mage_blink: { dur: 0.46, lv: -15, rev: 0.18, vary: 0.04, pri: 2, build(k) {
+    k.noise({ color: 'pink', a: [[0, 0], [0.06, 1.0], [0.26, 0]], filters: [['bandpass', [[0, 480], [0.08, 2800], [0.26, 540]], 1.4]] });
+    k.modal({ f: [660, 990, 1320], d: 0.25, g: [0.35, 0.24, 0.16] });
+  } },
+  chant_build: { dur: 1.55, lv: -11, ch: 2, rev: 0.3, vary: 0.01, duck: 0.45, pri: 5, build(k) {
+    k.osc({ f: [[0, 92], [1.45, 290]], a: [[0, 0], [0.25, 0.75], [1.42, 1.25], [1.52, 0]], dest: k.drive(1.7) });
+    for (const [f, p] of [[220, -0.6], [330, 0.6], [440, 0]]) k.osc({ type: 'triangle', f: [[0, f * 0.75], [1.48, f * 1.5]], a: [[0, 0], [0.4, 0.28], [1.42, 0.42], [1.52, 0]], dest: k.pan(p) });
+    k.noise({ color: 'pink', a: [[0, 0], [1.3, 1.1], [1.5, 0]], filters: [['bandpass', [[0, 320], [1.45, 3200]], 1.1]] });
+  } },
+  chant_break: { dur: 0.45, lv: -12, rev: 0.18, vary: 0.04, pri: 3, build(k) {
+    k.osc({ type: 'sawtooth', f: [[0, 620], [0.18, 110]], a: [[0, 0.8], [0.26, 0]], dest: k.drive(1.8) });
+    k.noise({ a: [[0, 0.9], [0.06, 0]], filters: [['highpass', 1800]] });
+  } },
+  explosion: { dur: 2.3, lv: -4, ch: 2, rev: 0.36, vary: 0.02, duck: 0.35, pri: 5, build(k) {
+    const d = k.drive(3.4);
+    k.osc({ f: [[0, 165], [0.14, 42], [1.6, 24]], a: [[0, 2.2], [1.9, 0]], dest: d });
+    k.noise({ color: 'brown', a: [[0, 2.2], [0.4, 1.4], [1.95, 0]], filters: [['lowpass', [[0, 6200], [0.35, 1200], [1.8, 180]], 0.7]], dest: d });
+    k.noise({ a: [[0, 1.4], [0.05, 0.4], [0.35, 0]], filters: [['highpass', 1400]], dest: d });
+    k.rubble(0.08, 1.9, 44, 0.65, 280, 2400);
+  } },
+  collapse_flop: { dur: 0.38, lv: -14, rev: 0.12, vary: 0.06, pri: 2, build(k) {
+    k.osc({ f: [[0, 130], [0.08, 52]], a: [[0, 1.1], [0.18, 0]] });
+    k.noise({ color: 'brown', a: [[0, 0.9], [0.05, 0.35], [0.16, 0]], filters: [['lowpass', 620]] });
+  } },
 };
 
 // 大狙：超音速裂響 → 爆風 → 低頻身體 → 遺跡間的回聲

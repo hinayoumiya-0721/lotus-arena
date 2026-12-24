@@ -12,6 +12,7 @@ const SHOT = {
   slash_fighter: [1.63, 0.5, -0.22, '#8e1424', '#160206', 0xff3b54],
   donk: [1.45, 0.6, 0.24, '#7d879c', '#0b0d13', 0xf2f6ff, 0.42],
   niko: [1.63, 0.5, 0.24, '#3b7d4c', '#08190e', 0xa8ffb8],
+  arcane_mage: [1.46, 0.64, 0.18, '#b82a2a', '#1c0810', 0xff9a52],
 };
 // 武器：[網格名稱, 轉正角度, 輸出寬高比]
 const GUN = { sniper: ['K_Gun', 0], pistol: ['K_Pistol', 0], flash: ['K_Flash', 2], ak: ['N_AK', 0], deagle: ['N_Deagle', 1], spray: ['D_AK', 0], pop: ['D_Flash', 2] };

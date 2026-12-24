@@ -6,6 +6,7 @@ import nikoGlb from '../../assets/niko.glb';
 import fakerGlb from '../../assets/faker.glb';
 import slashGlb from '../../assets/slash_fighter.glb';
 import donkGlb from '../../assets/donk.glb';
+import arcaneGlb from '../../assets/arcane_mage.glb';
 import arenaGlb from '../../assets/arena.glb';
 import shinjukuGlb from '../../assets/shinjuku.glb';
 import { renderFace, GUNS_OF, renderGun } from '../portraits.js';
@@ -18,7 +19,7 @@ import { baseRatio, resScale, resize } from './display.js';
 import { frame } from './loop.js';
 import { stage } from './maps.js';
 
-const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, donk: donkGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
+const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, donk: donkGlb, arcane_mage: arcaneGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
 export const glbJobs = {}, mapKey = id => id === 'shinjuku' ? 'shinjuku' : id === 'training' || id === 'sand_citadel' ? 'training' : 'arena';
 
 export function ensureGlb(id) {
@@ -29,9 +30,9 @@ export function ensureGlb(id) {
   if (!raw) return Promise.reject(new Error('Unknown asset: ' + id));
   glbJobs[id] = parse(raw).then(g => {
     gltfs[id] = g;
-    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1 }) baseGltf[id] = g;
+    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1 }) baseGltf[id] = g;
     if ((id === 'kangshen' || id === 'donk') && !nadeGeo) buildNade(id);
-    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter' || id === 'donk') && !vms[id]) buildView(id);
+    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter' || id === 'donk' || id === 'arcane_mage') && !vms[id]) buildView(id);
     if (id === 'kangshen' && !live.vm) live.vm = vms.kangshen;
     return g;
   }).finally(() => { delete glbJobs[id]; });
@@ -50,7 +51,7 @@ export function makeArt(ids) {
   renderer.setPixelRatio(baseRatio * resScale); resize();
 }
 export function warmRest() {
-  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
+  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
   const next = () => {
     const id = queue.shift();
     if (!id) { if (G.mode === 'select') { makeArt(Object.keys(baseGltf)); frame(0); } return; }   // 全部載入後，選角頭像一起換成算圖
@@ -75,6 +76,7 @@ function buildView(id) {
 const BASE_COLORS = {
   jiyue: { pull: '#0088ff', push: '#ff2233', beam: '#9933ff', beamCore: '#14062b', field: '#0a0520', shield: '#66ccff', crit: '#ff1144', heal: '#44aaff', afterimage: '#0088ff' },
   slash_fighter: { slash: '#ff1e3c', cleave: '#1a0005', domain: '#4a000e', fire: '#ff6a00', afterimage: '#ff1e3c' },
+  arcane_mage: { bolt: '#ff4418', blink: '#ff2244', circle: '#ff2a1a', explosion: '#ff6600', gold: '#ffd24c', afterimage: '#ff2a3c' },
 };
 export const modColors = () => {
   const out = { ...BASE_COLORS };

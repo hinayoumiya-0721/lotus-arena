@@ -430,13 +430,13 @@ export function createUI(rootEl, handlers = {}) {
       K = { hp: $('.cs-hp b', skinEl), hpBox: $('.cs-hp', skinEl), hpBar: $('.cs-hp i', skinEl), am: $('.cs-am b', skinEl), amBox: $('.cs-am', skinEl), mag: $('.cs-am span', skinEl), amBar: $('.cs-am i', skinEl), dmg: $('.cs-dmg b', skinEl), place: $('.cs-place', skinEl), guns: { sniper: $('.v-primary', skinEl), ak: $('.v-primary', skinEl), pistol: $('.v-pistol', skinEl), deagle: $('.v-e', skinEl) } };
       F.me.el2 = $('.cs-mid', skinEl);
     } else {
-      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl) ? [] : ['pas'];
-      const labels = sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
+      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am) ? [] : ['pas'];
+      const labels = am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
       skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
         <div class="lo-face">${c.face}</div>
         <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}<kbd>${by[k].keys[0]}</kbd><span class="sn">${esc(by[k].name)}</span></div>`).join('')}</div>
-          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
-        <div class="lo-items"><div class="ab v-pun">${sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}<kbd>左鍵</kbd></div><div class="ab">${ART.jump}<kbd>空白</kbd></div></div></div>`;
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+        <div class="lo-items"><div class="ab v-pun">${am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}<kbd>左鍵</kbd></div><div class="ab">${ART.jump}<kbd>空白</kbd></div></div></div>`;
       for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
       F.me.el2 = $('.lo', skinEl);
@@ -458,6 +458,19 @@ export function createUI(rootEl, handlers = {}) {
       put('arm', me.weapon, (v) => { for (const g of new Set(Object.values(K.guns))) g?.classList.toggle('held', g === K.guns[v]); });
       put('dmg', Math.round(me.dealt || 0), (v) => { K.dmg.textContent = v; });
       put('map', s.map, (v) => { K.place.textContent = TRAIN_MAPS.find(([m]) => m === v)?.[1] || ''; });
+    } else if (me.def.meteor) {      // 奧術法師：節奏條顯示詠唱／硬直／大招充能
+      const d = me.def, ch = me.state === 'chant', ex = me.state === 'collapse', cd = me.cd.e || 0;
+      put('atk', d.mbolt.damage, (v) => { K.atk.textContent = v; });
+      put('crit', d.meteor.maxDmg, (v) => { K.crit.textContent = v; });
+      put('spd', ex ? '0.0' : me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', ex || me.slow > 0, (v) => K.spd.classList.toggle('few', v));
+      put('reg', `${d.meteor.chant.toFixed(1)}s`, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      const bar = ch ? clamp01(me.t / (me.chantMax || d.meteor.chant)) : ex ? clamp01(me.collapseT / d.meteor.collapse) : clamp01(1 - cd / (me.cdMax?.e || 1));
+      put('rhy', Math.round(bar * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', ch || cd <= 0, (v) => K.rhy.classList.toggle('hot', v));
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
     } else if (me.def.slash) {      // 斬擊者：節奏條改為瞬步連斬充能
       const d = me.def, cd = me.cd.secondary || 0;
       put('atk', d.slash.damage, (v) => { K.atk.textContent = v; });
@@ -541,6 +554,9 @@ export function createUI(rootEl, handlers = {}) {
     flag('steady', d.steady > 0);
     flag('safe', d.safe > 0);
     flag('frenzy', d.frenzy > 0);
+    flag('chant', d.state === 'chant');
+    flag('exhausted', d.state === 'collapse');
+    if (d.state === 'collapse') { const ex = f.el.querySelector('.st.exhausted'); if (ex) ex.textContent = ui.quote(d.id, 'exhausted'); }
   };
 
   // HUD 上次寫入的值；-1／null 代表尚未寫入
@@ -579,12 +595,13 @@ export function createUI(rootEl, handlers = {}) {
       if (text !== undefined && text !== loadTxt.textContent) loadTxt.textContent = text;
     },
 
-    // 套用 Mod 的名稱：{ 角色: { displayName, skillNames } }；沒列出的一律回到預設文字
+    // 套用 Mod 的名稱：{ 角色: { displayName, skillNames, quotes } }；沒列出的一律回到預設文字
     setMods(mods = {}) {
       modText = {};
       for (const id of CHAR_IDS) {
-        const c = CHARS[id], d = DEFAULT_TEXT[id], m = mods[id] || {}, sk = m.skillNames || {}, map = {};
+        const c = CHARS[id], d = DEFAULT_TEXT[id], m = mods[id] || {}, sk = m.skillNames || {}, q = m.quotes || {}, map = {};
         c.name = m.displayName || d.name;
+        c.win = q.win || d.win; c.lose = q.lose || d.lose; c.cast = q.cast || d.cast; c.exhausted = q.exhausted || d.exhausted;
         c.skills.forEach((s, i) => { const v = sk[SKILL_KEYS[id][i]]; s.name = v || d.skills[i]; if (v) map[d.skills[i]] = v; });
         c.slots.forEach((s, i) => { const v = sk[s.slot]; s.name = v || d.slots[i]; if (v) map[d.slots[i]] ??= v; });
         if (m.displayName) map[d.name] = m.displayName;
@@ -596,6 +613,7 @@ export function createUI(rootEl, handlers = {}) {
       $('[data-do=modreset]').disabled = !Object.keys(mods).length;
       if (screen === 'select') choose({ side });
     },
+    quote: (id, key) => CHARS[id]?.[key] || DEFAULT_TEXT[id]?.[key] || '',
     // 主程式算好的 3D 頭像與武器圖
     setArt({ faces = {}, guns = {} }) {
       Object.assign(gunArt, guns);

@@ -51,6 +51,13 @@ export const SKILL = {
     hard: { react: 0.18, lead: 0.9, noise: 0.024, noiseMove: 0.032, turn: 6.2, respond: 0.9, recover: 0.95, pause: 11, sound: 1.4, tol: 1.0, aimDelay: 0.18, near: 3.8, flee: 3.5, regain: 6, edgeFear: 0.65, range: 5.5, avert: 0.6, dashP: 1.0, shrineP: 0.85 },
     shura: { react: 0.12, lead: 0.96, noise: 0.013, noiseMove: 0.018, turn: 8.0, respond: 0.96, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.05, near: 4.2, flee: 3.5, regain: 6, edgeFear: 0.7, range: 5.5, avert: 0.8, dashP: 1.8, shrineP: 1.5 },
   },
+  // 奧術法師：中遠距離風箏騷擾、防禦閃爍、安全處詠唱核爆（blinkP 被貼身閃爍機率、meteorP 每秒嘗試詠唱意願）
+  arcane_mage: {
+    easy: { react: 0.56, lead: 0.22, noise: 0.095, noiseMove: 0.115, turn: 2.3, respond: 0.18, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.7, aimDelay: 1.2, near: 4.5, flee: 7.5, regain: 12, edgeFear: 0.2, range: 14, avert: 0.05, blinkP: 0.3, meteorP: 0.25 },
+    normal: { react: 0.33, lead: 0.58, noise: 0.044, noiseMove: 0.055, turn: 4.0, respond: 0.5, recover: 0.75, pause: 4.8, sound: 2.7, tol: 1.25, aimDelay: 0.52, near: 5.2, flee: 8.5, regain: 13.5, edgeFear: 0.45, range: 14.5, avert: 0.28, blinkP: 0.65, meteorP: 0.55 },
+    hard: { react: 0.18, lead: 0.9, noise: 0.02, noiseMove: 0.026, turn: 6.4, respond: 0.9, recover: 0.95, pause: 11, sound: 1.4, tol: 1.0, aimDelay: 0.15, near: 6.0, flee: 9.5, regain: 14.5, edgeFear: 0.65, range: 15, avert: 0.65, blinkP: 0.9, meteorP: 1.1 },
+    shura: { react: 0.12, lead: 0.96, noise: 0.011, noiseMove: 0.015, turn: 8.0, respond: 0.96, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.04, near: 6.5, flee: 9.5, regain: 15, edgeFear: 0.75, range: 15, avert: 0.85, blinkP: 0.96, meteorP: 1.65 },
+  },
 };
 /* 對戰係數：遠程角色面對某個對手時，失準與出手間隔的倍率（越大越弱、越慢；1 = 照 SKILL 原值）。
    HANDICAP[地圖類型][難度][自己][對手]；沒列到的組合是 1；edge 有懸崖（蓮華古城）、flat 沒有懸崖（新宿）。由 tools/ai-sim.mjs 反覆對戰調出，讓同難度勝率接近五五波 */

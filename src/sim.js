@@ -7,7 +7,7 @@ export { DT, GRAVITY, DEFS, SLOW, moveBlur, duckOf, spreadOf, emptyIntent, forwa
 export { hitboxes, hitPart } from './sim/hitbox.js';
 
 export function createMatch(layout, ids, training = null, ffa = null, bossIdx = null) {
-  const world = createWorld(layout); let bombAt = 0, nadeId = 0, orbId = 0, wellId = 0, wallId = 0;
+  const world = createWorld(layout); let bombAt = 0, nadeId = 0, orbId = 0, wellId = 0, wallId = 0, runeId = 0;
   const bosses = new Set(bossIdx || []);
   const applyBoss = f => { if (!bosses.has(f.index)) return; f.boss = true; f.maxHp = f.hp = Math.round(f.def.hp * 1.3); };
   const fighters = ids.map((id, i) => createFighter(id, i, layout.spawns[i])), duo = fighters.length === 2;
@@ -19,7 +19,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   // 最近的活著的對手；沒有就隨便一個
   function nearest(f) { let b = null, bd = 1e9; for (const q of fighters) if (q !== f && !q.dead) { const d = Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z) + Math.abs(q.pos.y - f.pos.y); if (d < bd) { bd = d; b = q; } } return b || fighters[f.index ? 0 : 1]; }
   const match = {
-    world, fighters, training, ffa, respawn, resetRound, time: 0, over: false, winner: -1, reason: null, events: [], frozen: true, nades: [], orbs: [], wells: [], walls: [],
+    world, fighters, training, ffa, respawn, resetRound, time: 0, over: false, winner: -1, reason: null, events: [], frozen: true, nades: [], orbs: [], wells: [], walls: [], runes: [],
     other: f => duo ? fighters[1 - f.index] : nearest(f), foesOf,
     eyePos: f => ({ x: f.pos.x, y: f.pos.y + f.def.eye - duckOf(f), z: f.pos.z }),
     nearBomb: f => !!layout.bomb && Math.hypot(f.pos.x - layout.bomb.x, f.pos.z - layout.bomb.z) < layout.bomb.r && Math.abs(f.pos.y - layout.bomb.y) < 1.2,
@@ -56,9 +56,16 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     emit('hurt', target, { by: from.index, amount, kind, part, at, crit: !!crit, from: { x: from.pos.x, y: from.pos.y, z: from.pos.z }, armored, ...(through ? { through: true } : {}) });
     if (ko) emit('ko', target);
     if (target.hp <= 0) return kill(target, 'hp', from);
-    if (!armored && push && push.stun) {
-      if (target.state === 'gesture' && target.t < target.def.gesture.at) emit('interrupted', target);
-      target.stun = push.stun; target.scoped = false; target.charge = 0; setState(target, 'stun');
+    if (!armored && push) {
+      const heavyPush = Math.hypot(push.x || 0, push.z || 0) >= (target.def.meteor?.interruptPush ?? 99) || (push.y || 0) >= 6;
+      if (target.state === 'chant' && (push.stun || heavyPush)) {
+        emit('interrupted', target);
+        target.cd.e = Math.min(target.cd.e, target.def.meteor.interruptCd);
+        target.stun = Math.max(push.stun || 0, 0.4); target.scoped = false; target.charge = 0; setState(target, 'stun');
+      } else if (push.stun && target.state !== 'collapse') {
+        if (target.state === 'gesture' && target.t < target.def.gesture.at) emit('interrupted', target);
+        target.stun = push.stun; target.scoped = false; target.charge = 0; setState(target, 'stun');
+      }
     }
   }
 
@@ -72,7 +79,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   // 新回合：所有人回到出生點，清空場上物件，石門與掩體還原。回傳還原了哪些掩體
   function resetRound() {
-    match.nades.length = match.orbs.length = match.wells.length = match.walls.length = 0;
+    match.nades.length = match.orbs.length = match.wells.length = match.walls.length = match.runes.length = 0;
     const mended = world.mendCovers(); world.reset(); bombAt = 0;
     for (const f of fighters) { respawn(f); f.dealt = f.kills = 0; f.lives = ffa ? ffa.lives : 1; f.view = null; }
     Object.assign(match, { time: 0, over: false, winner: -1, reason: null, frozen: true, events: [] });
@@ -368,10 +375,84 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     return null;
   }
 
+  // ── 奧術法師：奧術飛彈（弧線＋輕微追蹤＋木門 65%）、相位閃爍（滯留減速符文）、隕石墜落（可打斷詠唱＋破掩體＋趴地硬直） ──
+  function aimGround(f, maxRange) {
+    const o = match.eyePos(f), d = forward(f.yaw, f.pitch);
+    const w = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, maxRange, false);
+    let tx = o.x + d.x * (w ? Math.max(0.5, w.t - 0.15) : maxRange);
+    let tz = o.z + d.z * (w ? Math.max(0.5, w.t - 0.15) : maxRange);
+    let ty = o.y + d.y * (w ? w.t : maxRange);
+    const b = world.bounds;
+    tx = Math.max(b.minX + 1.0, Math.min(b.maxX - 1.0, tx));
+    tz = Math.max(b.minZ + 1.0, Math.min(b.maxZ - 1.0, tz));
+    const g = world.groundAt(tx, tz, 0.1, ty + 3.0);
+    return { x: tx, y: Number.isFinite(g) && g > -1 ? g : Math.max(0, f.pos.y), z: tz };
+  }
+  function castMBolt(f) {
+    const s = f.def.mbolt, o = match.eyePos(f), d = forward(f.yaw, f.pitch), w = world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, 0.7), k = w ? Math.max(0, w.t - s.r) : 0.5;
+    const pos = { x: o.x + d.x * k, y: o.y + d.y * k - (w ? 0 : 0.06), z: o.z + d.z * k };
+    const sp = s.speed * (f.boss ? 1.12 : 1);
+    match.orbs.push({ id: ++orbId, owner: f.index, kind: 'mbolt', t: s.life, pos, vel: { x: d.x * sp, y: (d.y + s.arcUp) * sp, z: d.z * sp } });
+    emit('cast', f, { kind: 'mbolt', pos: { ...pos }, dir: d });
+  }
+  function dropRune(f) {
+    const s = f.def.rune, pos = { x: f.pos.x, y: f.pos.y, z: f.pos.z };
+    match.runes.push({ id: ++runeId, owner: f.index, t: s.life, pos, radius: s.radius });
+    emit('rune', f, { id: runeId, pos: { ...pos }, radius: s.radius, time: s.life });
+  }
+  function stepRunes(dt) {
+    for (const r of match.runes) {
+      r.t -= dt;
+      const own = fighters[r.owner], s = own.def.rune;
+      for (const foe of foesOf(own)) {
+        if (foe.dead || foe.safe > 0 || foe.shield > 0 || foe.ghost > 0) continue;
+        if (Math.hypot(foe.pos.x - r.pos.x, foe.pos.z - r.pos.z) <= r.radius && Math.abs(foe.pos.y - r.pos.y) < 1.8) {
+          foe.slow = Math.max(foe.slow, s.slow);
+        }
+      }
+      if (r.t <= 0) emit('runeEnd', own, { id: r.id, pos: { ...r.pos } });
+    }
+    if (match.runes.some(r => r.t <= 0)) match.runes = match.runes.filter(r => r.t > 0);
+  }
+  function detonateMeteor(f) {
+    const s = f.def.meteor, rad = s.radius + (f.boss ? 1.2 : 0), pos = { ...f.castPos };
+    emit('explosion', f, { pos, radius: rad });
+    for (const id of world.coversNear(pos.x, pos.y + 0.8, pos.z, rad)) smash(id);
+    for (const foe of foesOf(f)) {
+      if (foe.dead) continue;
+      const dx = foe.pos.x - pos.x, dy = (foe.pos.y + 0.9) - pos.y, dz = foe.pos.z - pos.z, d = Math.hypot(dx, dz);
+      if (d > rad + foe.r || Math.abs(dy) > 6.5) continue;
+      const k = Math.max(0, 1 - d / rad), hl = d || 1;
+      const dmg = (s.minDmg + (s.maxDmg - s.minDmg) * k) * (f.boss ? 1.1 : 1);
+      hurt(foe, dmg, f, 'meteor',
+        { x: (dx / hl) * s.push * (0.55 + 0.45 * k), z: (dz / hl) * s.push * (0.55 + 0.45 * k), y: s.up * (0.55 + 0.45 * k), stun: s.stun },
+        'body', { x: foe.pos.x, y: foe.pos.y + 1.0, z: foe.pos.z }, k > 0.65);
+    }
+  }
+
   function stepOrbs(dt) {
     for (const b of match.orbs) {
-      const f = fighters[b.owner], bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga';
-      const s = bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : f.def.orb;
+      const f = fighters[b.owner], bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga', mbolt = b.kind === 'mbolt';
+      const s = bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : mbolt ? f.def.mbolt : f.def.orb;
+      if (mbolt) {
+        b.vel.y -= s.gravity * dt;
+        const sp0 = Math.hypot(b.vel.x, b.vel.y, b.vel.z) || 1;
+        let dx0 = b.vel.x / sp0, dy0 = b.vel.y / sp0, dz0 = b.vel.z / sp0;
+        let best = null, bd = 1e9;
+        for (const q of foesOf(f)) {
+          if (q.dead) continue;
+          const tx = q.pos.x - b.pos.x, ty = (q.pos.y + q.h * 0.55) - b.pos.y, tz = q.pos.z - b.pos.z, dist = Math.hypot(tx, ty, tz);
+          if (dist < s.homingMin || dist > s.homingMax) continue;
+          const dot = (tx * dx0 + ty * dy0 + tz * dz0) / dist;
+          if (dot > 0.92 && dist < bd && world.clear(b.pos.x, b.pos.y, b.pos.z, q.pos.x, q.pos.y + q.h * 0.55, q.pos.z)) { bd = dist; best = { x: tx / dist, y: ty / dist, z: tz / dist }; }
+        }
+        if (best) {
+          const turn = Math.min(1, s.homing * dt);
+          dx0 += (best.x - dx0) * turn; dy0 += (best.y - dy0) * turn; dz0 += (best.z - dz0) * turn;
+          const l = Math.hypot(dx0, dy0, dz0) || 1;
+          b.vel.x = (dx0 / l) * sp0; b.vel.y = (dy0 / l) * sp0; b.vel.z = (dz0 / l) * sp0;
+        }
+      }
       const v = Math.hypot(b.vel.x, b.vel.y, b.vel.z), d = { x: b.vel.x / v, y: b.vel.y / v, z: b.vel.z / v }, L = v * dt;
       const w = world.raycast(b.pos.x, b.pos.y, b.pos.z, d.x, d.y, d.z, L + s.r * 0.4, true), { foe, h: h0 } = aimHit(f, b.pos, d, w ? w.t : L, s.r), h = foe.dead ? null : h0, go = h ? h.t : w ? Math.max(0, w.t - s.r * 0.4) : L;
       if (!b.wood && gateCross(f, b.pos, d, go) < 1) b.wood = true;
@@ -388,9 +469,10 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       if (h || w) {
         b.t = 0; emit('orbHit', f, { kind: b.kind, pos: { ...b.pos }, n: h ? null : { x: w.nx, y: w.ny, z: w.nz } });
         if (h && bolt) hurt(foe, s.damage * s.parts[h.part] * wood, f, 'bolt', null, h.part, { ...b.pos }, h.part === 'head', wood < 1);
+        else if (h && mbolt) hurt(foe, s.damage * s.parts[h.part] * wood, f, 'mbolt', { x: d.x * s.push, z: d.z * s.push, y: 0 }, h.part, { ...b.pos }, h.part === 'head', wood < 1);
         else if (h && slash) hurt(foe, s.damage * s.parts[h.part] * (b.pierced ? s.pierceMult : 1) * wood, f, 'slash', { x: d.x * s.push, z: d.z * s.push, y: 0 }, h.part, { ...b.pos }, h.part === 'head', wood < 1);
         else if (h) hurt(foe, s.damage * wood, f, 'orb', { x: d.x * s.push, z: d.z * s.push, y: s.up, stun: s.stun }, h.part, { ...b.pos }, undefined, wood < 1);
-        else nick(w.brk, bolt ? 1 : 2);
+        else nick(w.brk, bolt ? 1 : mbolt ? 0.8 : 2);
       }
     }
     if (match.orbs.some(b => b.t <= 0)) match.orbs = match.orbs.filter(b => b.t > 0);
@@ -565,6 +647,15 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       } else if ((it.ePressed || it.slot === 3) && f.cd.e <= 0) { f.cd.e = def.cd.e; f.throwT = 0; f.shrineTick = 0; setState(f, 'shrine'); emit('shrineStart', f); }
       else if ((it.primaryPressed || it.primary || it.slot === 1) && f.cd.primary <= 0 && f.throwT <= 0) { f.cd.primary = def.cd.primary; f.throwT = def.slash.windup; emit('slashStart', f, { step: f.slashStep % 2 }); }
     }
+    if (f.id === 'arcane_mage' && f.state === 'normal') {
+      if ((it.secondaryPressed || it.shiftPressed || it.slot === 2) && f.cd.secondary <= 0) { dropRune(f); dodge(f, wx, wz, sy, cy); }
+      else if ((it.ePressed || it.slot === 3) && f.cd.e <= 0) {
+        f.cd.e = def.cd.e; f.throwT = 0; f.castPos = aimGround(f, def.meteor.range);
+        f.chantMax = def.meteor.chant * (f.boss ? 0.84 : 1);
+        setState(f, 'chant'); emit('chantStart', f, { pos: { ...f.castPos }, radius: def.meteor.radius + (f.boss ? 1.2 : 0), time: f.chantMax });
+      }
+      else if ((it.primaryPressed || it.primary || it.slot === 1) && f.cd.primary <= 0 && f.throwT <= 0) { f.cd.primary = def.cd.primary; f.throwT = def.mbolt.windup; emit('castStart', f); }
+    }
     if (f.id === 'niko' && f.state === 'normal') {
       if ((it.secondaryPressed || it.shiftPressed) && f.cd.secondary <= 0) { f.reload = 0; f.pBuf = 0; dodge(f, wx, wz, sy, cy, true); emit('strafe', f); }
       else if (f.swapT <= 0 && (it.ePressed || it.swapPressed)) swap(f, f.weapon === 'ak' ? 'deagle' : 'ak');
@@ -661,7 +752,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.swapT > 0) f.swapT = Math.max(0, f.swapT - dt);
     if (f.busy > 0) f.busy = Math.max(0, f.busy - dt);
     if (f.blind > 0) f.blind = Math.max(0, f.blind - dt);
-    if (f.throwT > 0) { if (f.dead || f.state === 'stun') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
+    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'collapse' || f.state === 'chant') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
     if (f.shield > 0 && (f.shield -= dt) <= 0) { f.shield = 0; emit('shield', f, { on: false }); }
     if (f.safe > 0) f.safe = Math.max(0, f.safe - dt);
     if (f.ghost > 0) f.ghost = Math.max(0, f.ghost - dt);
@@ -732,7 +823,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         const s = def.tide;
         if (f.phase === 0 && f.t >= s.at) {
           f.phase = 1; emit('tide', f, { pos: { ...f.pos }, radius: s.radius });
-          for (const foe of foesOf(f)) if (!foe.dead && foe.safe <= 0 && foe.shield <= 0 && foe.ghost <= 0 && Math.hypot(foe.pos.x - f.pos.x, foe.pos.z - f.pos.z) < s.radius) { foe.slow = s.slow; if (foe.state === 'gesture') emit('interrupted', foe); foe.scoped = false; foe.charge = 0; if (foe.state !== 'slamUp' && foe.state !== 'slamFall') { foe.stun = s.stagger; setState(foe, 'stun'); } emit('tideHit', foe, { by: f.index, time: s.slow }); }
+          for (const foe of foesOf(f)) if (!foe.dead && foe.safe <= 0 && foe.shield <= 0 && foe.ghost <= 0 && Math.hypot(foe.pos.x - f.pos.x, foe.pos.z - f.pos.z) < s.radius) { foe.slow = s.slow; if (foe.state === 'gesture' || foe.state === 'chant') { emit('interrupted', foe); if (foe.state === 'chant') foe.cd.e = Math.min(foe.cd.e, foe.def.meteor.interruptCd); } foe.scoped = false; foe.charge = 0; if (foe.state !== 'slamUp' && foe.state !== 'slamFall' && foe.state !== 'collapse') { foe.stun = s.stagger; setState(foe, 'stun'); } emit('tideHit', foe, { by: f.index, time: s.slow }); }
         }
         if (f.phase === 1 && f.t >= s.beamAt) { f.phase = 2; fireBeam(f); }
         if (f.t >= s.time) setState(f, 'normal');
@@ -773,6 +864,24 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       case 'slap':
         if (f.phase === 0 && f.t >= def.slap.at) { f.phase = 1; slapHit(f); }
         if (f.t >= def.slap.time) setState(f, 'normal');
+        break;
+      case 'chant':
+        if (f.onGround) { f.vel.x *= 0.65; f.vel.z *= 0.65; }
+        if (f.t < def.meteor.lockAt) {
+          const tgt = aimGround(f, def.meteor.range), k = Math.min(1, dt * 8);
+          f.castPos.x += (tgt.x - f.castPos.x) * k; f.castPos.y = tgt.y; f.castPos.z += (tgt.z - f.castPos.z) * k;
+        }
+        if (f.t >= f.chantMax) {
+          detonateMeteor(f);
+          f.collapseT = def.meteor.collapse;
+          setState(f, 'collapse');
+          emit('collapse', f, { time: def.meteor.collapse });
+        }
+        break;
+      case 'collapse':
+        if (f.onGround) { f.vel.x *= 0.72; f.vel.z *= 0.72; }
+        f.collapseT = Math.max(0, def.meteor.collapse - f.t);
+        if (f.t >= def.meteor.collapse) { f.collapseT = 0; setState(f, 'normal'); }
         break;
       case 'stun': case 'dead': {
         if (f.onGround) { const k = Math.max(0, 1 - 6 * dt); f.vel.x *= k; f.vel.z *= k; }
@@ -845,7 +954,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     }
     separate(dt);
     if (hasVeil) for (const f of fighters) veil(f, dt);
-    stepNades(dt); stepOrbs(dt); stepWells(dt); stepWalls(dt);
+    stepNades(dt); stepOrbs(dt); stepWells(dt); stepWalls(dt); stepRunes(dt);
   }
   return match;
 }
