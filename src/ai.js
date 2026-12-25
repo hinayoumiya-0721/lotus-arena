@@ -4,7 +4,7 @@ import { emptyIntent, DT, GRAVITY } from './sim.js';
 import { SKILL, HANDICAP } from './ai/tuning.js';
 export { SKILL, HANDICAP } from './ai/tuning.js';
 
-const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22 };
+const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22, finale: 23, charm: 24 };
 const wrap = a => (a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HN = 64;
@@ -13,17 +13,17 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
   const me = match.fighters[index], world = match.world, def = me.def, crowd = match.fighters.length > 2, hasVeil = world.layout.boxes.some(q => q.kind === 'veil');
   const friend = i => match.ally(me, match.fighters[i]);
   let foe = crowd ? match.other(me) : match.fighters[1 - index], pickT = 0;
-  const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter', isRusher = me.id === 'donk', isArcane = me.id === 'arcane_mage', isIron = me.id === 'iron_warrior';
+  const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter', isRusher = me.id === 'donk', isArcane = me.id === 'arcane_mage', isIron = me.id === 'iron_warrior', isSinger = me.id === 'melody_support';
   let melee, flee, regain, quick, ez = 1;
   // 依目前對手決定距離與失準；大亂鬥換目標時重算
   function study() {
-  melee = foe.id === 'nailong' || foe.id === 'slash_fighter' || foe.id === 'iron_warrior' || ((isMage || isRusher) && foe.id === 'jiyue'); flee = melee ? sk.flee : sk.flee * 0.5; regain = melee ? sk.regain : sk.flee * 0.5 + 3;   // 對手也是遠程時不必一直逃
+  melee = foe.id === 'nailong' || foe.id === 'slash_fighter' || foe.id === 'iron_warrior' || ((isMage || isRusher || isSinger) && foe.id === 'jiyue'); flee = melee ? sk.flee : sk.flee * 0.5; regain = melee ? sk.regain : sk.flee * 0.5 + 3;   // 對手也是遠程時不必一直逃
   quick = melee ? 1 : sk.quick;
   if (nav) ez = (world.layout.brushes ? HANDICAP.rift[difficulty]?.[me.id]?.[foe.id] : world.layout.bomb ? HANDICAP.sand[difficulty]?.[me.id]?.[foe.id] : undefined) ?? HANDICAP[flat ? 'flat' : 'edge'][difficulty]?.[me.id]?.[foe.id] ?? 1;   // Dust2 有自己的微調，沒列到的沿用 flat
   }
   let nav, mover, field = null, foeField = null, coverN = -1, flat = false;
   study();
-  const dashLen = isFrog ? 0 : isIron ? def.haul.reach * def.haul.speed : isRusher ? def.slide.time * def.slide.speed * 0.85 : def.dash.time * def.dash.speed, sideOnly = me.id === 'niko';
+  const dashLen = isFrog || isSinger ? 0 : isIron ? def.haul.reach * def.haul.speed : isRusher ? def.slide.time * def.slide.speed * 0.85 : def.dash.time * def.dash.speed, sideOnly = me.id === 'niko';
   const opts = navOptions(), fieldOpts = navOptions(), foeOpts = navOptions();
   // 掩體碎掉後換用對應的導航
   function loadNav() {
@@ -61,7 +61,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     for (const q of match.fighters) {
       if (match.ally(me, q) || q.dead || (q !== foe && match.hidden(me, q))) continue;
       const s = Math.hypot(q.pos.x - me.pos.x, q.pos.z - me.pos.z) + 12 * (q.hp / q.maxHp) + (q.safe > 0 ? 8 : 0) - (q === foe ? 3 : 0) - (q.index === me.lastFrom && me.sinceHurt < 2 ? 4 : 0)
-        - (match.ffa.teams ? (q.state === 'stun' ? 4 : 0) + (q.sinceHurt < 1.5 && q.lastFrom >= 0 && q.lastFrom !== index && friend(q.lastFrom) ? 4 : 0) : 0);      // 2v2：跟著隊友集火、接暈眩
+        - (match.ffa.teams ? (q.state === 'stun' || q.state === 'charm' ? 4 : 0) + (q.sinceHurt < 1.5 && q.lastFrom >= 0 && q.lastFrom !== index && friend(q.lastFrom) ? 4 : 0) : 0);      // 2v2：跟著隊友集火、接暈眩
       if (s < bs) { bs = s; best = q; }
     }
     if (!best || best === foe) return;
@@ -133,13 +133,14 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     if (me.blind >= 0.3) return;
     for (const o of match.orbs) {
       const oDef = match.fighters[o.owner].def;
-      const oLife = o.kind === 'bolt' ? oDef.bolt.life : o.kind === 'slash' ? oDef.slash.life : o.kind === 'fuga' ? oDef.shrine.fugaLife : o.kind === 'mbolt' ? oDef.mbolt.life : oDef.orb.life;
+      const oLife = o.kind === 'bolt' ? oDef.bolt.life : o.kind === 'slash' ? oDef.slash.life : o.kind === 'fuga' ? oDef.shrine.fugaLife : o.kind === 'mbolt' ? oDef.mbolt.life : o.kind === 'note' || o.kind === 'chord' ? oDef.note.life : oDef.orb.life;
       if (friend(o.owner) || o.id === dodgeId || oLife - o.t < sk.react * 0.8) continue;
       const rx = me.pos.x - o.pos.x, rz = me.pos.z - o.pos.z, v = Math.hypot(o.vel.x, o.vel.z) || 1, fx = o.vel.x / v, fz = o.vel.z / v, along = rx * fx + rz * fz, side = rx * fz - rz * fx;
       if (along < 0 || along > 26 || Math.abs(side) > 1.4) continue;
       dodgeId = o.id;
+      const note = o.kind === 'note' || o.kind === 'chord';      // 音律彈又快又密：每發都躲就沒空還手
       if (!raw && real > 6) continue;
-      if (rng() < sk.respond) { const k = side >= 0 ? 1 : -1; dodgeT = Math.min(0.5, along / v + 0.05); dodgeX = fz * k; dodgeZ = -fx * k; guardHeat += 0.6; }
+      if (rng() < sk.respond * (note ? 0.35 : 1)) { const k = side >= 0 ? 1 : -1; dodgeT = Math.min(note ? 0.2 : 0.5, along / v + 0.05); dodgeX = fz * k; dodgeZ = -fx * k; guardHeat += 0.6; }
     }
     for (const w of match.walls) {      // 禁軍之牆：往側邊跑出推進範圍
       if (friend(w.owner) || w.id === wallSeen) continue;
@@ -172,6 +173,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       const cd = Math.hypot(me.pos.x - cp.x, me.pos.z - cp.z);
       if (cd < (foe.def.meteor?.radius || 8.5) + 1.5) { evadeT = 1.25; evadeKind = 4; evadeAge = 0; }
     }
+    if (s === CODE.finale && d < 17 && rng() < sk.respond) { evadeT = 0.6; evadeKind = 1; evadeAge = 0; }      // 謝幕曲要推出來了：往旁邊離開扇形
     if (s === CODE.wall && d < 11 && rng() < sk.respond) { evadeT = 0.5; evadeKind = 1; evadeAge = 0; }      // 聽到「噓」就準備閃開
     if (s === CODE.charge || s === CODE.ram || s === CODE.haul) {
       sinceCharge = 0;
@@ -697,6 +699,52 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     if (visible && !mover.busy && me.onGround && rng() < 0.12 * dt) it.jump = true;
   }
 
+  // ── 旋律歌者：中距離音律彈騷擾，被逼近或鎖定就開護罩拉開，看到原地蓄力或人多就放謝幕曲 ──
+  let coverShot = 0;
+  // 謝幕曲從這個角度放出去會掃到幾個人（牆擋住的不算，可破壞掩體會被推碎）
+  function crowdIn(a) {
+    const s = def.finale; let n = 0;
+    for (const q of match.foesOf(me)) {
+      if (q.dead || q.safe > 0 || q.shield > 0 || q.ghost > 0 || (q !== foe && match.hidden(me, q))) continue;
+      const dx = q.pos.x - me.pos.x, dz = q.pos.z - me.pos.z, l = Math.hypot(dx, dz) || 0.1; if (l > s.range - 1 || Math.abs(q.pos.y - me.pos.y) > 1.4 || Math.abs(wrap(Math.atan2(dx, dz) - a)) > s.half * 0.8) continue;
+      const w = world.raycast(me.pos.x, me.pos.y + 1.2, me.pos.z, dx / l, 0, dz / l, l - 0.3); if (!w || w.brk >= 0) n++;
+    }
+    return n;
+  }
+  function singer(dt) {
+    const s = def.finale, full = me.encore >= def.encore;
+    if (visible) { predict(me.state === 'finale' ? 0.15 : def.note.windup + d / def.note.speed, q); lookAt(q.x, q.y + aimH, q.z, true); }
+    else if (clock - lastSeen < 2.2) lookAt(b.x, b.y + 1.0, b.z, false); else lookTravel();
+    if (me.state !== 'normal') { move(-ux, -uz); return; }
+    restyle(dt); evadeAge += dt; aimWait -= dt; coverShot -= dt;
+    const spent = melee && (sinceCharge < 2.3 || p.state === CODE.stun || p.state === CODE.slamLand), effD = pathDist(), slip = me.cd.secondary <= 0;
+    const caster = p.state === CODE.chant || p.state === CODE.gesture || p.state === CODE.shrine || p.state === CODE.tide || p.state === CODE.wall || (p.scoped && p.charge > 0.4);
+    // 謝幕曲：打斷原地蓄力、一次掃到兩人以上、對手貼臉或殘血時果斷交出
+    if (me.cd.e <= 0 && me.throwT <= 0 && d < s.range - 1.5 && !shielded() && !p.shield && (visible || p.state === CODE.chant)) {
+      if (p.state === CODE.chant) lookAt(b.x, b.y + 1, b.z, false);
+      const lined = Math.abs(wrap(Math.atan2(b.x - me.pos.x, b.z - me.pos.z) - yaw)) < s.half * 0.6, n = lined ? crowdIn(yaw) : 0;
+      if (n > 0) {
+        const want = 0.3 + (caster ? 9 : 0) + (n > 1 ? 5 : 0) + (d < 5 ? 1.2 : 0) + (foe.hp < 40 ? 0.8 : 0) + (me.hp < 40 ? 0.8 : 0) + (sinceDash < 1.5 ? 0.6 : 0);
+        if (rng() < (sk.finaleP / Math.min(2.5, ez)) * want * dt) { it.ePressed = true; mover.stop(); return; }
+      }
+    }
+    // 護罩：貼身、雷射鎖定、被連射或血量偏低時
+    if (slip) {
+      const danger = (visible && d < (melee ? sk.near + 1 : 3.4) && !spent ? 1.4 : 0) + (laser && p.charge > 0.45 ? 1.6 : 0) + (sinceCharge < 0.3 && d < 9 ? 1.2 : 0) + Math.min(1.4, guardHeat) + (bulletT < 0.4 && bulletN > 1 ? 0.9 : 0)
+        + (visible && me.hp < 45 ? 0.5 : 0) + (full && me.hp < me.maxHp - def.aegis.heal ? 0.35 : 0) + (evadeT > 0 && evadeKind !== 2 ? 0.8 : 0);
+      if (danger > 0.3 && rng() < (sk.aegisP / Math.max(1, ez * 0.6)) * danger * dt) { it.shiftPressed = true; guardHeat = 0; if (d < flee + 2) { kiteT = Math.max(kiteT, 1.6); kiteCD = 0; planT = 0; } return; }
+    }
+    if (evadeT > 0) { evadeT -= dt; if (evadeKind === 2 && me.onGround && evadeAge > 0.3 - Math.min(0.2, sk.react * 0.5)) it.jump = true; }
+    if (visible && me.cd.primary <= 0 && me.throwT <= 0 && aimWait <= 0 && !shielded() && d < 27 && aimed(1.2, 0.06)) { it.primary = true; aimWait = def.cd.primary * Math.max(1, ez * 0.8) + rand(0, 1) * sk.aimDelay * ez; headAim = rng() < sk.headP; }
+    else if (me.cd.primary <= 0 && me.throwT <= 0 && aimWait <= 0 && behindGate(dt) && aimed(1.6)) { it.primary = true; aimWait = def.cd.primary + rand(0.1, 0.1 + sk.aimDelay * ez); }
+    // 剛躲進掩體：用強化版的震波炸掩體邊緣
+    else if (full && !visible && clock - lastSeen < 1.4 && d < 20 && coverShot <= 0 && me.cd.primary <= 0 && me.throwT <= 0 && aimed(1.6)) { coverShot = 1.5; if (rng() < sk.respond) { it.primary = true; aimWait = def.cd.primary + rand(0, sk.aimDelay * ez); } }
+    if (evadeT > 0 && evadeKind !== 3) { strafe = (me.pos.x - p.x) * -uz + (me.pos.z - p.z) * ux >= 0 ? 1 : -1; mover.stop(); move(-ux * 0.5 - uz * strafe * 0.85, -uz * 0.5 + ux * strafe * 0.85); return; }
+    kite(dt, effD, spent);
+    roam(dt, effD);
+    if (visible && !mover.busy && me.onGround && rng() < 0.12 * dt) it.jump = true;
+  }
+
   // ── 鋼鐵戰士：對槍手架盾推進、看到原地詠唱就撞斷、崖邊或殘血果斷開狂怒 ──
   let guardWant = 1, eRoll = 0;
   // 沿 (x, z) 衝 len 公尺會不會掉下去
@@ -995,7 +1043,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     b.x = g.x; b.z = g.z; b.y = g.y; lookAt(g.x, g.y + 0.9, g.z, false);
     if (l < 1.1) probeN++;
     // 先朝那叢草試探幾發
-    if (probeShot && clock - lastSeen < 2.4 && l < 13 && (def.ak || def.bolt || def.mbolt || def.slash) && me.throwT <= 0 && Math.abs(wrap(wantYaw - yaw)) < 0.06 && world.clear(me.pos.x, me.pos.y + def.eye, me.pos.z, g.x, g.y + 0.9, g.z)) { it.primary = true; move(-uz * strafe * 0.5, ux * strafe * 0.5); return; }
+    if (probeShot && clock - lastSeen < 2.4 && l < 13 && (def.ak || def.bolt || def.mbolt || def.slash || def.note) && me.throwT <= 0 && Math.abs(wrap(wantYaw - yaw)) < 0.06 && world.clear(me.pos.x, me.pos.y + def.eye, me.pos.z, g.x, g.y + 0.9, g.z)) { it.primary = true; move(-uz * strafe * 0.5, ux * strafe * 0.5); return; }
     mover.goTo(g.x, g.z, g.y, 0.8); follow(dt); if (!mover.has && l > 1) move((g.x - me.pos.x) / l, (g.z - me.pos.z) / l);
   }
   function runErrand(dt) {
@@ -1003,7 +1051,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     const l = Math.hypot(e.x - me.pos.x, e.z - me.pos.z), gone = e.ball ? !match.balls.some(q => q.id === e.ball) : e.plant ? e.plant.t > 0 : false;
     if (errandT <= 0 || gone || me.state !== 'normal' || (e.hide && visible && d < 5) || (!e.hide && visible && d < 2.4)) { errand = null; errandCD = gone ? 0 : rand(2.5, 5); mover.stop(); return false; }
     if (visible) lookAt(b.x, b.y + aimH, b.z, true); else if (e.hide && l < 1) lookAt(b.x, b.y + 1, b.z, false); else lookTravel();
-    if (visible && (def.ak || def.bolt || def.mbolt) && !e.hide && me.cd.primary <= 0 && me.throwT <= 0 && aimed(1.6)) it.primary = true;
+    if (visible && (def.ak || def.bolt || def.mbolt || def.note) && !e.hide && me.cd.primary <= 0 && me.throwT <= 0 && aimed(1.6)) it.primary = true;
     if (e.plant && l < 1.5) it.fPressed = true;
     if (l > (e.hide ? 0.6 : 0.2)) { mover.goTo(e.x, e.z, e.y, 0.9); follow(dt); if (!mover.has) move((e.x - me.pos.x) / l, (e.z - me.pos.z) / l); }
     return true;
@@ -1059,7 +1107,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       lookAt(P.x + v2.x * 5, P.y + def.eye, P.z + v2.z * 5, false);
       if (Math.abs(wrap(Math.atan2(v2.x, v2.z) - yaw)) < 0.5 && here > -6.2) { if (me.cd.e <= 0) it.ePressed = true; else if (me.cd.secondary <= 0) it.shiftPressed = true; }
     }
-    else if (me.cd.secondary <= 0 && here > -6.2) { it.shiftPressed = true; }
+    else if (!isSinger && me.cd.secondary <= 0 && here > -6.2) { it.shiftPressed = true; }
   }
 
   function unstick(dt) {
@@ -1088,7 +1136,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
         tick = (tick + 1) % 5;
         if (rift) riftSense(dt);
         if (errand && runErrand(dt)) { /* 撿補品或躲草叢 */ } else if (hid && clock - lastSeen > 0.35 && me.state === 'normal' && me.onGround) search(dt);
-        else if (isFrog) frog(dt); else if (isSniper) sniper(dt); else if (isBrawler) fighter(dt); else if (isMage) mage(dt); else if (isSlasher) slasher(dt); else if (isRusher) rusher(dt); else if (isArcane) arcane(dt); else if (isIron) bruiser(dt); else rifle(dt);
+        else if (isFrog) frog(dt); else if (isSniper) sniper(dt); else if (isBrawler) fighter(dt); else if (isMage) mage(dt); else if (isSlasher) slasher(dt); else if (isRusher) rusher(dt); else if (isArcane) arcane(dt); else if (isIron) bruiser(dt); else if (isSinger) singer(dt); else rifle(dt);
         if (dodgeT > 0 && !lockMove && !mover.busy && me.state === 'normal') { mvx = dodgeX; mvz = dodgeZ; }
         if (avertT > 0 && me.state !== 'charge') lookAt(avertX, me.pos.y + def.eye, avertZ, false);
         if (!lockMove) { unstick(dt); guard(); }

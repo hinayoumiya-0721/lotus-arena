@@ -3,8 +3,9 @@ export const ACTIONS = [      // [動作, 說明, 預設鍵, 分組]
   ['fwd', '前進', 'KeyW', '移動'], ['back', '後退', 'KeyS', '移動'], ['left', '向左', 'KeyA', '移動'], ['right', '向右', 'KeyD', '移動'], ['jump', '跳躍', 'Space', '移動'], ['dash', '瞬移、舉盾、衝撞', 'ShiftLeft', '移動'],
   ['fire', '主要攻擊', 'Mouse0', '戰鬥'], ['alt', '次要技能', 'Mouse2', '戰鬥'], ['s1', '技能 1', 'Digit1', '戰鬥'], ['s2', '技能 2', 'Digit2', '戰鬥'], ['s3', '技能 3', 'Digit3', '戰鬥'], ['s4', '技能 4', 'Digit4', '戰鬥'],
   ['e', '特殊技能', 'KeyE', '戰鬥'], ['g', '投擲、嘲諷', 'KeyG', '戰鬥'], ['r', '換彈', 'KeyR', '戰鬥'], ['swap', '換武器', 'KeyQ', '戰鬥'],
-  ['use', '互動', 'KeyF', '其他'], ['view', '切換視角', 'KeyV', '其他'], ['boxes', '顯示碰撞箱', 'KeyH', '其他'], ['tdummy', '訓練場：木樁動作', 'KeyX', '其他'], ['tcd', '訓練場：無限技能', 'KeyC', '其他'], ['treset', '訓練場：重設', 'KeyT', '其他'],
+  ['use', '互動', 'KeyF', '其他'], ['view', '切換視角', 'KeyV', '其他'], ['song', '下一首歌', 'KeyM', '其他'], ['songb', '上一首歌', 'KeyN', '其他'], ['boxes', '顯示碰撞箱', 'KeyH', '其他'], ['tdummy', '訓練場：木樁動作', 'KeyX', '其他'], ['tcd', '訓練場：無限技能', 'KeyC', '其他'], ['treset', '訓練場：重設', 'KeyT', '其他'],
 ];
+const ADDED = new Set(['song', 'songb']), has = o => ACTIONS.every(([id]) => ADDED.has(id) || typeof o[id] === 'string');
 const STORE = 'lotus-keys', DEFAULTS = Object.fromEntries(ACTIONS.map(([id, , code]) => [id, code]));
 // 沒有另外指定時，右 Shift 和數字鍵盤等同主鍵
 const ALIAS = { ShiftRight: 'ShiftLeft', Numpad1: 'Digit1', Numpad2: 'Digit2', Numpad3: 'Digit3', Numpad4: 'Digit4' };
@@ -16,7 +17,9 @@ export const allowed = c => Object.hasOwn(NAMES, c) || /^(Key[A-Z]|Digit\d|Numpa
 let binds = { ...DEFAULTS }, map = {};
 const listeners = new Set(), index = () => { map = Object.fromEntries(Object.entries(binds).map(([id, c]) => [c, id])); };
 export const valid = o => !!o && typeof o === 'object' && ACTIONS.every(([id]) => typeof o[id] === 'string' && allowed(o[id])) && new Set(ACTIONS.map(([id]) => o[id])).size === ACTIONS.length;
-try { const o = JSON.parse(globalThis.localStorage?.getItem(STORE) || 'null'); if (valid(o)) binds = Object.fromEntries(ACTIONS.map(([id]) => [id, o[id]])); } catch { /* 讀不到就用預設鍵 */ }
+// 舊存檔沒有後來新增的動作：補上預設鍵，被用掉了就找一個空的字母鍵
+function fill(o) { const used = new Set(Object.values(o)); if (!has(o)) return; for (const [id, , code] of ACTIONS) if (ADDED.has(id) && o[id] === undefined) { const c = !used.has(code) ? code : [...'BJKLPOIUYZMN'].map(k => 'Key' + k).find(k => !used.has(k)); if (c) { o[id] = c; used.add(c); } } }
+try { const o = JSON.parse(globalThis.localStorage?.getItem(STORE) || 'null'); if (o && typeof o === 'object') fill(o); if (valid(o)) binds = Object.fromEntries(ACTIONS.map(([id]) => [id, o[id]])); } catch { /* 讀不到就用預設鍵 */ }
 index();
 const changed = () => { index(); try { if (isDefault()) globalThis.localStorage?.removeItem(STORE); else globalThis.localStorage?.setItem(STORE, JSON.stringify(binds)); } catch { /* 無痕模式：只在這次有效 */ } for (const f of listeners) f(); };
 

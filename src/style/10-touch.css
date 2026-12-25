@@ -42,3 +42,5 @@
 .vs-ui.is-touch .top { left: var(--sl); transform: none; width: min(calc(100% - var(--sl) - var(--sr) - 60px), calc(var(--u) * 78)); }
 @media (min-width: 900px) and (min-height: 600px) { .vs-ui.is-touch .top { width: min(calc(100% - var(--sl) - var(--sr) - 76px), calc(var(--u) * 78)); } }
 
+/* 旋律歌者滿層：下一招會強化，三顆技能鈕一起亮 */
+.vs-touch.hot .tb:is(.tb-primary, .tb-secondary, .tb-e) { box-shadow: 0 0 0 3px #ffe08a, 0 0 16px 4px rgba(255, 190, 70, .85); }

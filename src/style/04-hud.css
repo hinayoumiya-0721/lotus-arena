@@ -40,6 +40,10 @@
 .vs-ui .is-hide .st.hide, .vs-ui .is-lost .st.lost { display: block; }
 .vs-ui .is-lost .bar, .vs-ui .is-lost .hpn, .vs-ui .f3.lost .hb { visibility: hidden; }
 .vs-ui .is-lost .st:not(.lost) { display: none; }
+.vs-ui .st.encore { background: linear-gradient(90deg, #ffe08a, #ffb52e); color: #4a2606; }
+.vs-ui .st.aegis { background: #2d86a4; color: #eafcff; }
+.vs-ui .st.charm { background: #e0508e; color: #fff; }
+.vs-ui .is-encore .st.encore, .vs-ui .is-aegis .st.aegis, .vs-ui .is-charm .st.charm { display: block; }
 .vs-ui .is-guard .st.guard, .vs-ui .is-rage .st.rage { display: block; }
 .vs-ui .st.exhausted { background: #4a3a42; color: #f4dce0; }
 .vs-ui .is-shield .st.shield, .vs-ui .is-slow .st.slow, .vs-ui .is-steady .st.steady, .vs-ui .is-frenzy .st.frenzy, .vs-ui .is-chant .st.chant, .vs-ui .is-exhausted .st.exhausted { display: block; }

@@ -7,6 +7,14 @@ const svg = (body, vb = '0 0 48 48') => `<svg class="i" viewBox="${vb}" aria-hid
 const RUNNER = '<circle cx="31" cy="8.5" r="4.6" fill="currentColor" stroke="none"/><path d="M28 16 22.5 27M27.5 17.5 35 23l5-4.500M26.500 17.500 17 18l-4 6M22.500 27l8.500 4-1 10M22.500 27 16 34.500l-9-.5"/>';
 
 export const ICONS = {
+  // 音律彈：連音符＋尾跡
+  note: svg(`<path d="M1 33l10-4M0 24l8-3M4 42l8-4" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" opacity=".6"/><path d="M19 10l22-6v25h-4.500V13.500L23.500 17v20H19Z" fill="currentColor"/><ellipse cx="17.500" cy="37" rx="6.500" ry="5" fill="var(--i2)"/><ellipse cx="35" cy="29.500" rx="6.500" ry="5" fill="var(--i2)"/>`),
+  // 安可護罩：麥克風外一圈音波
+  aegis: svg(`<circle cx="24" cy="24" r="20.500" fill="none" stroke="currentColor" stroke-width="2.800"/><circle cx="24" cy="24" r="14.800" fill="none" stroke="var(--i2)" stroke-width="2.200" stroke-dasharray="8 4.500"/><circle cx="24" cy="18.500" r="6" fill="currentColor"/><path d="M19.500 25h9l-2.300 12h-4.400Z" fill="var(--i2)"/><path d="M19 18.500h10" stroke="var(--i3)" stroke-width="1.500"/>`),
+  // 盛大謝幕曲：往前推開的三道音浪＋愛心
+  finale: svg(`<g fill="none" stroke-linecap="round"><path d="M12 17c4.500 4 4.500 10 0 14" stroke="var(--i2)" stroke-width="3.200"/><path d="M20 11c9 7.500 9 18.500 0 26" stroke="currentColor" stroke-width="3.600"/><path d="M29 5c14 11 14 27 0 38" stroke="currentColor" stroke-width="4"/></g><circle cx="5" cy="24" r="3.600" fill="var(--i2)"/><path d="M40 8.500c-1.300-2.800-5.500-1.500-4.800 1.800.6 2.400 2.700 3.700 4.800 5.500 2.100-1.800 4.200-3.100 4.800-5.500.700-3.300-3.500-4.600-4.800-1.800Z" fill="var(--i2)"/>`),
+  // 三重奏（被動）：三顆音符組成的星
+  trio: svg(`<path d="M24 3l5.500 12.500L43 17l-10 9 3 14-12-7-12 7 3-14-10-9 13.500-1.500Z" fill="currentColor"/><path d="M21.500 17l8-2.300v11h-2.500v-7l-3 .9V28h-2.500Z" fill="var(--i3)"/><circle cx="21" cy="28" r="2.600" fill="var(--i3)"/><circle cx="27" cy="26" r="2.600" fill="var(--i3)"/>`),
   // 大肚衝撞：前傾的大肚身形＋速度線＋撞擊弧
   charge: svg(`<path d="M2 17h9M0 25h9M3 33h9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".6"/>
     <path d="M30 3.500c5.200 0 8 3.600 7.800 8 3.800 3.200 5.200 8 4 13.500C40.300 32.500 34.500 37 27 37c-8.500 0-14-5.500-14-12.500 0-6 3.600-9.600 7.600-12.200C22 7 25 3.500 30 3.500Z" fill="currentColor"/>
@@ -153,6 +161,13 @@ export const FACES = {
     <path d="M17 24c0-8 6-12 15-12s15 4 15 12v9c0 10-7 18-15 18s-15-8-15-18Z" fill="#7a4d33"/>
     <path d="M17 34c3 3 6 2 9 1h12c3 1 6 2 9-1 0 11-6 19-15 19s-15-8-15-19Z" fill="#1c1310"/><path d="M15 26C13 11 21 5 32 5s19 6 17 21l-5-7H20Z" fill="#1c1310"/>
     <path d="M20 28l9 2M44 28l-9 2" stroke="#1c1310" stroke-width="2.4"/><circle cx="25.500" cy="32" r="1.900" fill="#ffd9a0"/><circle cx="38.500" cy="32" r="1.900" fill="#ffd9a0"/>`, '0 0 64 64'),
+  // 旋律歌者（算圖失敗時的備用圖）
+  melody_support: svg(`<rect width="64" height="64" fill="#12303c"/><path d="M0 0h40L18 64H0Z" fill="#2f6f86"/>
+    <path d="M4 66c1-12 10-17 28-17s27 5 28 17Z" fill="#26343f"/><path d="M25 49h14l-7 14Z" fill="#eef4f6"/>
+    <path d="M18 23c0-7 6-11 14-11s14 4 14 11v9c0 10-7 17-14 17s-14-7-14-17Z" fill="#ecc7a8"/>
+    <path d="M15 27C12 13 21 6 33 6s19 8 16 21l-4-9c-8 1-15-1-20-4-2 4-5 6-7 7Z" fill="#2a2f38"/>
+    <path d="M21 28l8 1M43 28l-8 1" stroke="#23262c" stroke-width="2"/><circle cx="25.500" cy="32" r="1.900" fill="#1d2a33"/><circle cx="38.500" cy="32" r="1.900" fill="#1d2a33"/><path d="M27 41q5 3.500 10 0" fill="none" stroke="#a85a50" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="50" cy="46" r="6" fill="#dff3f8"/><path d="M47 51l-6 12 5 2 5-12Z" fill="#5f7f8c"/>`, '0 0 64 64'),
   // 惠惠（算圖失敗時的備用圖）
   arcane_mage: svg(`<rect width="64" height="64" fill="#4a1018"/><path d="M0 0h40L18 64H0Z" fill="#7c1824"/>
     <path d="M8 66c2-11 10-15 24-15s22 4 24 15Z" fill="#b82a2a"/>
@@ -197,6 +212,10 @@ const art = (bg, body) => svg(`<rect width="64" height="64" fill="url(#${bg})"/>
 const spiral = (a0, r0, r1, turn) => { let d = ''; for (let i = 0; i <= 18; i++) { const t = i / 18, r = r0 + (r1 - r0) * t, a = a0 + turn * t; d += `${i ? 'L' : 'M'}${(32 + Math.cos(a) * r).toFixed(1)} ${(32 + Math.sin(a) * r).toFixed(1)}`; } return d; };
 const hex = (r, cx = 32, cy = 32) => 'M' + [0, 1, 2, 3, 4, 5].map((k) => `${(cx + r * Math.sin(k * Math.PI / 3)).toFixed(1)} ${(cy - r * Math.cos(k * Math.PI / 3)).toFixed(1)}`).join('L') + 'Z';
 export const ART = {
+  note: art('b-red', `<g filter="url(#a-glow)"><path d="M2 46l16-7M0 34l14-5M6 57l12-6" stroke="url(#a-fade)" stroke-width="3" stroke-linecap="round"/><path d="M27 14l27-7v32h-5V18l-17 4.500V46h-5Z" fill="url(#a-gold)"/><ellipse cx="25" cy="47" rx="8" ry="6" fill="url(#a-gold)"/><ellipse cx="47" cy="40" rx="8" ry="6" fill="url(#a-gold)"/></g><path d="M29 16l23-6v4l-23 6Z" fill="#fff8e4"/>`),
+  aegis: art('b-gold', `<g filter="url(#a-glow)" fill="none" stroke="url(#a-gold)"><circle cx="32" cy="32" r="25" stroke-width="3"/><circle cx="32" cy="32" r="18.500" stroke-width="2" stroke-dasharray="9 5"/></g><g filter="url(#a-glow)"><circle cx="32" cy="24" r="8" fill="#fff3d0"/><path d="M26 32h12l-3 18h-6Z" fill="url(#a-gold)"/></g><path d="M25 23h14M27 19h10M27 27h10" stroke="#a8641c" stroke-width="1.200"/>`),
+  finale: art('b-red', `<g filter="url(#a-glow)" fill="none" stroke="url(#a-gold)" stroke-linecap="round"><path d="M20 24c6 5 6 11 0 16" stroke-width="4"/><path d="M30 16c12 9 12 23 0 32" stroke-width="4.600"/><path d="M41 8c18 13 18 35 0 48" stroke-width="5.200"/></g><circle cx="10" cy="32" r="8" fill="url(#a-core)"/><path d="M50 27c-2-4-8-2-7 2.500 1 3.500 4 5.500 7 8 3-2.500 6-4.500 7-8 1-4.500-5-6.500-7-2.500Z" fill="#fff3d8"/>`),
+  trio: art('b-dark', `<g filter="url(#a-glow)"><path d="M32 6l7 15 16 2-12 11 4 17-15-9-15 9 4-17L9 23l16-2Z" fill="url(#a-gold)"/></g><path d="M29 25l10-3v14h-3v-9l-4 1.200V39h-3Z" fill="#3a1408"/>`),
   push: art('b-gold', `<g filter="url(#a-glow)"><path d="M2 20 30 28M0 32h30M2 44l28-8" stroke="url(#a-fade)" stroke-width="2.2"/><path d="M27 14c9 10 9 26 0 36 4-11 4-25 0-36Z" fill="url(#a-gold)" opacity=".7"/><path d="M35 8c13 14 13 34 0 48 6-15 6-33 0-48Z" fill="url(#a-gold)" opacity=".9"/><path d="M44 3c18 17 18 41 0 58 9-18 9-40 0-58Z" fill="#fff6dc"/></g><circle cx="24" cy="32" r="13" fill="url(#a-core)"/><path d="m55 12 5-4-2 6ZM58 50l5 5-7-2ZM50 5l2-4 1 5Z" fill="#ffd48a"/>`),
   buffer: art('b-teal', `<g filter="url(#a-glow)"><path d="${hex(26)}" fill="#45d3c1" fill-opacity=".16" stroke="url(#a-teal)" stroke-width="2.2"/></g><path d="M32 6v52M9.500 19l45 26M54.500 19l-45 26" stroke="#bffcf0" stroke-width=".7" opacity=".5"/><path d="M32 6 54.500 19 32 32 9.500 19Z" fill="#fff" opacity=".13"/>
     <g transform="translate(-9 0)" fill="#63e6d2" opacity=".28"><circle cx="37" cy="18" r="4.600"/><path d="m34 23 7 5 7-2 1 3-9 4-4-2-2 7 8 5-2 11-4-1 1-8-9-5-6 7-9 1v-4l7-1 6-9 2-8-5 2-3 6-3-1 3-8Z"/></g><g filter="url(#a-glow)"><circle cx="37" cy="18" r="4.600" fill="#f4fffc"/><path d="m34 23 7 5 7-2 1 3-9 4-4-2-2 7 8 5-2 11-4-1 1-8-9-5-6 7-9 1v-4l7-1 6-9 2-8-5 2-3 6-3-1 3-8Z" fill="url(#a-teal)"/></g>`),
@@ -221,7 +240,7 @@ export const ART = {
 };
 export const HP_ICON = svg('<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13Z" fill="currentColor"/>');
 // 電腦版 HUD 佈局：cs＝射擊遊戲式，lol＝MOBA 式；沒列出的角色與觸控裝置用原本的佈局
-export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol' };
-export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e' };
+export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol', melody_support: 'lol' };
+export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e', note: 'primary', chord: 'primary', encore: 'secondary', finale: 'e' };
 
 export const icon = (name) => ICONS[name] || '';

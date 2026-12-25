@@ -15,7 +15,7 @@ export function dummyThink(dt) {
   return { ...emptyIntent(), yaw, pitch: 0, mx: t.dummy === 'walk' ? (time % 3.2 < 1.6 ? 1 : -1) * 0.75 : 0, jump: t.dummy === 'jump' && time % 1.5 < 0.05 };
 }
 export function resetTraining() {
-  const m = G.match; m.orbs.length = m.nades.length = m.wells.length = m.walls.length = m.runes.length = 0;
+  const m = G.match; m.orbs.length = m.nades.length = m.wells.length = m.walls.length = m.runes.length = m.waves.length = 0;
   for (const id of m.world.mendCovers()) stage.setBroken?.(id, false);
   for (const f of m.fighters) m.respawn(f);
   m.resetPlants(); stage.reset?.();

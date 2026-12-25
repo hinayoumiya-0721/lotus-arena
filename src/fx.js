@@ -11,6 +11,7 @@ import { fakerFX } from './fx-faker.js';
 import { slashFX } from './fx-slash.js';
 import { mageFX } from './fx-mage.js';
 import { ironFX } from './fx-iron.js';
+import { melodyFX } from './fx-melody.js';
 import { makeAtlas, makeCrackTexture } from './fx/textures.js';
 import { SPACE, ORB_VERT, ORB_FRAG, SHIELD_VERT, SHIELD_FRAG, TIDE_VERT, TIDE_FRAG, MOON_VERT, MOON_FRAG, WELL_VERT, WELL_FRAG, POLY_VERT, POLY_FRAG } from './fx/shaders-magic.js';
 import { NOOP, TAU, PAL, rnd, T, BILLBOARD, clamp, smooth, STRETCH, PLANE, tinted, MODCOL, TINT } from './fx/palette.js';
@@ -155,6 +156,7 @@ export function createFX(scene) {
   // 大面積閃光的亮度：系統設定「減少動態效果」時再減半
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1;
   let quality = 1;
+  const HOLE_LIFE = 4.5, holes = []; // 牆上還看得到的彈痕，舊的在前
   const qn = (n) => Math.max(1, Math.round(n * quality)); // 低畫質時擴充版特效的粒子數打折
   function updateSlots(dt) {
     for (const list of allSlots) for (const s of list) if (s.on) { s.u.uT.value = (s.u.uT.value + dt) % 600; s.age += dt; }
@@ -444,7 +446,7 @@ export function createFX(scene) {
 
       fx._fakerTick(dt);
       fx._slashTick(dt);
-      fx._mageTick(dt); fx._ironTick(dt);
+      fx._mageTick(dt); fx._ironTick(dt); fx._melodyTick(dt);
       chips.update(dt, 15, t);
       petals.update(dt, 4, t);
 
@@ -608,11 +610,17 @@ export function createFX(scene) {
       }
     },
 
-    impact(pos, normal) {
+    /** 子彈打中牆面。size 是彈痕大小（大狙為 1）；連射打在同一點時不重複疊彈痕，免得貼牆時整片變黑 */
+    impact(pos, normal, size = 1) {
       basis(normal || { x: 0, y: 1, z: 0 });
       const nx = v1.x, ny = v1.y, nz = v1.z, rx = v2.x, ry = v2.y, rz = v2.z, ux = v3.x, uy = v3.y, uz = v3.z;
       const { x, y, z } = pos;
-      begin(T.HOLE, PLANE, PAL.hole, 0.95); at(x, y, z); E.vx = nx; E.vy = ny; E.vz = nz; E.s0 = E.s1 = rnd(0.62, 0.85); E.rot = rnd(TAU); E.life = 4.5; E.add = 0; emit();
+      const now = uTime.value, s = rnd(0.62, 0.85) * size;
+      while (holes.length && holes[0].end <= now) holes.shift();
+      if (!holes.some((h) => h.s >= s * 0.7 && Math.hypot(h.x - x, h.y - y, h.z - z) < h.s * 0.5)) {
+        holes.push({ x, y, z, s, end: now + HOLE_LIFE });
+        begin(T.HOLE, PLANE, PAL.hole, 0.95); at(x, y, z); E.vx = nx; E.vy = ny; E.vz = nz; E.s0 = E.s1 = s; E.rot = rnd(TAU); E.life = HOLE_LIFE; E.add = 0; emit();
+      }
       begin(T.GLOW, PLANE, PAL.orange, 1); at(x, y, z); E.vx = nx; E.vy = ny; E.vz = nz; E.s0 = 0.35; E.s1 = 0.7; E.life = 0.45; E.add = 0.6; emit();
       begin(T.BURST, BILLBOARD, PAL.hot, 1); at(x + nx * 0.1, y + ny * 0.1, z + nz * 0.1); E.s0 = 0.35; E.s1 = 0.95; E.life = 0.1; E.rot = rnd(TAU); E.add = 0.25; emit();
       const spread = (s) => { const a = rnd(TAU), r = Math.sqrt(Math.random()) * s, q = Math.cos(a) * r, w = Math.sin(a) * r; E.dx = nx + rx * q + ux * w; E.dy = ny + ry * q + uy * w; E.dz = nz + rz * q + uz * w; };
@@ -917,9 +925,9 @@ export function createFX(scene) {
     },
 
     reset() {
-      P.clear(); B.clear(); S.clear(); chips.clear(); petals.clear(); fx._fakerReset(); fx._slashReset(); fx._mageReset(); fx._ironReset();
+      P.clear(); B.clear(); S.clear(); chips.clear(); petals.clear(); fx._fakerReset(); fx._slashReset(); fx._mageReset(); fx._ironReset(); fx._melodyReset();
       pDeath = bDeath = sDeath = 0; pNext = RESERVED; bNext = MAX_LASERS; sNext = 0;
-      uTime.value = 1;
+      uTime.value = 1; holes.length = 0;
       trauma = 0; fx.shakeOffset.set(0, 0, 0); fx.shakeRoll = 0;
       for (const L of lasers) if (L) { L.visible = false; L.drawn = false; }
       for (const A of auras) if (A) { A.on = false; A.level = 0; A.emit = 0; }
@@ -948,6 +956,7 @@ export function createFX(scene) {
   Object.assign(fx, fakerFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, basis, v1, v2, v3, camPos, qn, floorAt }));
   Object.assign(fx, slashFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, basis, v1, v2, v3, camPos, qn, floorAt }));
   Object.assign(fx, ironFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, puff, spark, poly, rnd, clamp, qn, floorAt }));
+  Object.assign(fx, melodyFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, poly, rnd, clamp, qn, floorAt, camPos }));
   Object.assign(fx, mageFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, basis, v1, v2, v3, camPos, qn, floorAt }));
 
   // 依角色套用外部配色。沒有主人的特效由 fx.owner 指明是誰放的
@@ -964,6 +973,7 @@ export function createFX(scene) {
     fx._slashColors(map.slash_fighter);
     fx._mageColors(map.arcane_mage);
     fx._ironColors(map.iron_warrior);
+    fx._melodyColors(map.melody_support);
     const j = map.jiyue || {}, set = (u, k, v, m = 1) => { if (v) u[k].value.set(v).multiplyScalar(m); else u[k].value.setRGB(...SPACE[k]); };
     const two = (list, pull, push, ink) => { for (const s of list) { set(s.u, 'PULL', pull, 0.28); set(s.u, 'PULL_HI', pull); set(s.u, 'PUSH', push, 0.65); set(s.u, 'PUSH_HI', push); set(s.u, 'INK', ink); } };
     two(orbs, null, j.push); two(shields, j.shield); two(tides, j.field); two(moons, j.beam, j.beam, j.beamCore); two(wells, j.pull);
@@ -973,11 +983,11 @@ export function createFX(scene) {
   function rebase() {
     P.clear(); B.clear(); S.clear(); Q.clear();
     pDeath = bDeath = sDeath = qDeath = 0;
-    uTime.value = 1;
+    uTime.value = 1; holes.length = 0;
     for (const L of lasers) if (L && L.visible) drawLaser(L);
   }
 
   P.clear(); B.clear(); S.clear(); Q.clear();
-  uTime.value = 1;
+  uTime.value = 1; holes.length = 0;
   return fx;
 }

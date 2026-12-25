@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
 import { gltfs, G, nadeMeshes, ui, live } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, fx, boxLines } from './maps.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, fx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -32,6 +32,16 @@ export function drawMagic(m) {
     if (f.rage > 0 && !f.dead && !mine && Math.random() < 0.5) fx.bladeEmber(live.actors[i].boneWorld(Math.random() < 0.5 ? 'tip_L' : 'tip_R', P));
   });
   while (bn < bulwarkFx.length) bulwarkFx[bn++].set(false);
+  // 旋律歌者：音符、護罩、音浪、節奏圈；魅惑標記任何人頭上都可能出現
+  const notes = m.orbs.filter(b => b.kind === 'note' || b.kind === 'chord');
+  for (let i = 0; i < noteFx.length; i++) { const b = notes[i]; noteFx[i].set(!!b, b?.pos, b?.vel, b?.kind === 'chord'); }
+  for (let i = 0; i < waveFx.length; i++) { const w = m.waves?.[i]; waveFx[i].set(!!w, w?.pos, w?.yaw, w?.go, w?.range, w?.big); }
+  for (let i = 0; i < charmFx.length; i++) {
+    const f = m.fighters[i], out = !f || f.dead || f.gone, mine = i === G.me && G.blend < 0.5, sing = !out && !!f.def.note;
+    charmFx[i].set(!out && f.state === 'charm' && !mine, f?.view, f?.h);
+    aegisFx[i].set(sing && f.aegis > 0, f?.view, sing ? f.ward / f.def.aegis.absorb : 1, mine);
+    beatFx[i].set(sing && !f.unseen && f.pos.y > -3, f?.view, f?.encore);
+  }
   const orbs = m.orbs.filter(b => !b.kind), bolts = m.orbs.filter(b => b.kind === 'bolt'), slashes = m.orbs.filter(b => b.kind === 'slash'), fugas = m.orbs.filter(b => b.kind === 'fuga'), mbolts = m.orbs.filter(b => b.kind === 'mbolt');
   for (let i = 0; i < boltFx.length; i++) { const b = bolts[i]; boltFx[i].set(!!b, b?.pos, b?.vel); }
   for (let i = 0; i < slashFx.length; i++) { const b = slashes[i]; slashFx[i].set(!!b, b?.pos, b?.vel, b?.tilt || 0); }
