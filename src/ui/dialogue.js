@@ -21,13 +21,13 @@ export const DIALOGUE_BANK = {
 // 哪個事件算「開大／招牌技」
 export const CAST_ON = { faker: 'wallStart', jiyue: 'tideStart', slash_fighter: 'shrineStart', niko: 'steady', kangshen: 'gesture', donk: 'slide', nailong: 'slamUp', arcane_mage: 'chantStart', iron_warrior: 'roar', melody_support: 'finaleStart', defense_dragon: 'think', misumi_uika: 'log' };
 
-// 對位彩蛋：on 為事件；by 出手的人、to 承受的人；who 由誰開口（預設出手的人）；when 為額外條件
+// 對位彩蛋：id 存進玩家的圖鑑紀錄（不要改）；hint 是圖鑑裡的提示；on 為事件；by 出手的人、to 承受的人；who 由誰開口（預設出手的人）；when 為額外條件
 export const EGGS = [
-  { on: 'death', by: 'niko', to: 'faker', text: '喔喔喔！！尼科打飛科，這把算跨界奪冠吧？' },
-  { on: 'death', by: 'slash_fighter', to: 'jiyue', when: (e, c) => c.map === 'shinjuku', text: '恭喜，現在是 2.5 條悟了。' },
-  { on: 'hurt', by: 'arcane_mage', to: 'defense_dragon', who: 'to', when: (e, c, to) => e.kind === 'meteor' && !!e.block && !(to.hp <= 0), text: '抱歉，我無法協助您引爆本戰場。' },
-  { on: 'charm', by: 'melody_support', to: 'iron_warrior', when: (e, c) => !!c.andy, text: '4700 血？先來聽我唱完這首《恭喜發財》！' },
-  { on: 'hurt', by: 'misumi_uika', when: (e) => e.kind === 'log', text: '睦，幫我撞飛他！（滾木無語中）' },
+  { id: 'major', hint: '用 NiKo 擊倒 Faker', on: 'death', by: 'niko', to: 'faker', text: '喔喔喔！！尼科打飛科，這把算跨界奪冠吧？' },
+  { id: 'half', hint: '在新宿，用兩面宿儺擊倒五條悟', on: 'death', by: 'slash_fighter', to: 'jiyue', when: (e, c) => c.map === 'shinjuku', text: '恭喜，現在是 2.5 條悟了。' },
+  { id: 'refuse', hint: '惠惠的大招被 GPT娘的護盾擋下', on: 'hurt', by: 'arcane_mage', to: 'defense_dragon', who: 'to', when: (e, c, to) => e.kind === 'meteor' && !!e.block && !(to.hp <= 0), text: '抱歉，我無法協助您引爆本戰場。' },
+  { id: 'encore', hint: '用劉德華魅惑卡桑帝', on: 'charm', by: 'melody_support', to: 'iron_warrior', when: (e, c) => !!c.andy, text: '4700 血？先來聽我唱完這首《恭喜發財》！' },
+  { id: 'log', hint: '用三角初華的滾木撞到對手', on: 'hurt', by: 'misumi_uika', when: (e) => e.kind === 'log', text: '睦，幫我撞飛他！（滾木無語中）' },
 ];
 
 /** 旋律歌者目前是不是劉德華外觀（看 Mod 的顯示名稱） */
@@ -46,7 +46,7 @@ export const holdMs = (s) => Math.min(2800, 2200 + Math.max(0, [...s].length - 1
 export function lineFor(e, c) {
   const f = c.fighters[e.f], by = c.fighters[e.by];
   if (!f) return null;
-  if (by && by !== f) for (const g of EGGS) if (g.on === e.type && g.by === by.id && (!g.to || g.to === f.id) && (!g.when || g.when(e, c, f))) return { who: g.who === 'to' ? e.f : e.by, text: g.text, egg: true, rank: 3 };
+  if (by && by !== f) for (const g of EGGS) if (g.on === e.type && g.by === by.id && (!g.to || g.to === f.id) && (!g.when || g.when(e, c, f))) return { who: g.who === 'to' ? e.f : e.by, text: g.text, egg: true, id: g.id, rank: 3 };
   if (e.type === 'death') {
     // 自己在多人模式倒下、或沒有人擊殺：倒下的人說敗北台詞；其餘由擊殺者說
     if (!by || by === f || (e.f === c.me && c.fighters.length > 2)) return c.near(f) ? { who: e.f, key: 'lose', rank: 2 } : null;

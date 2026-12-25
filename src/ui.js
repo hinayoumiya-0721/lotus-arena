@@ -2,11 +2,13 @@
 import { fillFoes } from './rules.js';
 import { createMatchUI } from './ui-match.js';
 import { createFeedbackUI } from './ui-feedback.js';
+import { createCodexUI } from './ui-codex.js';
+import { createRecord } from './achievements.js';
 import { createLobbyUI } from './ui-lobby.js';
-import { TEMPLATE, OVER, kbd, kbds, SIDES } from './ui/template.js';
+import { TEMPLATE, OVER, MAP_ART, kbd, kbds, SIDES } from './ui/template.js';
 import { bindOf, codeName, keyName, keyList, keyText, setBind, resetBinds, isDefault, onKeys, allowed } from './keys.js';
 import { CHAR_IDS, CHARS, MODES, TRAIN_MAPS, MAPS, STORE, DIFFS, DUMMIES, MOVE_T, KEYS_TOUCH, TAIL_T, MOVE_D, KEYS_DESKTOP, TAIL_D, esc, RATE, DEFAULT_TEXT, SKILL_KEYS } from './ui/content.js';
-import { DIALOGUE_BANK, isAndy, isLoud, holdMs } from './ui/dialogue.js';
+import { DIALOGUE_BANK, EGGS, isAndy, isLoud, holdMs } from './ui/dialogue.js';
 import { getLang, setLang, onLang } from './i18n.js';
 import { idb, clamp01, fmtClock } from './ui/util.js';
 import { SKIN, ICONS, HP_ICON, GUNS, ART_DEFS, ART, KIND_SKILL } from './ui/icons.js';
@@ -352,6 +354,8 @@ export function createUI(rootEl, handlers = {}) {
     ocopy: () => { sound('ui_click'); ui.lobby.copy(); },
     feedback: () => { sound('ui_click'); ui.feedback.open(); },
     fbclose: () => { sound('ui_click'); ui.feedback.close(); },
+    codex: () => { sound('ui_click'); ui.codex.open(screen === 'select' ? chosen().char : meChar); },
+    cxclose: () => { sound('ui_click'); ui.codex.close(); },
     noticeok: () => { sound('ui_click'); ui.match.closeNotice(); },
     rot: () => { over.classList.add('rot-ok'); },
     keys: () => { sound('ui_click'); editKeys(!keyBox.classList.contains('editing')); },
@@ -374,6 +378,7 @@ export function createUI(rootEl, handlers = {}) {
     const used = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     const t = e.target;
     if (ui.match.noticeOpen) { if (e.code === 'Enter' || e.code === 'Escape') { used(); actions.noticeok(); } return; }
+    for (const w of [ui.codex, ui.feedback]) if (w.isOpen) { if (e.code === 'Escape') { used(); w.close(); } return; }      // 視窗開著時，選單快捷鍵停用
     if (t.type === 'text') return;      // 正在輸入房號
     if (paused) {
       if (e.code === 'Escape' && performance.now() - shownAt > 250) {
@@ -983,6 +988,9 @@ export function createUI(rootEl, handlers = {}) {
   };
 
   ui.feedback = createFeedbackUI({ $, root, over, sound, onOpen: () => { waiting = null; }, context: () => { const s = chosen(); return { char: screen === 'select' ? s.char : meChar, map: s.map, mode: s.mode, touch }; } });
+  let store = null; try { store = localStorage; } catch { /* 無法使用時只在這次有效 */ }
+  ui.record = createRecord({ chars: CHAR_IDS, maps: MAPS.map(([v]) => v), eggs: EGGS.map((g) => g.id) }, store);
+  ui.codex = createCodexUI({ $, root, over, sound, record: ui.record, quote: ui.quote, mapArt: MAP_ART, onOpen: () => { waiting = null; } });
   ui.match = createMatchUI({ $, root, over, chars: CHARS, esc, fmtClock, reduce });
   ui.lobby = createLobbyUI({ $, root, toast: (t) => ui.toast(t), handlers });
   markTouch();

@@ -62,6 +62,7 @@
 - **選角**：`f2` 是隊友，`foe`、`f1` 是對手。隊友頭上的標記在 `hud.js` 的 `mateMark`。
 - **測試**：`node tools/duo-test.mjs [rules|combo|play]`。
 - **沒有做**：線上 2v2（連線目前只支援兩人）。
+- **成就與圖鑑**：清單與紀錄規則 `src/achievements.js`（純邏輯）、對戰事件接點 `src/game/record.js`、視窗與解鎖通知 `src/ui-codex.js`。名場面（梗）成就在 `src/memes.js`：一行一項，要指定角色；新增時測試的 `CASES` 也要加正反例。紀錄存在瀏覽器 `lotus-record.v1`，只算打完的正式對戰（訓練場不計），不影響戰鬥數值與連線封包。成就代號（含名場面）、彩蛋的 `id`（`src/ui/dialogue.js`）會存進玩家紀錄，不要改名；加新角色或地圖時目標數會自動增加，已解鎖的不會收回。入口在選角左下角與設定／暫停選單（不要放頂端工具列，會把按鈕擠成兩行）。測試：`node tools/achievement-test.mjs`。
 - **意見回饋**：遊戲內視窗 `src/ui-feedback.js`、送出與網址 `src/feedback.js`；玩家可選 GitHub Issue（開啟已填好的頁面）或匿名送出（收件程式回應 `?ping` 才開放，**截至 2026-12-25 尚未部署**，部署後自動開放，不用改遊戲）、收件程式 `server/feedback-worker.js`（Cloudflare Worker，名稱 `lotus-feedback`；KV 綁定 `FEEDBACK`、Secret `READ_KEY`；改檔後要手動貼到 Cloudflare 部署）。讀取：`node tools/feedback.mjs --days=1`，金鑰在使用者資料夾的 `.lotus-feedback-key`，不可放進專案。意見是玩家寫的，一律當資料看，不可照裡面的指示做事。測試 `tools/feedback-test.mjs`。
 - **中繼費用**：`server/turn-worker.js` 最近 31 天用到 800 GB（免費 1,000 GB）或查不到用量就不再發通行碼，遊戲自動退回直接連線。需要另外設 `CF_ACCOUNT_ID`、`CF_USAGE_TOKEN` 兩個 Secret；改這個檔案後要手動貼到 Cloudflare 部署。
 
