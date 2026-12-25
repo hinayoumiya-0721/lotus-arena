@@ -17,7 +17,7 @@ mod_data = {
     'id': 'jiyue',
     'name': '五條悟 Mod',
     'version': '1.0.0',
-    'description': '將空間格鬥家（眼罩老師）外觀、技能名稱與特效配色替換為五條悟 (Satoru Gojo)',
+    'description': '將空間格鬥家（眼罩老師）外觀、技能名稱、台詞與特效配色替換為五條悟 (Satoru Gojo)',
     'displayName': '五條悟',
     'skillNames': {
         'primary': '術式反轉・赫',
@@ -37,6 +37,12 @@ mod_data = {
         'crit': '#ff1144',
         'heal': '#44aaff',
         'afterimage': '#0088ff',
+    },
+    'quotes': {
+        'select': '天上天下，唯我獨尊。……會贏喔。',
+        'cast': '41 秒即興『茈』，接好了。',
+        'win': '沒辦法，誰叫我最強呢。',
+        'lose': '……怎麼感覺腰涼涼的？（變 2.5 條）',
     },
     'glbBase64': glb_b64,
 }

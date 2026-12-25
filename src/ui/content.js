@@ -1,5 +1,6 @@
 // 角色、技能、地圖、模式與操控說明的文字
 import { FACES } from './icons.js';
+import { linesOf } from './dialogue.js';
 
 // ───────────────────────── 角色與技能文字 ─────────────────────────
 export const CHARS = {
@@ -15,7 +16,6 @@ export const CHARS = {
       { slot: 'secondary', icon: 'slam', name: '泰山壓頂', keys: ['右鍵'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    win: '肚子夠大，路就夠寬。', lose: '先去吃飽，下次再撞。',
   },
   kangshen: {
     name: '康神', role: '高機動狙擊手', intro: '遠處架大狙，近處換手槍，被貼身就閃開。打完招牌手勢，下一槍最致命。', face: FACES.kangshen,
@@ -34,7 +34,6 @@ export const CHARS = {
       { slot: 'e', icon: 'gesture', name: '招牌手勢', keys: ['E'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    win: '康神開播了 真的假的?', lose: '手還熱著，再開一局。',
   },
   jiyue: {
     name: '五條悟', role: '無下限術師', intro: '靠拳頭和引力說話的格鬥家。近身連拳，遠處一掌推開；把人拉到面前連打，招式接得越多傷害越高，最後用坍縮波收尾。', face: FACES.jiyue,
@@ -53,7 +52,6 @@ export const CHARS = {
       { slot: 'e', icon: 'collapse', name: '虛式・茈', keys: ['4'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    win: '今天這堂課，就上到這裡。', lose: '這題我也得回去再算算。',
   },
   niko: {
     name: 'NiKo', role: '精準步槍手', intro: '停穩才開槍的步槍手。AK 壓制、沙鷹點頭，急停橫移後瞬間打出精準一擊。', face: FACES.niko,
@@ -69,7 +67,6 @@ export const CHARS = {
       { slot: 'secondary', icon: 'strafe', name: '急停橫移', keys: ['右鍵', 'Shift'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    win: '先停穩，再開槍。', lose: '準星沒歪，是桌子歪了。',
   },
   donk: {
     name: 'donk', role: '高速突破手', intro: '停下來就輸了。邊跑邊掃、丟閃貼臉、滑步橫切出去，把每個轉角都變成自己的主場。', face: FACES.donk,
@@ -87,7 +84,6 @@ export const CHARS = {
       { slot: 'g', icon: 'roar', name: 'LAN 咆哮', keys: ['G'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    win: '衝啊啊啊啊！', lose: '下一波，我還是第一個進去。',
   },
   faker: {
     name: 'Faker', role: '不死大魔王', intro: '冷靜到讓人發毛的中距離法師。脈衝連發又快又痛，看準致命一擊再閃現躲開；一旦你站到崖邊，他會先比個「噓」。', face: FACES.faker,
@@ -104,7 +100,6 @@ export const CHARS = {
       { slot: 'g', icon: 'hush', name: '噓', keys: ['4'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    win: '噓…', lose: '再來一局，我已經知道怎麼贏了。',
   },
   slash_fighter: {
     name: '兩面宿儺', role: '詛咒之王', intro: '高侵略性的斬擊專家。遠程高速斬波強拆掩體，瞬步貼臉後三連重斬壓制；展開領域以密集亂斬與火焰箭收頭。', face: FACES.slash_fighter,
@@ -119,7 +114,6 @@ export const CHARS = {
       { slot: 'e', icon: 'shrine', name: '伏魔御廚子', keys: ['3'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    win: '連當我熱身都不夠。', lose: '有點意思。',
   },
   arcane_mage: {
     name: '惠惠', role: '紅魔族大法師', intro: '以赤紅魔彈中距周旋，危急時撤步閃爍留陣減速。詠唱完成後施放覆蓋半場的爆裂魔法摧毀掩體，代價是強制魔力耗盡趴地硬直。', face: FACES.arcane_mage,
@@ -134,8 +128,6 @@ export const CHARS = {
       { slot: 'e', icon: 'meteor', name: '爆裂魔法', keys: ['3'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    cast: '吾乃惠惠！⋯⋯Explosion！', exhausted: '魔力耗盡⋯⋯',
-    win: '今日一發，滿意！', lose: '今天的魔力⋯⋯用完了⋯⋯',
   },
   iron_warrior: {
     name: '卡桑帝', role: '納祖瑪之傲', intro: '血量厚實的納祖瑪守護者。架起恩托浮頂著子彈推進，蓄力開闢之路撞飛打斷施法；殘血或崖邊展開全盛姿態，卸下防禦以利刃全力換血。', face: FACES.iron_warrior,
@@ -151,8 +143,6 @@ export const CHARS = {
       { slot: 'e', icon: 'rampage', name: '全盛姿態', keys: ['3'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    select: '4700 血、329 護甲、201 魔抗，有控有位移有真傷⋯⋯這就是卡桑帝。', cast: '全盛姿態！',
-    win: '4700 血、329 護甲、201 魔抗，有控有位移有真傷⋯⋯這就是卡桑帝。', lose: '盾裂了⋯⋯下次再扛。',
   },
   melody_support: {
     name: '旋律歌者', role: '舞台控場者', intro: '用歌聲戰鬥的中距離法師。每放兩招就累積出一次強化，用音律彈騷擾、用護罩拉開距離，再以謝幕曲魅惑對手反打。', face: FACES.melody_support,
@@ -168,7 +158,6 @@ export const CHARS = {
       { slot: 'e', icon: 'finale', name: '盛大謝幕曲', keys: ['3'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    cast: '最後一首，一起唱！', win: '謝謝大家，我們下次再見。', lose: '今晚的嗓子⋯⋯不太行。',
   },
   defense_dragon: {
     name: 'GPT娘', role: '防禦龍・重裝法坦', intro: '用護欄打防守反擊的龍娘。邊吐字邊穩穩推進，看準大招舉盾拒答、龍尾掃開貼身的人，再用一句「額度已滿」鎖住全場技能。', face: FACES.defense_dragon,
@@ -184,11 +173,11 @@ export const CHARS = {
       { slot: 'e', icon: 'quota', name: '額滿領域', keys: ['3'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
-    cast: '思考中⋯⋯您已達到今日使用上限，請升級方案。', win: '總結來說，這局防禦成功。需要我為您整理敗因清單嗎？', lose: '發生網路錯誤，請稍後重試。',
   },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
 export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'] };
+for (const id of Object.keys(CHARS)) Object.assign(CHARS[id], linesOf(id));      // 台詞統一寫在 dialogue.js
 export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, select: c.select || '', cast: c.cast || '', exhausted: c.exhausted || '' }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon'];

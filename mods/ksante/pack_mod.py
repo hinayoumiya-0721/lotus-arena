@@ -13,8 +13,6 @@ with open(GLB_PATH, 'rb') as f:
 
 glb_b64 = 'data:model/gltf-binary;base64,' + base64.b64encode(glb_bytes).decode('ascii')
 
-LINE = '4700 血、329 護甲、201 魔抗，有控有位移有真傷⋯⋯這就是卡桑帝。'
-
 mod_data = {
     'id': 'iron_warrior',
     'name': "卡桑帝 K'Sante Mod",
@@ -35,9 +33,10 @@ mod_data = {
         'afterimage': '#4fd8cc',
     },
     'quotes': {
-        'select': LINE,
-        'cast': '全盛姿態！',
-        'win': LINE,
+        'select': '4700 血、329 護甲、201 魔抗，準備好了嗎？',
+        'cast': '全盛姿態！拆盾換攻！',
+        'win': '有控有位移有真傷，這就是卡桑帝。',
+        'lose': '納祖瑪的驕傲……今天先下班。',
     },
     'glbBase64': glb_b64,
 }

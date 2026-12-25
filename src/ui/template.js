@@ -109,4 +109,5 @@ ${MATCH_HTML}
 <section class="scr load" aria-label="載入中"><div class="bloom">${lotus(12)}</div><div class="lt"><b>0%</b><span role="status">載入中</span></div></section>`;
 // 訊息與直向提示獨立一層，不被觸控鈕蓋住
 export const OVER = `<div class="toast" role="status" aria-live="polite"><span></span></div>
+<div class="line-say cut" role="status" aria-live="polite"><b></b><span></span></div>
 <div class="rotate" role="note">${ICONS.phone}<div><b>請將手機橫放</b><span>橫向畫面才看得到完整戰場</span></div><button class="btn" type="button" data-do="rot"><span>先直著玩</span></button></div>${NOTICE_HTML}`;

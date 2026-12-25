@@ -10,6 +10,7 @@
 | 按鍵對照與自訂鍵位 | `src/keys.js`；讀取輸入在 `src/input.js`，設定畫面在 `src/ui.js` 的 `editKeys` |
 | 電腦強弱（`SKILL`、`HANDICAP`） | `src/ai/tuning.js`；行為在 `src/ai.js` |
 | 角色介紹、技能名稱、按鍵說明 | `src/ui/content.js` |
+| 角色台詞、對位彩蛋（`DIALOGUE_BANK`、`EGGS`、`CAST_ON`） | `src/ui/dialogue.js`；何時說話在 `src/game/voice.js`；測試 `tools/dialogue-test.mjs`。內建台詞改了，`mods/*_mod.json` 與各 `pack_mod.py` 要一起改（測試會比對）。`misumi_uika`（三角初華）文本已預留，角色併入後拿掉它自己在 `content.js`、`events.js` 裡的台詞即可 |
 | 圖示／HTML 範本 | `src/ui/icons.js`、`src/ui/template.js`；介面運作在 `src/ui.js` |
 | 樣式 | `src/style/01～11-*.css`，由 `index.js` 依序接起，順序不可調換 |
 | 特效貼圖、著色器、外形、配色 | `src/fx/`；效果本體在 `src/fx.js` |
