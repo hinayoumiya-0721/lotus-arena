@@ -89,7 +89,7 @@ export const DEFS = {
     finale: { at: 0.38, time: 0.95, speed: 27, range: 15, half: 0.44, high: 2.3, damage: 22, push: 1.5, charm: [1.2, 1.6], bigRange: 3, extend: 2.5, extendMax: 9 },   // half：扇形半角（弧度）；extend：每命中一人延長的公尺數
   },
   defense_dragon: {
-    name: 'GPT娘（防禦龍）', hp: 145, r: 0.42, h: 1.82, eye: 1.66, speed: 5.7, jump: 8, weight: 1.35, armor: 0.15,      // armor：每次受傷固定減免的比例
+    name: 'GPT娘（防禦龍）', hp: 120, r: 0.42, h: 1.82, eye: 1.66, speed: 5.7, jump: 8, weight: 1.35, armor: 0.15,      // armor：每次受傷固定減免的比例
     hover: { time: 1.1, fall: 1.5, drift: 1.12 },
     cd: { primary: 0.74, secondary: 6.5, e: 28 },
     token: { count: 3, windup: 0.05, gap: 0.07, speed: 46, r: 0.13, life: 0.95, damage: 5.5, push: 0.5, parts: { head: 1.3, body: 1, limb: 0.85 }, ctxSpeed: 0.05, ctxMax: 6, ctxHold: 2.5 },      // ctx：連續命中同一人累積的上下文層數，每層彈速 +5%
@@ -107,10 +107,10 @@ export const DEFS = {
   // 三角初華：高機動脆皮外圈風箏法核（莉莉亞跑速＋蹲滑路障＋復仇滾木 cos 睦）
   misumi_uika: {
     name: '三角初華', hp: 88, speed: 6.4, jump: 7.4, r: 0.42, h: 1.66, eye: 1.50, weight: 0.9,
-    cd: { primary: 0.62, secondary: 4.5, e: 8.2, g: 0 },
-    pace: { max: 4, bonus: 0.09, hold: 3.5 },
+    cd: { primary: 0.72, secondary: 4.5, e: 8.2, g: 0 },
+    pace: { max: 4, bonus: 0.06, hold: 3.5 },
     dust: { duration: 3.5, tickEvery: 0.5, tickDmg: 1.5 },
-    guitar: { windup: 0.11, range: 6.3, inner: 3.1, halfAngle: 1.08, innerDmg: 10, outerDmg: 21, push: 3.2, outerPush: 5.2, up: 1.4, coverDmg: 1, band: 2.1, tilt: 3.4 },
+    guitar: { windup: 0.11, range: 5.8, inner: 3.1, halfAngle: 1.08, innerDmg: 10, outerDmg: 18, push: 3.2, outerPush: 5.2, up: 1.4, coverDmg: 1, band: 2.1, tilt: 3.4 },
     barrier: { hp: 45, life: 7.0, max: 2, dist: 2.15, halfW: 1.12, halfD: 0.24, height: 1.18, slideTrigger: 1.05, slideDur: 0.34, boostDur: 1.1, boostMult: 1.24, slideSpeed: 10.6 },
     log: { windup: 0.16, time: 0.38, speed: 16.5, range: 24, radius: 0.72, halfW: 1.05, damage: 16, push: 13.5, up: 4.8, sleep: 1.35, wakeBonus: 16, wakeMinDmg: 14 },
   },

@@ -30,7 +30,7 @@
 # 最新狀態（2026-12-25，GPT娘／防禦龍）
 
 - **GPT娘（`defense_dragon`）**：內建角色，沒有外部 Mod。技能在 `src/sim/dragon.js`，數值在 `DEFS.defense_dragon`，畫面在 `src/fx-dragon.js`，音效在 `src/audio/sounds-dragon.js`（程式合成）。
-  - 145 HP、`armor` 每次受傷固定減 15%；空中按住跳躍滑翔（`hover`）。左鍵三連發並累積上下文層數；右鍵拒答盾只擋正面，擋下大招或累計夠多才回血並跳字幕，龍尾同時掃開四周；E 讀條 0.9 秒後震出脈衝，附加沉默。
+  - 120 HP、`armor` 每次受傷固定減 15%；空中按住跳躍滑翔（`hover`）。左鍵三連發並累積上下文層數；右鍵拒答盾只擋正面，擋下大招或累計夠多才回血並跳字幕，龍尾同時掃開四周；E 讀條 0.9 秒後震出脈衝，附加沉默。
   - **沉默**是狀態 `mute`：鎖右鍵與 E，移動、跳、左鍵照常；倒下、換回合、時間到都會解除。電腦被沉默時不會去按右鍵和 E。
 - **模型**：`blender/defense_dragon.py` 產生（`-- export` 匯出、`-- preview 目錄 views,face,anims,fp,check` 看圖）。約 3.7 萬面、全部頂點色、無外部貼圖。外層長袖放在 `G_Body`，第一人稱只畫 `G_Arms` 的內袖，手才不會被袖子擋住。
 - **連線**：`online.js` 的 `VERSION` 是 6，新舊版不能互連。
@@ -155,6 +155,11 @@
 # 最新狀態（2026-12-24 上午，四角色版）
 
 可以玩：雙擊 `index.html`（14 MB，離線可用）。更新前的版本在 `backup-20261224-3/index.html`。
+
+## 初華削弱、GPT娘血量（2026-12-25）
+- 初華：外圈傷害 21→18、掃弦冷卻 0.62→0.72、射程 6.3→5.8（`src/fx-uika.js` 的弧光半徑要跟著改）、每層跑速 9%→6%。單砍外圈傷害幾乎不影響電腦互打勝率，要連冷卻、射程、跑速一起動。普通電腦、蓮華古城平均約 92%→85%，仍偏強。
+- GPT娘：145→120 HP（使用者指定）。同條件平均約 51%→35%（不含對初華）。
+- `tools/duo-test.mjs play` 上限放寬到 900 秒：翡翠峽谷有補血果實，NiKo 對惠惠這類殘局可能互打五分鐘以上，改動前就有，不是卡死。
 
 ## 模型與早期地圖精緻化（2026-12-25）
 - **遊戲內建模型從哪裡匯出**：惠惠 `mods/megumin/build_megumin.py`、五條悟 `mods/gojo/build_gojo.py`、宿儺 `mods/sukuna/build_sukuna.py`、卡桑帝 `mods/ksante/build_ksante.py`、劉德華 `mods/andylau/build_andylau.py`。匯出的 `*_mod.glb` 要複製到 `assets/<id>.glb`，再跑同資料夾的 `pack_mod.py`。`blender/arcane_mage.py` 等同名檔是中性底版，不要拿它蓋掉 assets。其他角色由 `blender/<id>.py` 直接匯出。

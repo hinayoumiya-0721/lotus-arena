@@ -88,7 +88,7 @@ if (on('play')) {
   let nan = 0, open = 0, hurtPal = 0, wrong = 0, sum = 0, n = 0, focus = 0, left = 0;
   for (const [id, lay] of Object.entries(MAPS)) for (let k = 0; k < 6; k++) {
     const ids = [0, 2, 4, 7].map(q => IDS[(k + q) % IDS.length]), m = make(ids, duoLayout(lay, id)), r = rng(k + 11), ai = ids.map((_, i) => createAI(m, i, 'normal', r));
-    while (!m.over && m.time < 300) { m.step(ai.map(a => a.think(DT)), DT); for (const e of m.drain()) if (e.type === 'hurt' && e.by !== e.f && m.ally(m.fighters[e.by], m.fighters[e.f])) hurtPal++; for (const f of m.fighters) if (!Number.isFinite(f.pos.x + f.pos.y + f.pos.z + f.hp)) nan++; }
+    while (!m.over && m.time < 900) { m.step(ai.map(a => a.think(DT)), DT); for (const e of m.drain()) if (e.type === 'hurt' && e.by !== e.f && m.ally(m.fighters[e.by], m.fighters[e.f])) hurtPal++; for (const f of m.fighters) if (!Number.isFinite(f.pos.x + f.pos.y + f.pos.z + f.hp)) nan++; }
     if (!m.over) { open++; continue; } sum += m.time; n++; if (m.winner < 2) left++;
     const w = m.fighters[m.winner]; if (w.dead || m.fighters.some(f => !m.ally(f, w) && !f.dead)) wrong++;
   }

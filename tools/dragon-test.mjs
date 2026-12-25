@@ -38,9 +38,9 @@ const at = (f, x, z) => Object.assign(f.pos, { x, z });
 
 if (process.argv[2] !== 'play') {
 console.log('■ 體質');
-test('145 HP、任何攻擊固定減免 15%', () => {
-  const q = duel(); assert.equal(q.a.hp, 145); q.m.hurt(q.a, 100, q.b, 'ak'); assert.equal(q.a.hp, 60); q.m.hurt(q.a, 20, q.b, 'punch'); assert.equal(q.a.hp, 43);
-  const p = duel(); for (let i = 0; i < 40; i++) p.m.hurt(p.a, 2, p.b, 'spray'); assert.equal(145 - p.a.hp, 68, '連續小傷害也要剛好 85%'); return '100 → 85、40 下 2 點 → 68';
+test('120 HP、任何攻擊固定減免 15%', () => {
+  const q = duel(); assert.equal(q.a.hp, 120); q.m.hurt(q.a, 100, q.b, 'ak'); assert.equal(q.a.hp, 35); q.m.hurt(q.a, 20, q.b, 'punch'); assert.equal(q.a.hp, 18);
+  const p = duel(); for (let i = 0; i < 40; i++) p.m.hurt(p.a, 2, p.b, 'spray'); assert.equal(120 - p.a.hp, 68, '連續小傷害也要剛好 85%'); return '100 → 85、40 下 2 點 → 68';
 });
 test('空中按住跳躍會滑翔：落得比較慢、放開就恢復', () => {
   const air = hold => { const q = duel(); q.run(DT, { jump: true }); let t = 0; while (!q.a.onGround && t < 5) { q.run(DT, { jump: hold, mx: 0.5 }); if (hold && q.a.gliding) q.g = true; t += DT; } return [t, q.g]; };
@@ -62,17 +62,17 @@ test('穿過 Dust2 中門木門剩 65% 傷害', () => {
 
 console.log('■ 政策拒答盾');
 const shielded = (foe = 'niko', gap = 6) => { const q = duel(foe, gap); q.run(0.3, SHIELD); assert.equal(q.a.state, 'refuse'); return q; };
-test('按下去的同一格就生效，1.3 秒後結束', () => { const q = duel(); q.run(DT, SHIELD); assert.equal(q.a.state, 'refuse'); q.m.hurt(q.a, 40, q.b, 'shot'); assert(145 - q.a.hp <= 6); q.run(1.25); assert.equal(q.a.state, 'refuse'); q.run(0.1); assert.equal(q.a.state, 'normal'); });
+test('按下去的同一格就生效，1.3 秒後結束', () => { const q = duel(); q.run(DT, SHIELD); assert.equal(q.a.state, 'refuse'); q.m.hurt(q.a, 40, q.b, 'shot'); assert(120 - q.a.hp <= 6); q.run(1.25); assert.equal(q.a.state, 'refuse'); q.run(0.1); assert.equal(q.a.state, 'normal'); });
 test('正面遠程減 85%（再乘固定減傷）；近身只擋擊退；側背照常受傷', () => {
-  let q = shielded(); q.m.hurt(q.a, 20, q.b, 'ak'); const front = 145 - q.a.hp; assert(front >= 2 && front <= 3, front);
-  q = shielded('nailong', 3.2); q.a.vel.x = q.a.vel.z = 0; q.m.hurt(q.a, 40, q.b, 'charge', { x: 14, z: 14, y: 6, stun: 0.5 }); assert.equal(145 - q.a.hp, 34); assert.equal(q.a.state, 'refuse'); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.01 && q.a.onGround);
-  q = shielded(); q.ia.yaw += Math.PI; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak', { x: 5, z: 0, y: 0, stun: 0.3 }); assert.equal(145 - q.a.hp, 34); assert.equal(q.a.state, 'stun');
-  q = shielded(); q.ia.yaw += Math.PI / 2 + 0.1; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak'); assert.equal(145 - q.a.hp, 34); return `正面 20 → ${front}、背後 40 → 34`;
+  let q = shielded(); q.m.hurt(q.a, 20, q.b, 'ak'); const front = 120 - q.a.hp; assert(front >= 2 && front <= 3, front);
+  q = shielded('nailong', 3.2); q.a.vel.x = q.a.vel.z = 0; q.m.hurt(q.a, 40, q.b, 'charge', { x: 14, z: 14, y: 6, stun: 0.5 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'refuse'); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.01 && q.a.onGround);
+  q = shielded(); q.ia.yaw += Math.PI; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak', { x: 5, z: 0, y: 0, stun: 0.3 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'stun');
+  q = shielded(); q.ia.yaw += Math.PI / 2 + 0.1; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak'); assert.equal(120 - q.a.hp, 34); return `正面 20 → ${front}、背後 40 → 34`;
 });
 test('擋下高傷技能回 8、累計夠多回 6，一面盾一次，不超過上限', () => {
   let q = shielded(); q.a.hp = 80; q.m.hurt(q.a, 60, q.b, 'beam'); q.run(DT); let r = q.seen('refused'); assert.equal(r.length, 1); assert.equal(r[0].amount, 8); q.m.hurt(q.a, 60, q.b, 'beam'); q.run(DT); assert.equal(q.seen('refused').length, 1);
   q = shielded(); q.a.hp = 80; for (let i = 0; i < 3; i++) q.m.hurt(q.a, 10, q.b, 'ak'); q.run(DT); r = q.seen('refused'); assert.equal(r.length, 1); assert.equal(r[0].amount, 6);
-  q = shielded(); q.m.hurt(q.a, 30, q.b, 'shot'); assert.equal(q.a.hp, 145); q = shielded(); q.a.hp = 80; q.m.hurt(q.a, 60, q.b, 'slam'); q.run(DT); assert.equal(q.seen('refused').length, 0, '近身傷害不算');
+  q = shielded(); q.m.hurt(q.a, 30, q.b, 'shot'); assert.equal(q.a.hp, 120); q = shielded(); q.a.hp = 80; q.m.hurt(q.a, 60, q.b, 'slam'); q.run(DT); assert.equal(q.seen('refused').length, 0, '近身傷害不算');
   q = shielded(); q.a.hp = 80; q.m.hurt(q.a, 60, q.b, 'beam'); q.run(1.2); q.a.cd.secondary = 0; q.run(0.3, SHIELD); q.m.hurt(q.a, 5, q.b, 'punch'); q.run(DT); assert.equal(q.seen('refused').length, 1, '上一面盾的紀錄要清掉');
 });
 test('龍尾把四周的人往外推開；太遠或隔牆不會', () => {
@@ -86,7 +86,7 @@ test('正面擋住卡桑帝抓取、旋律歌者魅惑與脈衝；背後照樣�
 
 console.log('■ 深度思考與沉默');
 test('讀條 0.9 秒：減傷一半、不會被打斷或推動，之後脈衝造成傷害與 2 秒沉默', () => {
-  const q = duel('niko', 6); q.run(0.4, ULT); q.m.hurt(q.a, 40, q.b, 'shot', { x: 20, z: 0, y: 8, stun: 0.6 }); assert.equal(q.a.state, 'think'); assert.equal(145 - q.a.hp, 17); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.5); assert.equal(q.b.mute, 0); q.run(0.55); const h = q.seen('hurt', e => e.kind === 'pulse')[0]; assert(h); assert(Math.abs(q.seen('muted')[0].time - 2) < 0.01 && q.b.mute > 1.8); return `傷害 ${h.amount}`;
+  const q = duel('niko', 6); q.run(0.4, ULT); q.m.hurt(q.a, 40, q.b, 'shot', { x: 20, z: 0, y: 8, stun: 0.6 }); assert.equal(q.a.state, 'think'); assert.equal(120 - q.a.hp, 17); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.5); assert.equal(q.b.mute, 0); q.run(0.55); const h = q.seen('hurt', e => e.kind === 'pulse')[0]; assert(h); assert(Math.abs(q.seen('muted')[0].time - 2) < 0.01 && q.b.mute > 1.8); return `傷害 ${h.amount}`;
 });
 const SKILLS = { nailong: ['slamUp'], kangshen: ['dash', 'gesture'], jiyue: ['dash', 'tideStart'], niko: ['dash', 'swap', 'strafe'], faker: ['dash', 'wallStart'], slash_fighter: ['dash', 'shrineStart'], donk: ['slide', 'windup'], arcane_mage: ['dash', 'chantStart'], iron_warrior: ['guard', 'haul'], melody_support: ['aegis', 'finaleStart'], defense_dragon: ['refuse', 'think'], misumi_uika: ['barrier', 'logStart'] };
 test('十一個角色：沉默中右鍵與大招（含數字鍵）放不出來，普攻、移動、跳躍照常；2 秒後恢復', () => {
