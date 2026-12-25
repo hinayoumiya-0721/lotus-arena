@@ -43,7 +43,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (target.dead || match.over || target.safe > 0) return;
     if (target.ghost > 0 && from !== target) return emit('evaded', target, { kind, by: from.index });   // 極限閃現：攻擊直接穿過
     if (target.shield > 0) return emit('blocked', target, { kind, by: from.index, pos: at || { x: target.pos.x, y: target.pos.y + 1, z: target.pos.z } });
-    if (deflects(target, from, kind, push)) return emit('binDeflect', target, { kind, by: from.index, pos: at || { x: target.pos.x, y: target.pos.y + 1.2, z: target.pos.z } });   // Bin 反擊風暴：免疫正面與側面遠程子彈普攻
+    if (deflects(target, from, kind, push)) { target.binDodged = Math.min(target.def.counter?.dodgeMax || 5, (target.binDodged || 0) + 1); return emit('binDeflect', target, { kind, by: from.index, dodged: target.binDodged, pos: at || { x: target.pos.x, y: target.pos.y + 1.2, z: target.pos.z } }); }   // Bin 反擊風暴：免疫正面與側面遠程子彈普攻並疊加反擊增傷
     // 昏睡打醒爆發：受到初華外圈吉他或高傷攻擊立即醒來並觸發額外傷害
     let woke = false, wakeBonus = 0;
     if (target.state === 'sleep' && kind !== 'dust' && target.sleepGrace <= 0) {
@@ -61,7 +61,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const wall = refusing(target, from, kind, push), firm = wall || thinking(target);      // 防禦龍：正面拒答盾、讀條霸體，完全不會被推動
     const bristle = isBackHit(target, from, kind, push);      // Bin 剛背裝甲：背後半球減傷 40%
     const sunDr = target.sun > 0 && target.def.rising ? 1 - target.def.rising.buffDr : 1;      // Bin 太陽升起：全向減傷 20%
-    const shredBonus = kind === 'snip' && from.def.snip && (target.ward > 0 || target.state === 'guard' || target.state === 'ram' || target.state === 'refuse' || target.state === 'think' || target.def.armor > 0 || target.sun > 0) ? from.def.snip.penBonus : 0;      // Bin 大剪刀破盾穿透
+    const shredBonus = kind === 'snip' && from.def.snip && (target.ward > 0 || target.state === 'guard' || target.state === 'ram' || target.state === 'refuse' || target.state === 'think' || target.def.armor > 0 || target.sun > 0) ? (push?.final ? from.def.snip.penBonus : Math.round(from.def.snip.penBonus * 0.35)) : 0;      // Bin 大剪刀破盾穿透（末剪完整加成）
     const armored = firm || target.state === 'charge' || target.state === 'slamFall' || target.state === 'slamUp' || target.state === 'ram' || target.state === 'haul' || target.state === 'roar' || (block && (push?.stun || 0) <= target.def.guard.resist);
     const link = from !== target && from.def.chain;
     if (link) {
@@ -992,7 +992,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       case 'finale': case 'charm': break;      // 見 sim/melody.js
       case 'refuse': case 'think': break;      // 見 sim/dragon.js
       case 'log': case 'sleep': break;      // 見 sim/uika.js
-      case 'spin': case 'leap': case 'sun': break;      // 見 sim/bin.js
+      case 'spin': case 'leap': case 'sun': case 'snip': break;      // 見 sim/bin.js
       case 'stun': case 'dead': {
         if (f.onGround) { const k = Math.max(0, 1 - 6 * dt); f.vel.x *= k; f.vel.z *= k; }
         if (f.state === 'stun' && f.t >= f.stun) setState(f, 'normal');

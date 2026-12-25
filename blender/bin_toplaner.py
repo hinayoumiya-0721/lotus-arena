@@ -739,15 +739,15 @@ LA_AXIS /= np.linalg.norm(LA_AXIS)
 lamp_b = Build('B_Lamp')
 lamp_g = Build('B_LampGlow')
 
-# 路燈長木柄＋黃銅環箍＋底端尖錐
+# 路燈長木柄＋黃銅環箍＋底端尖錐（全部綁定 lamp 骨，方便反擊風暴頭頂水平直升機式旋轉）
 lamp_b.add(cyl(HR_GRIP - LA_AXIS * 0.62, LA_AXIS, [
     (0.0, 0.008), (0.06, 0.034), (0.10, 0.024), (0.58, 0.022), (0.66, 0.030), (0.72, 0.024), (1.06, 0.026), (1.14, 0.056), (1.18, 0.064)
-], 10), lambda i, c: BRASS if c[2] > HR_GRIP[2] + 0.42 or c[2] < HR_GRIP[2] - 0.50 else WOOD, 'hand_R', smooth=False)
+], 10), lambda i, c: BRASS if c[2] > HR_GRIP[2] + 0.42 or c[2] < HR_GRIP[2] - 0.50 else WOOD, 'lamp', smooth=False)
 # 燈籠底座、頂蓋、尖頂
 LC0 = HR_GRIP + LA_AXIS * 0.56
-lamp_b.add(cyl(LC0, LA_AXIS, [(0.0, 0.062), (0.03, 0.072), (0.06, 0.064)], 6), BRASS, 'hand_R', smooth=False)
+lamp_b.add(cyl(LC0, LA_AXIS, [(0.0, 0.062), (0.03, 0.072), (0.06, 0.064)], 6), BRASS, 'lamp', smooth=False)
 lamp_b.add(cyl(LC0 + LA_AXIS * 0.28, LA_AXIS, [(0.0, 0.116), (0.03, 0.122), (0.08, 0.078), (0.15, 0.028), (0.21, 0.008)], 6),
-           lambda i, c: BRASS_L if i >= 12 else BRASS, 'hand_R', smooth=False)
+           lambda i, c: BRASS_L if i >= 12 else BRASS, 'lamp', smooth=False)
 # 燈籠四角黃銅肋條
 s_l = np.cross(LA_AXIS, (0, 1, 0))
 s_l /= np.linalg.norm(s_l)
@@ -757,9 +757,9 @@ for k in range(6):
     d_r = s_l * math.cos(a) + u_l * math.sin(a)
     p0 = LC0 + LA_AXIS * 0.05 + d_r * 0.064
     p1 = LC0 + LA_AXIS * 0.29 + d_r * 0.104
-    lamp_b.add(cyl(p0, p1 - p0, [(0.0, 0.011), (np.linalg.norm(p1 - p0), 0.012)], 5), BRASS_D, 'hand_R', smooth=False)
+    lamp_b.add(cyl(p0, p1 - p0, [(0.0, 0.011), (np.linalg.norm(p1 - p0), 0.012)], 5), BRASS_D, 'lamp', smooth=False)
 # 發光燈芯玻璃體
-lamp_g.add(cyl(LC0 + LA_AXIS * 0.06, LA_AXIS, [(0.0, 0.054), (0.11, 0.082), (0.22, 0.088)], 6), LAMP_GLOW, 'hand_R', smooth=False)
+lamp_g.add(cyl(LC0 + LA_AXIS * 0.06, LA_AXIS, [(0.0, 0.054), (0.11, 0.082), (0.22, 0.088)], 6), LAMP_GLOW, 'lamp', smooth=False)
 TIP_R = LC0 + LA_AXIS * 0.36
 
 
@@ -777,24 +777,28 @@ def sc_pt(f, s, u):
     return SC_GRIP + SC_FWD * f + SC_SIDE * s + SC_UP * u
 
 
+SC_PIVOT = sc_pt(0.06, 0.0, 0.0)
+
+
 def sc_blade(side_sgn, open_ang):
     ang = math.radians(open_ang * side_sgn)
     cf, sf = math.cos(ang), math.sin(ang)
     bd = SC_FWD * cf + SC_UP * sf
     bu = -SC_FWD * sf + SC_UP * cf
+    bone = 'scis_A' if side_sgn > 0 else 'scis_B'
     rows = [(-0.08, 0.026, 0.012), (0.04, 0.048, 0.012), (0.26, 0.058, 0.010), (0.50, 0.044, 0.008), (0.74, 0.022, 0.005), (0.90, 0.004, 0.003)]
     rs = []
     for t, w_, th in rows:
         c = sc_pt(0.06, side_sgn * 0.016, 0.0) + bd * t
         rs.append(sring(c, bu, SC_SIDE, w_, th, 6, 1.4))
-    scis_b.add(loft(rs), lambda i, c: SCIS_EDGE if i >= 18 else SCIS_BLADE, 'hand_L', smooth=False)
+    scis_b.add(loft(rs), lambda i, c: SCIS_EDGE if i >= 18 else SCIS_BLADE, bone, smooth=False)
     # 剪刀圓環握柄
     hc = sc_pt(-0.14, side_sgn * 0.014, side_sgn * 0.085)
     ring_pts = []
     for k in range(13):
         a = k * 2 * math.pi / 12
         ring_pts.append(hc + (SC_FWD * math.cos(a) + SC_UP * math.sin(a)) * 0.072)
-    scis_b.add(loft([sring(q, SC_SIDE, (q - hc) / (np.linalg.norm(q - hc) + 1e-6), 0.016, 0.018, 6) for q in ring_pts]), SCIS_STEEL, 'hand_L')
+    scis_b.add(loft([sring(q, SC_SIDE, (q - hc) / (np.linalg.norm(q - hc) + 1e-6), 0.016, 0.018, 6) for q in ring_pts]), SCIS_STEEL, bone)
 
 
 sc_blade(1, 13.5)
@@ -945,8 +949,11 @@ for sd, sg in (('_L', 1), ('_R', -1)):
         ('thumb2' + sd, m(hand_pt(*TH2)), m(hand_pt(*TH2) + (hand_pt(*TH2) - hand_pt(*TH1)) * 0.9), 'thumb1' + sd),
     ]
 bones += [
-    ('tip_R', Z_(TIP_R), Z_(TIP_R + (0, -0.08, 0)), 'hand_R'),
-    ('tip_L', Z_(TIP_L), Z_(TIP_L + (0, -0.08, 0)), 'hand_L'),
+    ('lamp', Z_(HR_GRIP), Z_(HR_GRIP + LA_AXIS * 0.45), 'hand_R'),
+    ('scis_A', Z_(SC_PIVOT), Z_(SC_PIVOT + SC_FWD * 0.45), 'hand_L'),
+    ('scis_B', Z_(SC_PIVOT), Z_(SC_PIVOT + SC_FWD * 0.45), 'hand_L'),
+    ('tip_R', Z_(TIP_R), Z_(TIP_R + (0, -0.08, 0)), 'lamp'),
+    ('tip_L', Z_(TIP_L), Z_(TIP_L + (0, -0.08, 0)), 'scis_A'),
 ]
 
 rig = Rig('BinRig', bones)
@@ -967,6 +974,13 @@ def arm_rot(p, sd, x=0, y=0, z=0, ex=0, ey=0, ez=0, hx=0, hy=0, hz=0, fist=0.75)
     p.rot('thumb1' + sd, m=R(x=-24 * fist, y=28 * fist * sg))
 
 
+def snip_blades(p, deg):
+    # Gwen Q 剪刀雙刃開合：deg > 0 張開，deg = -13 喀嚓咬合
+    ax = Vector(SC_SIDE)
+    p.rot('scis_A', m=Matrix.Rotation(math.radians(deg), 4, ax))
+    p.rot('scis_B', m=Matrix.Rotation(math.radians(-deg), 4, ax))
+
+
 def idle(t):
     p = rig.pose()
     br = math.sin(t * 2 * math.pi)
@@ -976,6 +990,7 @@ def idle(t):
     p.rot('sun', m=R(y=t * 360))
     arm_rot(p, '_R', x=14, y=8, z=-10, ex=36 + br * 2, hy=10)
     arm_rot(p, '_L', x=18, y=10, z=-12, ex=42 - br * 2, hy=-8)
+    snip_blades(p, 2.0 * br)
     for sd, sgn in (('_L', 1), ('_R', -1)):
         p.rot('thigh' + sd, m=R(x=4, z=sgn * 4))
         p.rot('shin' + sd, m=R(x=-8))
@@ -993,6 +1008,7 @@ def select(t):
     # 右手穩舉路燈、左手自信架起大剪刀
     arm_rot(p, '_R', x=26, y=16, z=-16, ex=54 + br * 2, hy=12)
     arm_rot(p, '_L', x=22, y=14, z=-14, ex=46 - br * 2, hy=-10)
+    snip_blades(p, 2.5 * br)
     p.rot('thigh_L', m=R(x=6, z=6))
     p.rot('thigh_R', m=R(x=-6, z=-6))
     p.rot('shin_L', m=R(x=-10))
@@ -1023,6 +1039,7 @@ def run(t):
     p.rot('sun', m=R(y=t * 360))
     arm_rot(p, '_R', x=20 - sw * 28, y=12, z=-12, ex=48 + sw * 10)
     arm_rot(p, '_L', x=20 + sw * 28, y=12, z=-12, ex=48 - sw * 10)
+    snip_blades(p, 2.0 * sw)
     for sd, s in (('_L', sw), ('_R', -sw)):
         p.rot('thigh' + sd, m=R(x=s * 38))
         p.rot('shin' + sd, m=R(x=-max(0, -s * 54) - 10))
@@ -1082,40 +1099,70 @@ def lamp(t):
     return p
 
 
+def _aim_bone(p, b, rest_dir, want_dir, ref_up=(0, 0, 1)):
+    # 把骨頭從 rest_dir 轉到 want_dir（最短弧，避免 Euler 軸向混淆）
+    a = Vector(rest_dir).normalized()
+    w = Vector(want_dir).normalized()
+    q = a.rotation_difference(w)
+    p.set_global_rot(b, q.to_matrix())
+
+
 def snip(t):
-    # 左手大剪刀俐落前剪
-    k = keys(t, (0, 0), (0.20, -0.9), (0.48, 1.0), (1.0, 0))
+    # Gwen Q 風格：左手把巨型大剪刀平舉對準正前方（-Y），快速連剪 3 下（張開→喀嚓咬合→張開→喀嚓→大張→重剪！）
+    deg = keys(t, (0, 2), (0.10, 18), (0.20, -13), (0.32, 22), (0.44, -13), (0.62, 30), (0.76, -14), (0.86, -12), (1.0, 0))
+    push = keys(t, (0, 0), (0.10, -0.35), (0.20, 0.55), (0.32, -0.30), (0.44, 0.65), (0.62, -0.55), (0.76, 1.05), (0.90, 0.25), (1.0, 0))
     p = rig.pose()
-    p.rot('hips', move=(0, -0.05 * max(0, k), -0.02))
-    p.rot('chest', m=R(x=10 + 8 * max(0, k), z=-28 * k))
-    p.rot('head', m=R(z=20 * k))
+    p.rot('hips', move=(0, -0.065 * max(0, push), -0.03 * abs(push)))
+    p.rot('chest', m=R(x=8 + 8 * max(0, push) - 4 * max(0, -push), z=-6 - 6 * push))
+    p.rot('head', m=R(x=-5, z=6 + 6 * push))
     p.rot('sun', m=R(y=t * 360))
-    arm_rot(p, '_L', x=30 + 42 * max(0, k) - 16 * max(0, -k), y=22 - 48 * k, z=-16 + 34 * k, ex=24)
-    arm_rot(p, '_R', x=14, y=12, ex=44)
+    # 左臂指向正前（略往內收），手掌與大剪刀鎖定正前方水平前刺，雙刃隨 3 次節奏張合
+    _aim_bone(p, 'upperarm_L', AD, (-0.18, -0.96, -0.18 + 0.10 * push))
+    _aim_bone(p, 'forearm_L', AD, (-0.14, -0.98, 0.08 + 0.06 * push))
+    q_aim = Vector(SC_FWD).rotation_difference(Vector((0.0, -1.0, 0.04))).to_matrix()
+    p.set_global_rot('hand_L', q_aim)
+    snip_blades(p, deg)
+    for b_ in ('fingerA1', 'fingerB1'):
+        p.rot(b_ + '_L', m=R(y=52))
+    p.rot('thumb1_L', m=R(x=-18, y=22))
+    arm_rot(p, '_R', x=10 - 12 * max(0, push), y=18, z=-16, ex=52)
+    p.rot('thigh_L', m=R(x=18 + 10 * max(0, push), z=6))
+    p.rot('shin_L', m=R(x=-26))
+    p.rot('thigh_R', m=R(x=-14, z=-6))
+    p.rot('shin_R', m=R(x=-18))
     return p
 
 
 def bonk(t):
-    # 第三下「咚！」高舉路燈重砸
-    u = keys(t, (0, 0), (0.28, 1.0), (0.52, -0.9), (1.0, 0))
+    # Jax R 第三下「咚！」：高舉路燈蓄力 → 猛力垂直下砸
+    u = keys(t, (0, 0), (0.30, 1.0), (0.50, -0.95), (1.0, 0))
     p = rig.pose()
     p.rot('hips', move=(0, -0.06 * max(0, -u), -0.08 * max(0, -u)))
-    p.rot('chest', m=R(x=-16 * u, z=12))
+    p.rot('chest', m=R(x=-18 * u, z=14))
     p.rot('sun', m=R(y=t * 360))
-    arm_rot(p, '_R', x=52 + 88 * u, y=16, z=-10, ex=18 + 20 * max(0, u))
+    _aim_bone(p, 'upperarm_R', AD * (-1, 1, 1), (-0.12, -0.35 + 0.55 * u, 0.25 + 0.72 * u))
+    _aim_bone(p, 'forearm_R', AD * (-1, 1, 1), (-0.06, -0.55 + 0.65 * u, 0.15 + 0.75 * u))
+    p.rot('lamp', m=R(x=-38 * max(0, u) + 46 * max(0, -u)))
     arm_rot(p, '_L', x=20, y=18, ex=48)
     return p
 
 
 def spin(t):
-    # 右鍵反擊風暴：右手高舉路燈於頭頂高速旋轉
-    a = t * 720
+    # Jax E 反擊風暴：右臂筆直高舉過頭，黃銅路燈水平橫置於頭頂正上方高速直升機旋轉！
     p = rig.pose()
-    p.rot('hips', move=(0, 0, -0.02))
-    p.rot('chest', m=R(x=6, z=math.sin(t * 2 * math.pi) * 14))
+    p.rot('hips', move=(0, -0.02, -0.045))
+    p.rot('chest', m=R(x=8, z=math.sin(t * 2 * math.pi) * 10))
+    p.rot('head', m=R(x=-6))
     p.rot('sun', m=R(y=t * 720))
-    arm_rot(p, '_R', x=148, y=24, z=-18, ex=14, hx=0, hz=a)
-    arm_rot(p, '_L', x=18, y=18, z=-16, ex=50)
+    _aim_bone(p, 'upperarm_R', AD * (-1, 1, 1), (-0.12, -0.06, 0.99))
+    _aim_bone(p, 'forearm_R', AD * (-1, 1, 1), (0.16, -0.10, 0.98))
+    p.set_global_rot('lamp', (Matrix.Rotation(math.radians(t * 720), 4, 'Z') @ Matrix.Rotation(math.radians(88), 4, 'X')).to_3x3())
+    arm_rot(p, '_L', x=24, y=22, z=-18, ex=48)
+    snip_blades(p, 4)
+    p.rot('thigh_L', m=R(x=16, z=8))
+    p.rot('shin_L', m=R(x=-24))
+    p.rot('thigh_R', m=R(x=-12, z=-8))
+    p.rot('shin_R', m=R(x=-20))
     return p
 
 
@@ -1179,26 +1226,37 @@ def fp_lamp(t):
 
 
 def fp_snip(t):
-    k = keys(t, (0, 0), (0.20, -1), (0.52, 1), (1, 0))
+    # 第一人稱 Gwen Q：青藍大剪刀正對準星前方，雙刃張開咬合 3 次！
+    deg = keys(t, (0, 2), (0.10, 18), (0.20, -13), (0.32, 22), (0.44, -13), (0.62, 30), (0.76, -14), (0.86, -12), (1.0, 0))
+    push = keys(t, (0, 0), (0.10, -0.35), (0.20, 0.55), (0.32, -0.30), (0.44, 0.65), (0.62, -0.55), (0.76, 1.05), (0.90, 0.25), (1.0, 0))
     p = rig.pose()
     fp_base(p)
-    arm_rot(p, '_L', x=54 + 28 * max(0, k), y=16 - 46 * k, z=-10 + 36 * k, ex=26, hy=18)
+    _aim_bone(p, 'upperarm_L', AD, (-0.16, -0.96, -0.02 + 0.10 * push))
+    _aim_bone(p, 'forearm_L', AD, (-0.12, -0.98, 0.12 + 0.06 * push))
+    q_aim = Vector(SC_FWD).rotation_difference(Vector((-0.06, -1.0, 0.06))).to_matrix()
+    p.set_global_rot('hand_L', q_aim)
+    snip_blades(p, deg)
+    arm_rot(p, '_R', x=44 - 8 * max(0, push), y=14, z=-14, ex=46)
     return p
 
 
 def fp_bonk(t):
-    u = keys(t, (0, 0), (0.28, 1), (0.52, -1), (1, 0))
+    u = keys(t, (0, 0), (0.30, 1), (0.50, -1), (1, 0))
     p = rig.pose()
     fp_base(p)
-    arm_rot(p, '_R', x=64 + 62 * u, y=8, z=-12, ex=24, hy=-14)
+    _aim_bone(p, 'upperarm_R', AD * (-1, 1, 1), (-0.14, -0.55 + 0.4 * u, 0.35 + 0.55 * u))
+    _aim_bone(p, 'forearm_R', AD * (-1, 1, 1), (-0.08, -0.65 + 0.5 * u, 0.25 + 0.6 * u))
+    p.rot('lamp', m=R(x=-34 * max(0, u) + 42 * max(0, -u)))
     return p
 
 
 def fp_spin(t):
     p = rig.pose()
     fp_base(p)
-    # 右手高舉路燈置於畫面上緣高速旋轉
-    arm_rot(p, '_R', x=112, y=6, z=-8, ex=18, hz=t * 720)
+    # 第一人稱 Jax E：黃銅路燈舉高於鏡頭正上緣，水平直升機旋轉橫掃畫面頂端
+    _aim_bone(p, 'upperarm_R', AD * (-1, 1, 1), (-0.16, -0.42, 0.89))
+    _aim_bone(p, 'forearm_R', AD * (-1, 1, 1), (0.14, -0.48, 0.86))
+    p.set_global_rot('lamp', (Matrix.Rotation(math.radians(t * 720), 4, 'Z') @ Matrix.Rotation(math.radians(84), 4, 'X')).to_3x3())
     arm_rot(p, '_L', x=42, y=16, z=-16, ex=46)
     return p
 
@@ -1230,17 +1288,17 @@ CLIPS = [
     ('hit', 0.4, hit, 1, False),
     ('lose', 1.2, lose, 1, False),
     ('lamp', 0.42, lamp, 1, False),
-    ('snip', 0.36, snip, 1, False),
+    ('snip', 0.48, snip, 1, False),
     ('bonk', 0.50, bonk, 1, False),
-    ('spin', 0.6, spin, 1, True),
+    ('spin', 0.48, spin, 1, True),
     ('leap', 0.28, leap, 1, False),
     ('sun', 0.72, sun_anim, 1, False),
     ('fp_idle', 2.4, fp_idle, 4, True),
     ('fp_run', 0.6, fp_run, 1, True),
     ('fp_lamp', 0.42, fp_lamp, 1, False),
-    ('fp_snip', 0.36, fp_snip, 1, False),
+    ('fp_snip', 0.48, fp_snip, 1, False),
     ('fp_bonk', 0.50, fp_bonk, 1, False),
-    ('fp_spin', 0.6, fp_spin, 1, True),
+    ('fp_spin', 0.48, fp_spin, 1, True),
     ('fp_leap', 0.28, fp_leap, 1, False),
     ('fp_sun', 0.72, fp_sun, 1, False),
 ]
@@ -1368,4 +1426,7 @@ elif MODE == 'preview':
     shot('back.png', (0.0, 3.2, 1.25), (0.0, 0.0, 1.15), 'select', 0)
     shot('side.png', (-3.1, -0.4, 1.15), (0.0, 0.0, 1.05), 'select', 0)
     shot('sun.png', (1.9, -2.5, 1.35), (0.0, 0.0, 1.05), 'sun', 8)
+    shot('spin_tp.png', (1.6, -2.9, 1.65), (0.0, 0.0, 1.25), 'spin', 3)
+    shot('snip_open.png', (1.8, -2.7, 1.25), (0.0, -0.35, 1.08), 'snip', 9)
+    shot('snip_shut.png', (1.8, -2.7, 1.25), (0.0, -0.35, 1.08), 'snip', 11)
     print('PREVIEWS DONE ->', out_dir)

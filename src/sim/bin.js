@@ -37,6 +37,9 @@ export function createBin({ match, world, emit, setState, hurt, smash, foesOf, c
     f.binHitT = 0;
     f.binLeaped = false;
     f.binTick = 0;
+    f.binSnipTick = 0;
+    f.binSnipHit = false;
+    f.binDodged = 0;
     f.blindGold = 0;
   }
 
@@ -85,11 +88,24 @@ export function createBin({ match, world, emit, setState, hurt, smash, foesOf, c
       }
       return;
     }
+    if (f.state === 'snip') {
+      if ((it.ePressed || it.slot === 3) && f.cd.e <= 0) return startSun(f);
+      if ((it.secondaryPressed || it.shiftPressed || it.slot === 2) && f.cd.secondary <= 0) {
+        f.cd.secondary = def.cd.secondary;
+        f.throwT = 0;
+        f.binLeaped = false;
+        f.binDodged = 0;
+        setState(f, 'spin');
+        emit('binSpin', f, { pos: { ...f.pos }, dur: def.counter.dur });
+      }
+      return;
+    }
     if (f.state !== 'normal') return;
     if ((it.secondaryPressed || it.shiftPressed || it.slot === 2) && f.cd.secondary <= 0) {
       f.cd.secondary = def.cd.secondary;
       f.throwT = 0;
       f.binLeaped = false;
+      f.binDodged = 0;
       setState(f, 'spin');
       emit('binSpin', f, { pos: { ...f.pos }, dur: def.counter.dur });
     } else if ((it.ePressed || it.slot === 3) && f.cd.e <= 0) {
@@ -98,30 +114,33 @@ export function createBin({ match, world, emit, setState, hurt, smash, foesOf, c
       const isSnip = f.binStep % 2 === 1;
       const spec = isSnip ? def.snip : def.lamp;
       const mul = f.sun > 0 ? def.rising.buffAtk : 1;
-      const bonk = f.binHits >= 2;
       f.binKind = isSnip ? 'snip' : 'lamp';
-      f.binBonk = bonk;
       f.binStep++;
       f.cd.primary = spec.every * mul;
-      f.throwT = spec.windup * mul;
-      emit('binSwing', f, { kind: f.binKind, bonk, pos: { ...f.pos }, yaw: f.yaw });
+      if (isSnip) {
+        f.binBonk = false;
+        f.binSnipTick = 0;
+        f.binSnipHit = false;
+        f.throwT = 0;
+        setState(f, 'snip');
+        emit('binSwing', f, { kind: 'snip', bonk: false, pos: { ...f.pos }, yaw: f.yaw });
+      } else {
+        const bonk = f.binHits >= 2;
+        f.binBonk = bonk;
+        f.throwT = spec.windup * mul;
+        emit('binSwing', f, { kind: 'lamp', bonk, pos: { ...f.pos }, yaw: f.yaw });
+      }
     }
   }
 
-  // 左鍵揮擊結算：路燈敲碎木箱微擊退；大剪刀距離長、破盾真傷；第 3 下命中觸發「咚！」
+  // 左鍵路燈揮擊結算：敲碎木箱微擊退，第 3 下命中觸發「咚！」
   function strike(f) {
     const def = f.def;
-    const isSnip = f.binKind === 'snip';
-    const spec = isSnip ? def.snip : def.lamp;
+    const spec = def.lamp;
     const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
-    if (!isSnip) {
-      const cx = f.pos.x + fx * 1.4, cz = f.pos.z + fz * 1.4;
-      for (const id of world.coversNear(cx, f.pos.y + 0.8, cz, spec.coverRadius)) smash(id);
-      crushBarriers?.(cx, f.pos.y + 0.8, cz, spec.coverRadius * 0.85, f.index, 'lamp');
-    } else {
-      const cx = f.pos.x + fx * 1.6, cz = f.pos.z + fz * 1.6;
-      for (const id of world.coversNear(cx, f.pos.y + 0.8, cz, 1.3)) if (world.isLight(id)) smash(id);
-    }
+    const cx = f.pos.x + fx * 1.4, cz = f.pos.z + fz * 1.4;
+    for (const id of world.coversNear(cx, f.pos.y + 0.8, cz, spec.coverRadius)) smash(id);
+    crushBarriers?.(cx, f.pos.y + 0.8, cz, spec.coverRadius * 0.85, f.index, 'lamp');
     let hitAny = false;
     let didBonk = false;
     sweep(f, spec.range, spec.cos, (foe, nx, nz, p) => {
@@ -139,16 +158,58 @@ export function createBin({ match, world, emit, setState, hurt, smash, foesOf, c
           emit('binBonk', f, { on: foe.index, pos: p });
         }
       }
-      hurt(foe, dmg, f, isSnip ? 'snip' : 'lamp',
+      hurt(foe, dmg, f, 'lamp',
         { x: nx * spec.push, z: nz * spec.push, y: spec.up, stun: spec.stun },
         'body', p, crit);
     });
     if (hitAny && !didBonk && f.binHits === 0) f.binHitT = 0;
   }
 
-  // 反擊風暴／跳斬結束：周圍小範圍傷害 + 0.8s 暈眩
+  // Gwen Q 三連剪結算：前兩剪快剪、第三剪中線重傷＋破木箱＋破盾穿透
+  function snipStrike(f, step) {
+    const def = f.def;
+    const spec = def.snip;
+    const final = step === spec.ticks.length - 1;
+    const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
+    emit('binSnip', f, { step, final, pos: { ...f.pos }, yaw: f.yaw });
+    if (final) {
+      const cx = f.pos.x + fx * 1.9, cz = f.pos.z + fz * 1.9;
+      for (const id of world.coversNear(cx, f.pos.y + 0.8, cz, 1.55)) if (world.isLight(id)) smash(id);
+      crushBarriers?.(cx, f.pos.y + 0.8, cz, 1.4, f.index, 'snip');
+    }
+    const range = final ? spec.finalRange : spec.range;
+    const pushPow = final ? spec.finalPush : spec.push;
+    sweep(f, range, spec.cos, (foe, nx, nz, p) => {
+      const dot = nx * fx + nz * fz;
+      const center = dot >= spec.centerCos;
+      let dmg = spec.dmg[step] * (f.boss ? 1.1 : 1);
+      let crit = false;
+      if (final && center) {
+        dmg += spec.centerBonus;
+        crit = true;
+      }
+      if (!f.binSnipHit && open(foe)) {
+        f.binSnipHit = true;
+        f.binHits++;
+        f.binHitT = def.lamp.hitHold;
+        if (f.binHits >= 3) {
+          f.binHits = 0;
+          dmg += def.lamp.bonkBonus;
+          crit = true;
+          emit('binBonk', f, { on: foe.index, pos: p });
+        }
+      }
+      hurt(foe, dmg, f, 'snip',
+        { x: nx * pushPow, z: nz * pushPow, y: final ? spec.up : 0.3, stun: 0, final },
+        'body', p, crit);
+    });
+  }
+
+  // 反擊風暴／跳斬結束：周圍小範圍傷害（每閃避一發遠程彈道增傷 20%）+ 0.8s 暈眩
   function counterBurst(f) {
     const c = f.def.counter;
+    const dodged = f.binDodged || 0;
+    const dmgMul = 1 + dodged * (c.dodgeBonus || 0);
     const at = { ...f.pos };
     for (const id of world.coversNear(at.x, at.y + 0.8, at.z, c.radius * 0.85)) if (world.isLight(id)) smash(id);
     crushBarriers?.(at.x, at.y + 0.8, at.z, c.radius * 0.75, f.index, 'counter');
@@ -160,13 +221,14 @@ export function createBin({ match, world, emit, setState, hurt, smash, foesOf, c
       if (d > c.radius + foe.r) continue;
       if (!world.clear(at.x, at.y + 1.0, at.z, foe.pos.x, foe.pos.y + 1.0, foe.pos.z)) continue;
       hit = true;
-      hurt(foe, c.damage * (f.boss ? 1.1 : 1), f, 'counter',
+      hurt(foe, c.damage * dmgMul * (f.boss ? 1.1 : 1), f, 'counter',
         { x: (dx / d) * c.push, z: (dz / d) * c.push, y: c.up, stun: c.stun },
         'body', { x: foe.pos.x, y: foe.pos.y + 1.0, z: foe.pos.z });
     }
     f.binLeaped = false;
+    f.binDodged = 0;
     setState(f, 'normal');
-    emit('binCounter', f, { pos: at, radius: c.radius, hit });
+    emit('binCounter', f, { pos: at, radius: c.radius, hit, dodged });
   }
 
   // 太陽升起：0.6s 暖金正面致盲
@@ -197,7 +259,15 @@ export function createBin({ match, world, emit, setState, hurt, smash, foesOf, c
     if (f.sun > 0 && (f.sun -= dt) <= 0) { f.sun = 0; if (!f.dead) emit('binSunEnd', f); }
 
     const def = f.def;
-    if (f.state === 'spin') {
+    if (f.state === 'snip') {
+      const spec = def.snip;
+      const mul = f.sun > 0 ? def.rising.buffAtk : 1;
+      while (f.binSnipTick < spec.ticks.length && f.t >= spec.ticks[f.binSnipTick] * mul) {
+        const step = f.binSnipTick++;
+        snipStrike(f, step);
+      }
+      if (f.t >= spec.time * mul) setState(f, 'normal');
+    } else if (f.state === 'spin') {
       if (f.t >= def.counter.dur) counterBurst(f);
     } else if (f.state === 'leap') {
       const c = def.counter;
