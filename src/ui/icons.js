@@ -96,6 +96,11 @@ export const ICONS = {
   barrier: svg(`<rect x="5" y="12" width="38" height="22" rx="2" fill="var(--i2)" stroke="currentColor" stroke-width="2.5"/><path d="M10 34l-3 10M38 34l3 10M11 12l5 22M21 12l5 22M31 12l5 22" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M18 27l6-11 6 11Z" fill="var(--i3)"/>`),
   log: svg(`<rect x="4" y="16" width="40" height="18" rx="9" fill="currentColor"/><path d="M12 16l2-7 3 7M24 16l1-7 3 7M34 34l2 7 3-7M18 34l-2 7-3-7" fill="var(--i2)"/><circle cx="14" cy="25" r="7" fill="#9fdac6"/><circle cx="12" cy="24" r="1.4" fill="var(--i3)"/><circle cx="16.5" cy="24" r="1.4" fill="var(--i3)"/><path d="M36 27c3 0 5 3 5 6s-2 5-4 5-3-2-3-5Z" fill="#38b44c"/>`),
   pace: svg(`<path d="M6 16h14M2 24h22M8 32h14" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/><path d="M27 10c9 3 15 10 15 14s-6 11-15 14c3-5 4-9 4-14s-1-9-4-14Z" fill="currentColor"/>`),
+  // Bin（世一上）：路燈、反擊風暴、太陽升起、剛背龜甲
+  lamp: svg(`<path d="M22 44V19h4v25Z" fill="currentColor"/><path d="M16 10l8-6 8 6-2 9H18Z" fill="var(--i2)"/><circle cx="24" cy="14" r="4.5" fill="#fff7d4"/><path d="M13 38l22-14M13 24l22 14" stroke="var(--i2)" stroke-width="2.4" stroke-linecap="round"/>`),
+  counter: svg(`<circle cx="24" cy="24" r="17" fill="none" stroke="var(--i2)" stroke-width="3" stroke-dasharray="12 6"/><path d="M24 6l4 7h-8ZM42 24l-7 4v-8ZM24 42l-4-7h8ZM6 24l7-4v8Z" fill="currentColor"/><path d="M18 30l12-12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`),
+  risingsun: svg(`<circle cx="24" cy="24" r="10" fill="var(--i2)"/><path d="M24 3v7M24 38v7M3 24h7M38 24h7M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>`),
+  bristle: svg(`<path d="M24 5l16 8v15c0 9-7 15-16 18-9-3-16-9-16-18V13Z" fill="currentColor"/><path d="M24 5l-5-3M40 13l5-2M40 28l6 3M8 13L3 11M8 28l-6 3" stroke="var(--i2)" stroke-width="3.2" stroke-linecap="round"/><path d="M18 18h12v12H18Z" fill="var(--i3)"/>`),
   blink: svg(`<circle cx="24" cy="24" r="15" fill="none" stroke="var(--i2)" stroke-width="3" stroke-dasharray="6 4"/><path d="m14 17 10 7-10 7M26 17l10 7-10 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`),
   meteor: svg(`<circle cx="24" cy="24" r="10" fill="var(--i2)"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8 8l6 6M34 34l6 6M40 8l-6 6M14 34l-6 6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`),
   // 步槍
@@ -196,6 +201,15 @@ export const FACES = {
     <path d="M18 26c0-7 6-10 14-10s14 3 14 10v9c0 8-6 14-14 14s-14-6-14-14Z" fill="#f8e0d2"/>
     <circle cx="25" cy="32" r="3.2" fill="#8e62da"/><circle cx="39" cy="32" r="3.2" fill="#8e62da"/>
     <path d="M27 41q5 3 10 0" fill="none" stroke="#a66462" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
+  // Bin（世一上，算圖失敗時的備用圖）
+  bin_toplaner: svg(`<rect width="64" height="64" fill="#133a4e"/><path d="M0 0h40L18 64H0Z" fill="#2580a6"/>
+    <circle cx="32" cy="32" r="26" fill="none" stroke="#ffd864" stroke-width="3" stroke-dasharray="6 4"/>
+    <path d="M8 66c2-12 10-16 24-16s22 4 24 16Z" fill="#eef3f8"/><path d="M20 50l12 16 12-16" fill="none" stroke="#38c6e8" stroke-width="3"/>
+    <path d="M17 24c0-7 6-11 15-11s15 4 15 11v10c0 9-7 16-15 16s-15-7-15-16Z" fill="#f2ceb2"/>
+    <path d="M14 27C13 13 21 7 32 7s19 6 18 20l-4-2-3-5H21l-3 5Z" fill="#18161a"/>
+    <rect x="11" y="24" width="6" height="12" rx="3" fill="#1a1c22"/><rect x="47" y="24" width="6" height="12" rx="3" fill="#1a1c22"/>
+    <circle cx="25.5" cy="32" r="1.9" fill="#1a1614"/><circle cx="38.5" cy="32" r="1.9" fill="#1a1614"/>
+    <path d="M27 42h10" stroke="#965c52" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
   // NiKo：自製徽章（準星＋像素方塊），不使用真實隊徽
   niko: svg(`<rect width="64" height="64" fill="#14502f"/><path d="M0 0h40L18 64H0Z" fill="#1d6b40"/>
     <path d="M48 0h16v16h-8V8h-8ZM40 8h8v8h-8ZM0 48h8v8h8v8H0ZM16 48h8v8h-8Z" fill="#69cf92" opacity=".75"/>
@@ -267,10 +281,13 @@ export const ART = {
   guitar: art('b-dark', `<g filter="url(#a-glow)"><path d="M14 42c6-16 18-26 36-30-6 18-16 30-32 36Z" fill="#c85cff"/><path d="M16 46l30-30" stroke="url(#a-gold)" stroke-width="5" stroke-linecap="round"/></g><circle cx="24" cy="40" r="8" fill="#22182d" stroke="url(#a-gold)" stroke-width="2.5"/>`),
   barrier: art('b-gold', `<rect x="8" y="16" width="48" height="28" rx="3" fill="#ffd230" stroke="#18181c" stroke-width="3"/><path d="M14 16l8 28M28 16l8 28M42 16l8 28" stroke="#18181c" stroke-width="4"/><path d="M15 44l-4 14M49 44l4 14" stroke="#2c2e38" stroke-width="4" stroke-linecap="round"/><path d="M22 36l10-16 10 16Z" fill="#e02424" stroke="#18181c" stroke-width="2"/>`),
   log: art('b-green', `<g filter="url(#a-glow)"><rect x="8" y="20" width="48" height="24" rx="11" fill="#704628" stroke="#d0a46c" stroke-width="2"/></g><circle cx="21" cy="32" r="10" fill="#9fdac6"/><circle cx="18" cy="31" r="1.8" fill="#2d2418"/><circle cx="24" cy="31" r="1.8" fill="#2d2418"/><path d="M46 34c4 0 6 4 6 8s-2 7-5 7-4-3-4-7Z" fill="#38b44c"/>`),
+  lamp: art('b-gold', `<g filter="url(#a-glow)"><path d="M29 56V22h6v34Z" fill="#8c6239"/><path d="M18 14l14-9 14 9-3 12H21Z" fill="url(#a-gold)"/><circle cx="32" cy="18" r="7" fill="#fff6cf"/></g><path d="M10 46L52 16" stroke="url(#a-teal)" stroke-width="4" stroke-linecap="round" opacity=".8"/>`),
+  counter: art('b-teal', `<g filter="url(#a-glow)" fill="none" stroke="url(#a-gold)" stroke-width="4" stroke-dasharray="14 7"><circle cx="32" cy="32" r="22"/></g><path d="M20 44L44 20" stroke="#fff6d0" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="20" r="6" fill="url(#a-core)"/>`),
+  risingsun: art('b-gold', `<g filter="url(#a-glow)"><circle cx="32" cy="32" r="14" fill="#fff6cf" stroke="url(#a-gold)" stroke-width="4"/><path d="M32 3v11M32 50v11M3 32h11M50 32h11M11 11l8 8M45 45l8 8M53 11l-8 8M19 45l-8 8" stroke="url(#a-gold)" stroke-width="4.5" stroke-linecap="round"/></g>`),
 };
 export const HP_ICON = svg('<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13Z" fill="currentColor"/>');
 // 電腦版 HUD 佈局：cs＝射擊遊戲式，lol＝MOBA 式；沒列出的角色與觸控裝置用原本的佈局
-export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol', melody_support: 'lol', defense_dragon: 'lol', misumi_uika: 'lol' };
-export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e', note: 'primary', chord: 'primary', encore: 'secondary', finale: 'e', token: 'primary', tail: 'secondary', pulse: 'e', guitarInner: 'primary', guitarOuter: 'primary', log: 'e', dust: 'passive' };
+export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol', melody_support: 'lol', defense_dragon: 'lol', misumi_uika: 'lol', bin_toplaner: 'lol' };
+export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e', note: 'primary', chord: 'primary', encore: 'secondary', finale: 'e', token: 'primary', tail: 'secondary', pulse: 'e', guitarInner: 'primary', guitarOuter: 'primary', log: 'e', dust: 'passive', lamp: 'primary', snip: 'primary', counter: 'secondary', sun: 'e' };
 
 export const icon = (name) => ICONS[name] || '';

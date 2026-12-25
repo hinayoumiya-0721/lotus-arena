@@ -54,7 +54,7 @@ export function onEvent(e) {
     case 'windup': audio.play('throw', { pos }); { const t = f.id === 'donk' ? 0.4 : 0.5; a.once('throw', t); if (mine) live.vm.once('fp_throw', t); } break;
     case 'bounce': audio.play('bounce', { pos: e.pos, gain: clamp(e.speed / 9, 0.3, 1) }); break;
     case 'flashbang': fx.flashbang(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('flashbang', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 14, 0, 1)); break;
-    case 'blinded': if (mine) audio.play('ringing', { gain: clamp(e.time / 2, 0.3, 1) }); else if (byMe) ui.toast(`閃光命中：${ui.charName(f.id)}失明 ${e.time.toFixed(1)} 秒`); break;
+    case 'blinded': if (mine) audio.play('ringing', { gain: clamp(e.time / 2, 0.3, 1) * (e.gold ? 0.55 : 1) }); else if (byMe) ui.toast(`${e.gold ? '日光致盲' : '閃光命中'}：${ui.charName(f.id)}失明 ${e.time.toFixed(1)} 秒`); break;
     // 眼罩老師
     case 'castStart': { const t = f.def.note || f.def.token ? 0.36 : 0.45; a.once('cast', t); if (mine) live.vm.once('fp_cast', t); break; }
     case 'cast': { const m = muzzlePos(e.f, Q).clone(); if (e.kind === 'token') { fx.tokenCast(m, e.dir); audio.play('token_cast', { pos, rate: 1 + 0.06 * e.n }); if (mine) G.kick += 0.006; else heard(e.f, 1.2); break; } if (e.kind === 'note' || e.kind === 'chord') { const big = e.kind === 'chord'; fx.noteCast(m, e.dir, big); audio.play('note_cast', { pos, rate: big ? 0.8 : 1 }); if (mine) G.kick += big ? 0.02 : 0.012; else heard(e.f, 1.2); break; } if (e.kind === 'mbolt') { fx.mboltCast(m, e.dir); audio.play('mbolt_cast', { pos }); if (mine) G.kick += 0.015; else heard(e.f, 1.2); break; } if (e.kind === 'bolt') { fx.boltCast(m, e.dir); audio.play('arc_cast', { pos }); if (mine) G.kick += 0.012; else heard(e.f, 1.2); break; } fx.orbCast(m, e.dir); audio.play('orb_cast', { pos }); if (mine) G.kick += 0.02; else heard(e.f, 1.2); break; }
@@ -156,6 +156,50 @@ export function onEvent(e) {
       }
       break;
     case 'chantStart': audio.play('chant_build', { pos }); heard(e.f, 2.0); break;
+    // Bin（世一上）
+    case 'binSwing': {
+      const n = e.bonk ? 'bonk' : e.kind === 'snip' ? 'snip' : 'lamp';
+      a.once(n, 0.34); if (mine) live.vm.once('fp_' + n, 0.34);
+      fx.binSwing(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.kind, e.bonk);
+      audio.play(e.kind === 'snip' ? 'bin_snip' : 'bin_lamp', { pos: e.pos });
+      if (mine) G.kick += e.bonk ? 0.025 : 0.012; else heard(e.f, 0.9);
+      break;
+    }
+    case 'binBonk':
+      fx.binBonk(V(e.pos.x, e.pos.y, e.pos.z));
+      audio.play('bin_bonk', { pos: e.pos });
+      if (near) { fx.shake(0.5); G.hitstop = 0.05; }
+      break;
+    case 'binSpin':
+      audio.play('bin_spin', { pos: e.pos });
+      if (mine || dist2me(e.pos) < 12) ui.toast('「這也能打中我？開轉！」');
+      else heard(e.f, 1.1);
+      break;
+    case 'binLeap':
+      a.once('leap', 0.36); if (mine) live.vm.once('fp_leap', 0.36);
+      fx.speedlines(V(e.pos.x, e.pos.y + 1, e.pos.z), { x: e.dir.x, y: 0, z: e.dir.z }, true);
+      fx.dust(e.pos, { count: 10, radius: 0.5, up: 0.5 });
+      break;
+    case 'binDeflect':
+      fx.binDeflect(V(e.pos.x, e.pos.y, e.pos.z));
+      audio.play('bin_deflect', { pos: e.pos });
+      if (byMe && !mine) ui.toast('反擊風暴彈開了攻擊！');
+      break;
+    case 'binCounter':
+      fx.binCounterBurst(V(e.pos.x, e.pos.y, e.pos.z), e.radius);
+      audio.play('bin_counter', { pos: e.pos });
+      if (near && e.hit) { fx.shake(0.45); G.hitstop = 0.045; }
+      break;
+    case 'binSun':
+      a.once('sun', 0.56); if (mine) live.vm.once('fp_sun', 0.56);
+      fx.binSunFlash(V(e.pos.x, e.pos.y, e.pos.z), e.radius);
+      audio.play('bin_sun', { pos: e.pos });
+      fx.shake(mine ? 0.55 : 0.45 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1));
+      if (!mine) heard(e.f, 1.8);
+      break;
+    case 'binSunEnd':
+      if (mine) ui.toast('「世一上」強化結束');
+      break;
     case 'interrupted': if (f.id === 'arcane_mage') { audio.play('chant_break', { pos }); ui.toast('詠唱被打斷！'); } else if (f.id === 'kangshen') { audio.play('chant_break', { pos, gain: 0.7 }); if (mine || G.match.fighters.length === 2) ui.toast(mine ? '瞄準被打斷！' : `${ui.charName(f.id)}的瞄準被打斷！`); } break;
     // 旋律歌者
     case 'encore': if (e.on) { if (!(mine && G.blend < 0.5)) fx.encoreReady(V(pos.x, pos.y, pos.z)); if (mine) audio.play('encore_ready'); } break;
@@ -253,6 +297,8 @@ export function onEvent(e) {
       } else if (e.block) {      // 被盾擋下：火花噴在盾面，聲音換成金屬悶響
         const x = Math.sin(f.yaw), z = Math.cos(f.yaw); fx.guardBlock(V(pos.x + x * 0.95, pos.y + 1.1, pos.z + z * 0.95), { x, z }); audio.play('iron_block', { pos });
         const w = bulwarkFx[G.match.fighters.filter(q => q.def.guard).indexOf(f)]; w?.flash(); if (byMe && !mine) ui.toast('正面被盾擋住，繞到側面或背後');
+      } else if (e.bristle) {      // Bin 剛背裝甲：背後龜甲閃出金色火花
+        const x = Math.sin(f.yaw), z = Math.cos(f.yaw); fx.binBristle(V(pos.x - x * 0.45, pos.y + 1.22, pos.z - z * 0.45)); audio.play('bin_bristle', { pos });
       } else audio.play(nl ? 'hit_n' : 'hit_k', { pos });
       if (e.block) { /* 已播格擋音效 */ } else if (e.kind === 'ak' && e.crit) audio.play('ak_crit', { pos }); else if (e.part === 'head' && e.kind !== 'orb' && e.kind !== 'beam' && e.kind !== 'punch') audio.play('headshot', { pos, gain: e.kind === 'shot' ? 1 : 0.6 });
       if (e.kind === 'pistol' || e.kind === 'ak' || e.kind === 'spray') { fx.bulletHit(e.at ? V(e.at.x, e.at.y, e.at.z) : V(pos.x, pos.y + f.h * 0.6, pos.z), 0.12); a.jolt(0.3, -0.8); }
@@ -263,7 +309,7 @@ export function onEvent(e) {
         const dx = e.from.x - pos.x, dz = e.from.z - pos.z, s = Math.sin(G.yaw), c = Math.cos(G.yaw);
         ui.damageTaken({ angle: Math.atan2(-dx * c + dz * s, dx * s + dz * c), amount: e.amount }); fx.shake(clamp(e.amount / 45, 0.25, 0.8));
         if (f.hp > 0 && f.hp / f.maxHp < 0.3) audio.play('low_hp');
-      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'chord', 'encore', 'finale', 'tail', 'pulse', 'guitarInner', 'guitarOuter', 'log', 'dust'].includes(e.kind) ? undefined : e.part, crit: e.crit });
+      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'chord', 'encore', 'finale', 'tail', 'pulse', 'guitarInner', 'guitarOuter', 'log', 'dust', 'lamp', 'snip', 'counter', 'sun'].includes(e.kind) ? undefined : e.part, crit: e.crit });
       break;
     }
     case 'edge': {

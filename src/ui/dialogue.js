@@ -16,10 +16,11 @@ export const DIALOGUE_BANK = {
   andylau: { select: '還沒過年我就先解凍來上班了。', cast: '我恭喜你發財！！（全場魅惑）', win: '這杯忘情水，算我請客。', lose: '大潤發還沒打烊，我先回去了。' },
   // 三角初華：角色尚未併入，文本先預留；ID 出現在角色清單後會自動生效
   misumi_uika: { select: '小心初華……我會一直看著你的喔。', cast: '復仇滾木——（cos 睦）！', win: '節奏跟不上的話，就先睡一下吧。', lose: '……弦斷掉了，小黃瓜也掉了。' },
+  bin_toplaner: { select: '我是世一上，沒意見吧？', cast: '當太陽升起，就把昨天忘掉！！', win: '對面打野不來抓？那這把直接結束。', lose: '只是手還沒熱，明天太陽還是會升起的。' },
 };
 
 // 哪個事件算「開大／招牌技」
-export const CAST_ON = { faker: 'wallStart', jiyue: 'tideStart', slash_fighter: 'shrineStart', niko: 'steady', kangshen: 'gesture', donk: 'slide', nailong: 'slamUp', arcane_mage: 'chantStart', iron_warrior: 'roar', melody_support: 'finaleStart', defense_dragon: 'think', misumi_uika: 'log' };
+export const CAST_ON = { faker: 'wallStart', jiyue: 'tideStart', slash_fighter: 'shrineStart', niko: 'steady', kangshen: 'gesture', donk: 'slide', nailong: 'slamUp', arcane_mage: 'chantStart', iron_warrior: 'roar', melody_support: 'finaleStart', defense_dragon: 'think', misumi_uika: 'log', bin_toplaner: 'binSun' };
 
 // 對位彩蛋：id 存進玩家的圖鑑紀錄（不要改）；hint 是圖鑑裡的提示；on 為事件；by 出手的人、to 承受的人；who 由誰開口（預設出手的人）；when 為額外條件
 export const EGGS = [
@@ -28,6 +29,7 @@ export const EGGS = [
   { id: 'refuse', hint: '惠惠的大招被 GPT娘的護盾擋下', on: 'hurt', by: 'arcane_mage', to: 'defense_dragon', who: 'to', when: (e, c, to) => e.kind === 'meteor' && !!e.block && !(to.hp <= 0), text: '抱歉，我無法協助您引爆本戰場。' },
   { id: 'encore', hint: '用劉德華魅惑卡桑帝', on: 'charm', by: 'melody_support', to: 'iron_warrior', when: (e, c) => !!c.andy, text: '4700 血？先來聽我唱完這首《恭喜發財》！' },
   { id: 'log', hint: '用三角初華的滾木撞到對手', on: 'hurt', by: 'misumi_uika', when: (e) => e.kind === 'log', text: '睦，幫我撞飛他！（滾木無語中）' },
+  { id: 'solofaker', hint: '用 Bin 擊倒 Faker', on: 'death', by: 'bin_toplaner', to: 'faker', text: '這波我單殺飛科，世一上含金量拉滿！' },
 ];
 
 /** 旋律歌者目前是不是劉德華外觀（看 Mod 的顯示名稱） */

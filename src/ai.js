@@ -4,7 +4,7 @@ import { emptyIntent, DT, GRAVITY } from './sim.js';
 import { SKILL, HANDICAP } from './ai/tuning.js';
 export { SKILL, HANDICAP } from './ai/tuning.js';
 
-const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22, finale: 23, charm: 24, refuse: 25, think: 26, log: 27, sleep: 28 };
+const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22, finale: 23, charm: 24, refuse: 25, think: 26, log: 27, sleep: 28, spin: 29, leap: 30, sun: 31 };
 const wrap = a => (a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HN = 64;
@@ -13,17 +13,17 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
   const me = match.fighters[index], world = match.world, def = me.def, crowd = match.fighters.length > 2, hasVeil = world.layout.boxes.some(q => q.kind === 'veil');
   const friend = i => match.ally(me, match.fighters[i]);
   let foe = crowd ? match.other(me) : match.fighters[1 - index], pickT = 0;
-  const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter', isRusher = me.id === 'donk', isArcane = me.id === 'arcane_mage', isIron = me.id === 'iron_warrior', isSinger = me.id === 'melody_support', isWarden = me.id === 'defense_dragon', isUika = me.id === 'misumi_uika';
+  const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter', isRusher = me.id === 'donk', isArcane = me.id === 'arcane_mage', isIron = me.id === 'iron_warrior', isSinger = me.id === 'melody_support', isWarden = me.id === 'defense_dragon', isUika = me.id === 'misumi_uika', isBin = me.id === 'bin_toplaner';
   let melee, flee, regain, quick, ez = 1;
   // 依目前對手決定距離與失準；大亂鬥換目標時重算
   function study() {
-  melee = foe.id === 'nailong' || foe.id === 'slash_fighter' || foe.id === 'iron_warrior' || ((isMage || isRusher || isSinger || isWarden) && foe.id === 'jiyue'); flee = melee ? sk.flee : sk.flee * 0.5; regain = melee ? sk.regain : sk.flee * 0.5 + 3;   // 對手也是遠程時不必一直逃
+  melee = foe.id === 'nailong' || foe.id === 'slash_fighter' || foe.id === 'iron_warrior' || foe.id === 'bin_toplaner' || ((isMage || isRusher || isSinger || isWarden) && foe.id === 'jiyue'); flee = melee ? sk.flee : sk.flee * 0.5; regain = melee ? sk.regain : sk.flee * 0.5 + 3;   // 對手也是遠程時不必一直逃
   quick = melee ? 1 : sk.quick;
   if (nav) ez = (world.layout.brushes ? HANDICAP.rift[difficulty]?.[me.id]?.[foe.id] : world.layout.bomb ? HANDICAP.sand[difficulty]?.[me.id]?.[foe.id] : undefined) ?? HANDICAP[flat ? 'flat' : 'edge'][difficulty]?.[me.id]?.[foe.id] ?? 1;   // Dust2 有自己的微調，沒列到的沿用 flat
   }
   let nav, mover, field = null, foeField = null, coverN = -1, flat = false;
   study();
-  const dashLen = isFrog || isSinger || isWarden || isUika ? 0 : isIron ? def.haul.reach * def.haul.speed : isRusher ? def.slide.time * def.slide.speed * 0.85 : def.dash.time * def.dash.speed, sideOnly = me.id === 'niko';
+  const dashLen = isFrog || isSinger || isWarden || isUika ? 0 : isBin ? def.counter.leapSpeed * def.counter.leapTime : isIron ? def.haul.reach * def.haul.speed : isRusher ? def.slide.time * def.slide.speed * 0.85 : def.dash.time * def.dash.speed, sideOnly = me.id === 'niko';
   const opts = navOptions(), fieldOpts = navOptions(), foeOpts = navOptions();
   // 掩體碎掉後換用對應的導航
   function loadNav() {
@@ -1061,6 +1061,84 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     roam(dt, effD);
   }
 
+  // ── Bin（世一上）：強勢貼臉單帶型（開轉擋子彈跳斬暈人、背對觸發剛背減傷、混戰/貼臉交太陽升起）──
+  function toplaner(dt) {
+    aimWait -= dt;
+    if (me.state === 'sun') {
+      if (visible) lookAt(b.x, b.y + 1.0, b.z, false); else lookTravel();
+      move(ux, uz);
+      return;
+    }
+    if (me.state === 'leap') {
+      if (visible) lookAt(b.x, b.y + 1.0, b.z, false);
+      move(ux, uz);
+      return;
+    }
+    if (me.state === 'spin') {
+      if (visible) lookAt(b.x, b.y + 1.0, b.z, true); else lookTravel();
+      restyle(dt);
+      move(ux - uz * strafe * 0.25, uz + ux * strafe * 0.25);
+      const leapDist = def.counter.leapSpeed * def.counter.leapTime;
+      if (visible && !me.binLeaped && me.t >= def.counter.leapMinT && d > 2.2 && d < leapDist + 2.2 && !pitAhead(ux, uz, Math.min(d, leapDist)) && rng() < sk.leapP * 3 * dt) {
+        it.secondaryPressed = true;
+      }
+      return;
+    }
+    if (me.state !== 'normal') { move(ux, uz); return; }
+    restyle(dt);
+    // 剛背減傷：面對惠惠爆裂魔法讀條，或殘血且開轉冷卻中被遠程鎖定時，刻意背對敵人
+    const chantNear = p.state === CODE.chant && foe.def.meteor && foe.castPos && Math.hypot(foe.castPos.x - me.pos.x, foe.castPos.z - me.pos.z) < foe.def.meteor.radius + 1.5;
+    const lowRetreat = me.hp < me.maxHp * 0.28 && me.cd.secondary > 0.5 && d > 4.5 && (laser || bulletT < 0.6);
+    if ((chantNear || lowRetreat) && rng() < sk.backP) {
+      lookAt(me.pos.x - ux * 6, me.pos.y + def.eye, me.pos.z - uz * 6, false);
+      if (lowRetreat) move(-ux * 0.8 - uz * strafe * 0.4, -uz * 0.8 + ux * strafe * 0.4);
+      else move(-ux * 0.35, -uz * 0.35);
+      return;
+    }
+    if (visible) { predict(d < 3.5 ? 0.14 : Math.max(0.1, (d - 1) / def.speed), q); lookAt(q.x, q.y + 1.0, q.z, true); }
+    else if (clock - lastSeen < 2.2) lookAt(b.x, b.y + 1.0, b.z, false); else lookTravel();
+    // 掩體擋路：直接敲碎
+    const cover = !visible && d < 3 ? world.raycast(me.pos.x, me.pos.y + 1, me.pos.z, ux, 0, uz, 2.6) : null;
+    if (cover && cover.brk >= 0) {
+      lookAt(cover.x, cover.y, cover.z, false);
+      if (me.cd.primary <= 0) it.primary = true;
+      move(ux * 0.4, uz * 0.4);
+      return;
+    }
+    // 太陽升起（E）：多人混戰、殘血貼臉收割或距離適合突進時交出
+    const sunDash = def.rising.dashSpeed * def.rising.time * 0.85;
+    if (visible && me.cd.e <= 0 && !shielded() && d < sunDash + def.rising.radius * 0.7 && !pitAhead(ux, uz, Math.min(d, sunDash))) {
+      let nearFoes = 0;
+      for (const f2 of match.foesOf(me)) if (!f2.dead && Math.hypot(f2.pos.x - me.pos.x, f2.pos.z - me.pos.z) < sunDash + def.rising.radius) nearFoes++;
+      const want = (nearFoes >= 2 ? 4 : 0) + (d < 6.5 ? 1.4 : 0.6) + (foe.hp < foe.maxHp * 0.45 ? 1.5 : 0);
+      if (rng() < (sk.sunP / Math.min(2.2, ez)) * want * dt) { it.ePressed = true; mover.stop(); return; }
+    }
+    // 反擊風暴（右鍵/Shift）：偵測到遠程開火、大狙雷射鎖定或中距逼近射手時開啟
+    if (me.cd.secondary <= 0 && me.throwT <= 0) {
+      const shooter = foe.def.pistol || foe.def.ak || foe.def.token;
+      const want = (laser && p.charge > 0.3 ? 6 : 0) + (bulletT < 0.55 || heardShot < 0.45 ? 2.6 : 0) + (visible && shooter && d > 3.2 && d < 12 ? 1.4 : 0);
+      if (want > 0 && rng() < (sk.spinP / Math.max(0.9, ez * 0.8)) * want * dt) { it.secondaryPressed = true; return; }
+    }
+    // 二刀流普攻
+    const isSnip = me.binStep % 2 === 1, spec = isSnip ? def.snip : def.lamp;
+    const reach = spec.range + foe.r;
+    if (visible && d < reach && me.cd.primary <= 0 && me.throwT <= 0 && aimWait <= 0 && Math.abs(b.y - me.pos.y) < 1.6 && aimed(3, 0.3)) {
+      it.primary = true;
+      aimWait = spec.every * (me.sun > 0 ? def.rising.buffAtk : 1) + rand(0, sk.aimDelay) * ez * 0.5;
+    }
+    updateStrafe(dt, 0.65);
+    if (visible && nav.walkLine(me.pos.x, me.pos.z, me.pos.y, b.x, b.z)) {
+      mover.stop();
+      const s = laser || bulletT < 0.6 ? 0.72 : d > 5.5 ? 0.35 : 0.55;
+      if (d > 2.0) move(ux - uz * strafe * s, uz + ux * strafe * s);
+      else move(-uz * strafe * 0.85 + ux * 0.15, ux * strafe * 0.85 + uz * 0.15);
+      if (me.onGround && rng() < (laser || bulletT < 0.6 ? 0.45 : 0.12) * dt) it.jump = true;
+    } else {
+      mover.goTo(b.x, b.z, b.y, d > 12 ? 1.1 : 0.6);
+      follow(dt);
+    }
+  }
+
   // 用距離場挑選下一個落腳點
   function plan(dt) {
     planT -= dt;
@@ -1203,6 +1281,10 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       lookAt(P.x + v2.x * 5, P.y + def.eye, P.z + v2.z * 5, false);
       if (Math.abs(wrap(Math.atan2(v2.x, v2.z) - yaw)) < 0.5 && here > -6.2) { if (me.cd.e <= 0) it.ePressed = true; else if (me.cd.secondary <= 0) it.shiftPressed = true; }
     }
+    else if (isBin) {      // 先轉向場內，再用太陽升起或跳斬回場
+      lookAt(P.x + v2.x * 5, P.y + def.eye, P.z + v2.z * 5, false);
+      if (Math.abs(wrap(Math.atan2(v2.x, v2.z) - yaw)) < 0.5 && here > -6.2) { if (me.cd.e <= 0) it.ePressed = true; else if (me.cd.secondary <= 0) it.secondaryPressed = true; }
+    }
     else if (isWarden) it.jump = V.y < 0;      // 展翼滑翔回場內
     else if (!isSinger && me.cd.secondary <= 0 && here > -6.2) { it.shiftPressed = true; }
   }
@@ -1232,7 +1314,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
         tick = (tick + 1) % 5;
         if (rift) riftSense(dt);
         if (errand && runErrand(dt)) { /* 撿補品或躲草叢 */ } else if (hid && clock - lastSeen > 0.35 && me.state === 'normal' && me.onGround) search(dt);
-        else if (isFrog) frog(dt); else if (isSniper) sniper(dt); else if (isBrawler) fighter(dt); else if (isMage) mage(dt); else if (isSlasher) slasher(dt); else if (isRusher) rusher(dt); else if (isArcane) arcane(dt); else if (isIron) bruiser(dt); else if (isSinger) singer(dt); else if (isWarden) warden(dt); else if (isUika) uika(dt); else rifle(dt);
+        else if (isFrog) frog(dt); else if (isSniper) sniper(dt); else if (isBrawler) fighter(dt); else if (isMage) mage(dt); else if (isSlasher) slasher(dt); else if (isRusher) rusher(dt); else if (isArcane) arcane(dt); else if (isIron) bruiser(dt); else if (isSinger) singer(dt); else if (isWarden) warden(dt); else if (isUika) uika(dt); else if (isBin) toplaner(dt); else rifle(dt);
         if (dodgeT > 0 && !lockMove && !mover.busy && me.state === 'normal') { mvx = dodgeX; mvz = dodgeZ; }
         if (avertT > 0 && me.state !== 'charge') lookAt(avertX, me.pos.y + def.eye, avertZ, false);
         if (!lockMove) { unstick(dt); guard(); }

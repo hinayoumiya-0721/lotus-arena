@@ -1,6 +1,6 @@
 // 小地圖：固定方向的俯視圖。靜態地形只畫一次，之後每次只畫石門、角色與閃光彈。
 const M = 1.2;                                   // 地圖外圍留白（公尺）
-const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422', iron_warrior: '#e8b04a', melody_support: '#ff4a2e', defense_dragon: '#c3aaff', misumi_uika: '#c06aff' };
+const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422', iron_warrior: '#e8b04a', melody_support: '#ff4a2e', defense_dragon: '#c3aaff', misumi_uika: '#c06aff', bin_toplaner: '#38d8ff' };
 
 // 配色：地面、高處、矮牆、牆、可破壞掩體、外框線
 const PAL = {

@@ -32,6 +32,15 @@ test('彩蛋 3：護盾擋下惠惠大招，由 GPT娘開口', () => {
 });
 test('彩蛋 4：劉德華外觀才觸發，中性歌者不會', () => { const e = { type: 'charm', f: 1, by: 0 }, ids = ['melody_support', 'iron_warrior']; assert.match(lineFor(e, ctx(ids, { andy: true })).text, /恭喜發財/); assert.equal(lineFor(e, ctx(ids)), null); assert.ok(isAndy('劉德華') && !isAndy('旋律歌者') && !isAndy(undefined)); });
 test('彩蛋 5：初華滾木撞到任何人（預留）', () => { assert.match(lineFor({ type: 'hurt', kind: 'log', f: 1, by: 0 }, ctx(['misumi_uika', 'nailong'])).text, /睦/); });
+test('彩蛋 6：Bin 單殺 Faker 覆蓋勝利台詞', () => {
+  const d = { type: 'death', f: 1, by: 0 };
+  assert.equal(lineFor(d, ctx(['bin_toplaner', 'faker'])).text, '這波我單殺飛科，世一上含金量拉滿！');
+  assert.equal(said(lineFor(d, ctx(['bin_toplaner', 'niko']))), 'win');
+  assert.equal(B.bin_toplaner.select, '我是世一上，沒意見吧？');
+  assert.equal(B.bin_toplaner.cast, '當太陽升起，就把昨天忘掉！！');
+  assert.equal(B.bin_toplaner.win, '對面打野不來抓？那這把直接結束。');
+  assert.equal(B.bin_toplaner.lose, '只是手還沒熱，明天太陽還是會升起的。');
+});
 test('多人模式：彩蛋一律顯示；無關的擊殺不說；自己倒下說敗北台詞；墜崖由本人說', () => {
   const ids = ['donk', 'niko', 'faker', 'kangshen'], far = { near: () => false };
   assert.match(lineFor({ type: 'death', f: 2, by: 1 }, ctx(ids, far)).text, /跨界/); assert.equal(lineFor({ type: 'death', f: 3, by: 1 }, ctx(ids, far)), null);

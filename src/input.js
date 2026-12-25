@@ -26,6 +26,7 @@ const TOUCH = {
   defense_dragon: { hold: true, primary: ['token', '吐字'], secondary: ['policy', '拒答盾'], e: ['quota', '思考'] },
   arcane_mage: { hold: true, primary: ['mbolt', '魔彈'], secondary: ['blink', '閃爍'], e: ['meteor', '爆裂'] },
   misumi_uika: { hold: true, primary: ['guitar', '掃弦'], secondary: ['barrier', '路障'], e: ['log', '滾木'] },
+  bin_toplaner: { hold: true, primary: ['lamp', '二刀流'], secondary: ['counter', '開轉'], e: ['risingsun', '太陽升起'] },
 };
 
 export function createInput(canvas, ui, touchRootEl) {

@@ -42,6 +42,10 @@ BOXES.misumi_uika = {
   normal: [['head', -0.21, 0.21, 1.29, 1.71, -0.21, 0.21], ['body', -0.23, 0.23, 0.58, 1.30, -0.18, 0.18], ['limb', -0.22, 0.22, 0, 0.60, -0.20, 0.20]],
   slide: [['head', -0.21, 0.21, 0.68, 1.08, -0.05, 0.37], ['body', -0.25, 0.25, 0.30, 0.82, -0.28, 0.28], ['limb', -0.24, 0.24, 0, 0.44, -0.44, 0.16]],
 };
+// Bin（世一上）：標準電競選手身形（背負剛背龜甲）
+BOXES.bin_toplaner = {
+  normal: [['head', -0.13, 0.13, 1.49, 1.82, -0.13, 0.21], ['body', -0.23, 0.23, 0.85, 1.49, -0.24, 0.19], ['limb', -0.24, 0.24, 0, 0.85, -0.24, 0.26], ['limb', -0.32, 0.32, 0.88, 1.42, -0.08, 0.32]],
+};
 const boxState = f => (f.id === 'misumi_uika' ? (f.uSlide > 0 ? 'slide' : 'normal') : f.id === 'iron_warrior' ? (f.state === 'guard' || f.state === 'ram' ? 'guard' : 'normal') : f.id === 'arcane_mage' ? (f.state === 'collapse' ? 'collapse' : 'normal') : f.id !== 'nailong' ? (f.state === 'slide' ? 'slide' : 'normal') : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
 // 滑步時上半身往滑行的反方向仰，腿不動
 const LEAN = 0.26;

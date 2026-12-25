@@ -34,12 +34,14 @@ export const MEMES = [
   ['quota', 'defense_dragon', '您已達今日使用上限', '用額度已滿領域累計沉默對手 5 次', '請升級方案，或明天再來。', 5],
   ['nap', 'misumi_uika', '先睡一下吧', '讓對手睡著後 4 秒內擊倒', '節奏跟不上的話，就先睡一下吧。'],
   ['band', 'misumi_uika', '組一輩子的樂團', '用三角初華贏得一場 2v2 組隊戰', '是一輩子喔。'],
+  ['risingsun', 'bin_toplaner', '太陽升起', '致盲對手後 3 秒內將其擊倒', '當太陽升起，就把昨天忘掉！！'],
+  ['dong3', 'bin_toplaner', '咚！咚！咚！', '累計觸發 3 次路燈第三下「咚！」爆發', '世一上的路燈，第三下特別響。', 3],
 ].map(([id, char, name, desc, note, goal = 1]) => ({ id, char, name, desc, note, goal }));
 
 const has = (o, k) => Object.hasOwn(o, k);
 /** 一場對戰的判定。c：{ me, mine 我的角色, chars, allies, rule, map, difficulty, online }；add(id) 記一次、set(id, n) 直接設定 */
 export function createMemeWatch(c, add, set) {
-  const { me, mine } = c, last = {}, slept = {}, charmed = {}; let blink = null, slide = -99, roar = -99, spent = -99, flashes = 0, taken = 0, led = false;
+  const { me, mine } = c, last = {}, slept = {}, charmed = {}, blinded = {}; let blink = null, slide = -99, roar = -99, spent = -99, flashes = 0, taken = 0, led = false;
   // 只有自己用對角色時才算
   const hit = (id, ok = true) => { if (ok && MEMES.some((m) => m.id === id && m.char === mine)) add(id); };
   const killed = (foe, k, x) => {
@@ -47,7 +49,7 @@ export function createMemeWatch(c, add, set) {
     if (!k || x.t - k.t > 0.5) return;      // 以下都要是這一下打倒的
     hit('ryu', him === 'faker' && x.hp <= 25); hit('purple', k.kind === 'beam'); hit('cut', him === 'jiyue' && c.map === 'shinjuku' && (k.kind === 'slash' || k.kind === 'cleave')); hit('fuga', k.kind === 'fuga');
     if (k.kind === 'shot') { hit('jumpshot', x.air); hit('mid', c.map === 'sand_citadel' && k.part === 'head'); hit('wallbang', k.through); }
-    hit('nostop', x.t - slide <= 0.45); hit('yell', x.t - roar <= 6); hit('sit', k.kind === 'slam'); hit('boom', k.kind === 'meteor'); hit('allout', x.rage); hit('nap', x.t - (slept[foe] ?? -99) <= 4);
+    hit('nostop', x.t - slide <= 0.45); hit('yell', x.t - roar <= 6); hit('sit', k.kind === 'slam'); hit('boom', k.kind === 'meteor'); hit('allout', x.rage); hit('nap', x.t - (slept[foe] ?? -99) <= 4); hit('risingsun', x.t - (blinded[foe] ?? -99) <= 3);
   };
   return {
     // x：{ t 秒數, hp, air, rage, back }，事件當下自己的狀態；back 只在沙鷹開槍時有意義
@@ -68,9 +70,11 @@ export function createMemeWatch(c, add, set) {
         case 'refused': if (own) hit('sorry'); break;
         case 'muted': if (toFoe) hit('quota'); break;
         case 'sleep': if (toFoe) slept[e.f] = x.t; break;
+        case 'blinded': if (toFoe && e.gold) blinded[e.f] = x.t; break;
+        case 'binBonk': if (own) hit('dong3'); break;
       }
     },
-    roundEnd(win, first) { if (first) led = win; spent = roar = slide = -99; blink = null; for (const o of [last, slept, charmed]) for (const k in o) if (has(o, k)) delete o[k]; },
+    roundEnd(win, first) { if (first) led = win; spent = roar = slide = -99; blink = null; for (const o of [last, slept, charmed, blinded]) for (const k in o) if (has(o, k)) delete o[k]; },
     matchEnd(win, won, lost) {
       const duel = c.rule === 'duel', foe = c.chars.find((_, i) => !c.allies[i]);
       if (mine === 'faker') set('threepeat', win);

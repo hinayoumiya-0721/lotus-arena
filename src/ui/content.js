@@ -189,20 +189,35 @@ export const CHARS = {
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
   },
+  bin_toplaner: {
+    name: 'Bin', role: '世一上・近戰單挑', intro: '白黑青藍戰袍的純血上路單挑戰士。右手路燈格擋反擊、左手大剪刀破盾穿透、背後剛背龜甲減傷 40%，太陽升起旋風致盲全場並獲得 5 秒強化。', face: FACES.bin_toplaner,
+    skills: [
+      { icon: 'lamp', name: '路燈剪刀二刀流', keys: ['1', '左鍵'], desc: '交替揮擊黃銅路燈（帶輕微擊退、破木箱）與青藍大剪刀（距離略長，對護盾與高減傷目標造成額外穿透傷害）；每第 3 下命中觸發「咚！」額外爆發。' },
+      { icon: 'counter', name: '反擊風暴・跳斬', keys: ['2', '右鍵', 'Shift'], desc: '高舉路燈高速旋轉 1.1 秒，免疫正面與側面所有遠程子彈普攻並加速；可再按一次短距跳斬貼臉，結束時震暈周圍敵人 0.8 秒。' },
+      { icon: 'risingsun', name: '太陽升起・把昨天忘掉', keys: ['3', 'E'], desc: '背後金色光環擴張突進旋風斬、切碎輕型掩體，致盲正面朝向你的敵人 0.6 秒，並進入 5 秒「世一上」強化（攻速提升＋全方向減傷 20%）。' },
+      { icon: 'bristle', name: '剛背裝甲・宗師之威', keys: ['被動'], desc: '來自背後半球的所有傷害減免 40%（龜甲閃出金色火花），搭配第 3 下普攻「咚！」爆發。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'lamp', name: '二刀流', keys: ['1'] },
+      { slot: 'secondary', icon: 'counter', name: '反擊風暴', keys: ['2'] },
+      { slot: 'e', icon: 'risingsun', name: '太陽升起', keys: ['3'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+  },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
-export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'] };
+export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'], bin_toplaner: ['primary', 'secondary', 'e', 'passive'] };
 for (const id of Object.keys(CHARS)) Object.assign(CHARS[id], linesOf(id));      // 台詞統一寫在 dialogue.js
 export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, select: c.select || '', cast: c.cast || '', exhausted: c.exhausted || '' }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika'];
+export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika', 'bin_toplaner'];
 export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_citadel', 'Dust2（烈日沙城）'], ['emerald_rift', '召喚峽谷（中路河道）']];
 export const TRAIN_MAPS = [['training', '訓練場'], ...MAPS];
 export const MODES = [['duel', '1v1 經典對決', '(BO3)'], ['duo', '2v2 組隊戰', '(BO3)'], ['ffa', '4 人大亂鬥', '(FFA)'], ['online', '線上對戰', '(Online 1v1)'], ['train', '訓練場']];
 export const DUMMIES = [['still', '站立'], ['walk', '走動'], ['jump', '跳躍'], ['fight', '還手']];
 // 選角的能力刻度（1～5）：距離、機動、爆發、好上手
 export const TRAITS = ['距離', '機動', '爆發', '好上手'];
-export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], melody_support: [4, 4, 3, 4], defense_dragon: [4, 2, 3, 4], misumi_uika: [3, 5, 5, 3] };
+export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], melody_support: [4, 4, 3, 4], defense_dragon: [4, 2, 3, 4], misumi_uika: [3, 5, 5, 3], bin_toplaner: [1, 4, 4, 4] };
 
 // 操控表：[按鍵, 說明]，依目前角色顯示；第三欄是地圖 ID，那一列只在該地圖出現
 export const MOVE_D = [['WASD', '移動'], ['滑鼠', '轉動視角']];
@@ -220,6 +235,7 @@ export const KEYS_DESKTOP = {
   defense_dragon: [['左鍵、1', '串流吐字：連射 3 發能量針，連續命中會越飛越快'], ['右鍵、Shift、2', '政策拒答盾：正面減傷 85%，同時用龍尾掃開身邊的人'], ['E、3', '額度已滿領域：讀條 0.9 秒後放出脈衝，沉默周圍對手 2 秒'], ['空白鍵', '跳躍；在空中按住會展翼滑翔']],
   arcane_mage: [['左鍵、1', '赤紅魔彈：弧線輕微追蹤，穿木門減傷至 65%'], ['右鍵、Shift、2', '撤步閃爍：短距瞬移並留下赤紅減速魔法陣'], ['E、3', '爆裂魔法 Explosion!!：詠唱 1.5 秒破掩體大爆發，隨後強制趴地硬直'], ['空白鍵', '跳躍']],
   misumi_uika: [['左鍵、1', '外圈掃弦：外圈甜區高傷、疊跑速並上夢塵'], ['右鍵、Shift、2', '小心初華路障：擋人擋彈；靠近自家路障自動蹲滑穿透加速'], ['E、3', '復仇滾木（cos 睦）：擊退破障、昏睡打醒爆發'], ['空白鍵', '跳躍']],
+  bin_toplaner: [['左鍵、1', '路燈剪刀二刀流：破木箱／破盾穿透，第 3 下「咚！」爆發'], ['右鍵、Shift、2', '反擊風暴・跳斬：1.1 秒免疫遠程子彈，再按跳斬，結束暈眩 0.8 秒'], ['E、3', '太陽升起：突進旋風斬、0.6 秒日光致盲＋5 秒強化'], ['空白鍵', '跳躍']],
 };
 export const MOVE_T = [['左側搖桿', '移動'], ['右側滑動', '轉動視角']];
 export const TAIL_T = [['石門鈕', '轉動石門（靠近時出現）', 'lotus'], ['C4 鈕', '檢查 C4（靠近時出現）', 'sand_citadel'], ['互動鈕', '引爆球果、摘蜜果、符文石打問號（靠近時出現）', 'emerald_rift'], ['視角鈕', '切換第一／第三人稱']];
@@ -236,6 +252,7 @@ export const KEYS_TOUCH = {
   defense_dragon: [['吐字鈕', '串流吐字：按住連續射出能量針'], ['拒答盾鈕', '正面減傷 85%，同時用龍尾掃開身邊的人'], ['思考鈕', '讀條 0.9 秒後放出脈衝，沉默周圍對手 2 秒'], ['跳躍鈕', '跳躍；在空中按住會展翼滑翔']],
   arcane_mage: [['魔彈鈕', '赤紅魔彈：弧線輕微追蹤'], ['閃爍鈕', '撤步閃爍：瞬移並留下赤紅減速法陣'], ['爆裂鈕', '詠唱 1.5 秒引爆爆裂魔法破掩體，隨後魔力耗盡硬直'], ['跳躍鈕', '跳躍']],
   misumi_uika: [['掃弦鈕', '外圈掃弦：外圈甜區高傷、疊跑速並上夢塵'], ['路障鈕', '小心初華路障：擋人擋彈；靠近自家路障自動蹲滑穿透加速'], ['滾木鈕', '復仇滾木（cos 睦）：擊退破障、昏睡打醒爆發'], ['跳躍鈕', '跳躍']],
+  bin_toplaner: [['二刀流鈕', '路燈剪刀交替揮斬，第 3 下「咚！」爆發'], ['開轉鈕', '反擊風暴：免疫正面／側面子彈，再按跳斬，結束暈眩'], ['太陽升起鈕', '突進旋風斬、致盲正面敵人並獲得 5 秒強化'], ['跳躍鈕', '跳躍']],
 };
 
 export const DIFFS = [['easy', '簡單'], ['normal', '普通'], ['hard', '困難'], ['shura', '修羅']];
