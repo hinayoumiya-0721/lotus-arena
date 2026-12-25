@@ -1,5 +1,6 @@
 // 戰鬥中的角色台詞：由事件決定誰說什麼，再交給介面顯示。雙方各自依事件演出，不佔連線封包
 import { G, me, ui } from './core.js';
+import { record } from './record.js';
 import { lineFor, isAndy } from '../ui/dialogue.js';
 
 const CAST_GAP = 8000, NEAR = 16;      // 同一人的招牌技台詞至少隔 8 秒，免得連續滑步一直喊
@@ -12,6 +13,7 @@ function say(id, text, rank) {
 }
 export function voice(e) {
   const m = G.match, q = lineFor(e, { fighters: m.fighters, me: G.me, map: G.map, andy: isAndy(ui.charName('melody_support')), near }); if (!q) return;
+  if (q.egg) record.egg(q.id);
   const t = performance.now(), id = m.fighters[q.who].id;
   if (q.key === 'cast') { if (t - (lastCast[q.who] ?? -1e9) < CAST_GAP) return; if (say(id, ui.quote(id, 'cast'), q.rank)) lastCast[q.who] = t; return; }
   if (say(id, q.text || ui.quote(id, q.key), q.rank) && q.egg) lastEgg = t;

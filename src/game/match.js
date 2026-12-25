@@ -13,6 +13,7 @@ import { newStat, dummyThink } from './practice.js';
 import { playMapSong } from './songs.js';
 import { runHidden, later } from './loop.js';
 import { greet, hush } from './voice.js';
+import { record } from './record.js';
 
 // ---------------------------------------------------------------- 對戰
 let starting = false;
@@ -46,6 +47,7 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   G.match = createMatch(ffa ? ffaLayout(LAYOUTS[mapId], mapId) : duo ? duoLayout(LAYOUTS[mapId], mapId) : LAYOUTS[mapId], ids, train ? { noCd: train.noCd } : null, ffa ? FFA : duo ? DUO : null, bossIdx);
   G.series = createSeries(ids.length, ffa || train ? 1 : WINS); resetView();
   live.replica = opt.role === 'guest' ? createReplica(G.match, 1) : null; live.remote = newInput(); live.outbox = newInput(); live.sendT = live.snapT = 0; live.heardT = performance.now();
+  record.begin(); ui.codex.hush();
   if (vms[char]) live.vm = vms[char];
   makeBrains(); if (opt.role) live.bgTick ||= createTicker(33, runHidden);
   live.actors = ids.map(id => { const a = new Actor(gltfs[id], id); stage.scene.add(a.root); return a; });
@@ -74,7 +76,7 @@ function resetView() {
 // 新回合：規則、場上物件、掩體、石門、特效全部還原
 export function newRound() {
   for (const id of new Set(G.match.world.layout.boxes.map(b => b.brk ?? -1))) if (id >= 0) stage.setBroken?.(id, false);
-  G.match.resetRound(); fx.reset(); stage.reset?.(); live.laserSnd?.stop(0.05); live.laserSnd = null;
+  G.match.resetRound(); record.round(); fx.reset(); stage.reset?.(); live.laserSnd?.stop(0.05); live.laserSnd = null;
   live.auras.forEach((a, i) => a?.set(!!G.match.fighters[i]?.boss));
   for (const a of live.actors) { a.root.visible = true; a.oneShot = null; a.yawS = undefined; }
   resetView(); makeBrains(); live.remote = newInput(); live.outbox = newInput(); live.replica?.clear();
@@ -98,6 +100,7 @@ export function setPhase(p) {
     G.timeScale = KO_SCALE; G.hitstop = 0; live.laserSnd?.stop(0.1); live.laserSnd = null; ui.match.note(''); paintScore();
     const w = m.fighters[m.winner], l = m.fighters.length === 2 ? m.fighters[1 - m.winner] : m.fighters.find(f => f.dead && f.index !== m.winner);
     ui.match.card('K.O.!', G.rule === 'ffa' ? `${ui.charName(w.id)} 稱霸全場` : G.rule === 'duo' ? `${ours() ? '我方' : '敵方'}拿下這一回合　${s.score[G.me]} : ${foeScore()}` : `${ui.charName(w.id)} ${m.reason === 'fall' ? '把對手打落懸崖' : m.reason === 'edge' ? `獲勝，${ui.charName(l?.id)} 倒在結界前` : `擊倒 ${ui.charName(l?.id)}`}　${s.score[G.me]} : ${s.score[1 - G.me]}`, 'ko'); audio.play('slam_land', { rate: 0.6 });
+    record.roundEnd(ours());
   } else if (p === PHASE.MATCH_END) { G.timeScale = 1; ui.match.card(''); G.endCam = null; audio.music('off'); audio.play(ours() ? 'win' : 'lose'); if (G.menuOpen) { G.menuOpen = false; ui.showPause(false); } }
 }
 function paintScore() { if (G.rule === 'duel' || G.rule === 'duo') ui.match.score(G.series.round, G.series.score[G.me], foeScore()); }
@@ -119,4 +122,5 @@ function showResult() {
   const rows = m.fighters.map((f, i) => ({ id: f.id, tag: tagOf(i), me: i === G.me, win: m.ally(f, w), dealt: s.dealt[i], hp: f.hp, maxHp: f.maxHp, kills: s.kills[i] })).sort((a, b) => b.win - a.win || b.kills - a.kills || b.dealt - a.dealt);
   const who = duo ? (win ? '我方' : '敵方') : `${mirror ? tagOf(w.index) + '的' : ''}${ui.charName(w.id)}`;
   ui.showEnd({ win, title: ffa && !win ? `第 ${rows.findIndex(r => r.me) + 1} 名` : '', why: ffa ? `${who}${s.kills[w.index] >= FFA.kills ? `先拿下 ${FFA.kills} 次擊殺` : '撐到最後'}` : `${who}先拿下 ${s.wins} 回合`, char: G.char, time: s.time, rows, score: ffa ? '' : `${s.score[G.me]} : ${foeScore()}`, online: !!G.role });
+  record.matchEnd(win, ffa ? 0 : foeScore());
 }

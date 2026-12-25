@@ -169,6 +169,54 @@
 .vs-ui .nbox h2 { margin: 0; font-size: max(20px, calc(var(--u) * 2)); }
 .vs-ui .nbox p { font-size: max(14px, calc(var(--u) * 1.05)); font-weight: 400; line-height: 1.6; }
 
+/* ── 成就與圖鑑 ── */
+.vs-ui .cx { grid-template-rows: minmax(0, 1fr); }
+.vs-ui .pause .set .more { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; }
+.vs-ui .cx .nbox { grid-template-rows: auto minmax(0, 1fr) auto; justify-items: stretch; gap: calc(var(--u) * .8); width: min(calc(100% - var(--sl) - var(--sr)), 1040px); height: min(calc(100% - var(--st) - var(--sb)), 720px); padding: max(12px, calc(var(--u) * 1.4)); text-align: left; outline: none; }
+.vs-ui .cx header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px calc(var(--u) * 1.6); }
+.vs-ui .cx header .btn { min-height: 44px; }
+.vs-ui .cxt { grid-template-columns: repeat(3, 1fr); }
+.vs-ui .cxb { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding-right: 6px; scrollbar-color: var(--sand-lo) transparent; }
+.vs-ui .cxb:focus-visible, .vs-ui .cxr label:has(:focus-visible) span { outline: 2px solid var(--lotus); outline-offset: -2px; }
+.vs-ui .cx ul { margin: 0; padding: 0; list-style: none; }
+.vs-ui .cx .cxn { font-size: 12px; line-height: 1.4; color: var(--sand-lo); }
+.vs-ui .cx .cxs { margin: 0 0 8px; font-size: 14px; } .vs-ui .cxs b { font: 700 24px/1 var(--fn); }
+.vs-ui .cxa { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 6px; }
+.vs-ui .cxa li { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-content: start; padding: 10px 12px; background: rgba(255, 255, 255, .06); }
+.vs-ui .cxa b { font-size: 15px; } .vs-ui .cxa span { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .78); }
+.vs-ui .cxa em { grid-area: 1 / 2; font: 600 13px/1.6 var(--fn); font-variant-numeric: tabular-nums; color: var(--sand-lo); }
+.vs-ui .cxa i { grid-column: 1 / -1; height: 4px; margin-top: 3px; background: linear-gradient(var(--sand-lo), var(--sand-lo)) 0 / calc(var(--p) * 100%) 100% no-repeat rgba(255, 255, 255, .14); }
+.vs-ui .cxa .done { color: var(--ink); background: var(--sand-hi); } .vs-ui .cxa .done :is(span, em) { color: #6b3a1c; } .vs-ui .cxa .done i { display: none; }
+.vs-ui .cx .cxe { margin-bottom: 18px; } .vs-ui .cxe b { grid-column: 1 / -1; }
+.vs-ui .cxw { display: grid; grid-template-columns: minmax(180px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.vs-ui .cxr { position: sticky; top: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.vs-ui .cxr label { position: relative; cursor: pointer; }
+.vs-ui .cxr input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.vs-ui .cxr span { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: #2d2320; }
+.vs-ui .cxr .i { width: 100%; height: 100%; object-fit: cover; }
+.vs-ui .cxr b { position: absolute; inset: auto 0 0; padding: 1em 2px 3px; overflow: hidden; text-align: center; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; background: linear-gradient(transparent, rgba(6, 6, 9, .92) 60%); }
+.vs-ui .cx .no .i { filter: grayscale(1) brightness(.4); }
+.vs-ui .cxr :checked + span { box-shadow: inset 0 0 0 3px var(--sand-hi); } .vs-ui .cxr :checked + span::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--sand-hi); }
+.vs-ui .cxb > h3 { margin: 16px 0 8px; font-size: 18px; } .vs-ui .cxb > h3 small { margin-left: 12px; font-size: 13px; font-weight: 500; color: var(--sand-lo); }
+.vs-ui .cxa u { margin-right: .7em; font-weight: 700; text-decoration: none; color: var(--sand-lo); } .vs-ui .cxa .done u { color: inherit; }
+.vs-ui .cxa q { grid-column: 1 / -1; margin-top: 3px; padding-top: 5px; font-size: 13px; line-height: 1.5; quotes: none; color: #4a3322; border-top: 1px solid rgba(107, 58, 28, .3); }
+.vs-ui .cxw h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 6px; font-size: 24px; } .vs-ui .cxw h3 small { font-size: 14px; font-weight: 500; color: var(--sand-lo); }
+.vs-ui .cxw h4 { margin: 16px 0 6px; font-size: 14px; color: var(--sand-lo); }
+.vs-ui .cx article p { font-size: 14px; line-height: 1.65; }
+.vs-ui .cxw dl { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 12px 0 0; } .vs-ui .cxw dt { font-size: 12px; color: var(--sand-lo); } .vs-ui .cxw dd { margin: 0; font: 700 22px/1.2 var(--fn); }
+.vs-ui .cx article li { padding: 7px 0; font-size: 14px; line-height: 1.55; border-top: 1px solid rgba(255, 255, 255, .12); }
+.vs-ui .cxq small { display: inline-block; width: 4.5em; font-size: 12px; color: var(--sand-lo); } .vs-ui .cxq .no { color: rgba(255, 255, 255, .6); }
+.vs-ui .cxk b { display: block; }
+.vs-ui .cxm { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 6px; }
+.vs-ui .cxm figure { position: relative; height: 120px; margin: 0; overflow: hidden; } .vs-ui .cxm .i { width: 100%; height: 100%; object-fit: cover; }
+.vs-ui .cxm figcaption { position: absolute; inset: auto 0 0; padding: 20px 10px 7px; font-size: 12px; background: linear-gradient(transparent, rgba(6, 6, 9, .9) 55%); } .vs-ui .cxm b { display: block; font-size: 14px; }
+.vs-ui .unlock { position: absolute; z-index: 1; left: 50%; top: calc(var(--st) + 8px); display: grid; justify-items: center; width: max-content; max-width: min(calc(100% - 32px), 560px); padding: 10px 22px; text-align: center; color: var(--ink); background: var(--sand-hi); border-top: 3px solid var(--terra); transform: translate(-50%, -14px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility 0s .25s; }
+.vs-ui .unlock.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .25s, transform .25s; }
+.vs-ui .unlock small { font-size: 12px; font-weight: 500; } .vs-ui .unlock b { font-size: 16px; line-height: 1.4; }
+@media (max-width: 700px) { .vs-ui .cx header { grid-template-columns: 1fr auto; } .vs-ui .cxt { grid-area: 2 / 1 / auto / -1; } .vs-ui .cxw { grid-template-columns: minmax(0, 1fr); gap: 12px; } .vs-ui .cxr { position: static; grid-template-columns: repeat(6, 1fr); } .vs-ui .cxr b { font-size: 11px; } }
+@media (max-height: 640px) { .vs-ui .cxr { position: static; } }
+@media (max-height: 480px) { .vs-ui .cx .nbox { height: calc(100% - 12px); gap: 6px; padding: 8px 12px; } .vs-ui .cx .cxn { display: none; } }
+
 /* ── 意見回饋 ── */
 .vs-ui .fan .fbbtn { margin: -10px 0 -10px .6em; padding: 10px .6em; border: 0; background: none; color: #fff; font-size: 1.1em; font-weight: 700; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; pointer-events: auto; }
 .vs-ui .fan .fbbtn:focus-visible { outline: 2px solid var(--lotus); }

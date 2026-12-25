@@ -7,6 +7,7 @@ import { mods } from './assets.js';
 import { trainHit } from './practice.js';
 import { REFUSE_TEXT } from '../fx-dragon.js';
 import { voice, justEgg } from './voice.js';
+import { record } from './record.js';
 
 // ---------------------------------------------------------------- 事件
 export const P = V(), Q = V(), D = V();
@@ -22,7 +23,7 @@ export function onEvent(e) {
   const f = e.f >= 0 ? G.match.fighters[e.f] : null, a = e.f >= 0 ? live.actors[e.f] : null, mine = e.f === G.me, nl = f?.id === 'nailong';
   const pos = f ? f.pos : null, byMe = e.by === G.me, near = mine || byMe || e.on === G.me || G.match.fighters.length === 2;   // near：和自己有關，才停格
   fx.owner = f ? (e.type === 'hurt' ? G.match.fighters[e.by].id : f.id) : null;
-  voice(e);
+  voice(e); record.event(e);
   switch (e.type) {
     case 'jump': audio.play('jump', { pos, rate: nl ? 0.75 : 1.1 }); a.jolt(nl ? 3.6 : 1.2); fx.dust(pos, { count: nl ? 10 : 5, radius: 0.5, up: 0.6 }); break;
     case 'land': audio.play('land', { pos, gain: clamp(e.speed / 12, 0.3, 1), rate: nl ? 0.8 : 1.15 }); a.jolt(-(nl ? 0.42 : 0.14) * e.speed); fx.dust(pos, { count: nl ? 14 : 6, radius: 0.6, up: 0.5 }); if (mine) G.dipV -= e.speed * (nl ? 0.16 : 0.09); if (nl) fx.shake(0.12 * clamp(1 - dist2me(pos) / 14, 0, 1)); break;
