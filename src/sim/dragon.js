@@ -9,8 +9,8 @@ const RANGED = { shot: 1, pistol: 1, ak: 1, deagle: 1, spray: 1, orb: 1, beam: 1
 export const refusing = (f, from, kind, push) => f.state === 'refuse' && from !== f && !FIELD[kind] && facing(f, from, kind, push, f.def.refuse.cone);
 export const thinking = f => f.state === 'think' && f.phase === 0;
 // 還沒放出來的蓄力：會被脈衝打斷，對應的技能冷卻退一半
-const WINDUP = { gesture: 'e', tide: 'e', wall: 'e', shrine: 'e', finale: 'e', guard: 'secondary' };
-const pending = q => q.state === 'gesture' ? q.t < q.def.gesture.at : q.state === 'guard' || q.phase === 0;
+const WINDUP = { gesture: 'e', tide: 'e', wall: 'e', shrine: 'e', finale: 'e', guard: 'secondary', spin: 'secondary' };
+const pending = q => q.state === 'gesture' ? q.t < q.def.gesture.at : q.state === 'guard' || q.state === 'spin' || q.phase === 0;
 
 export function createDragon({ match, world, fighters, emit, setState, hurt, heal, smash, nick, foesOf }) {
   let orbId = 0;

@@ -10,7 +10,7 @@ const turned = (f, d) => G.match.fighters.some((q) => {
 export const record = {
   begin: () => ui.record.begin({ me: G.me, chars: G.match.fighters.map((f) => f.id), allies: allies(), rule: G.rule, map: G.map, difficulty: G.difficulty, online: !!G.role }),
   round: () => ui.record.round(),
-  event(e) { const f = me(); ui.record.event(e, { t: performance.now() / 1000, hp: f.hp, air: !f.onGround, rage: f.rage > 0, back: e.type === 'deagle' && e.f === G.me && turned(f, e.dir) }); },
+  event(e) { const f = me(); ui.record.event(e, { t: performance.now() / 1000, hp: f.hp, air: !f.onGround, rage: f.rage > 0, sun: f.sun > 0, back: e.type === 'deagle' && e.f === G.me && turned(f, e.dir) }); },
   egg: (id) => ui.record.egg(id),
   roundEnd: (win) => ui.record.roundEnd({ win, hp: me().dead ? 0 : me().hp, first: G.series.round === 1 }),
   matchEnd(win, lost) { ui.record.matchEnd({ win, lost, won: G.series.score[G.me], dealt: G.series.dealt[G.me], time: G.series.time }); ui.codex.unlocked(ui.record.take()); },

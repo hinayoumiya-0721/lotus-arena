@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createMatch, emptyIntent, DEFS, DT } from '../src/sim.js';
 
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '卡桑帝', melody_support: '劉德華', defense_dragon: '防禦龍', misumi_uika: '三角初華' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'], emerald_rift: ['layout-rift.json', '召喚峽谷'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '卡桑帝', melody_support: '劉德華', defense_dragon: '防禦龍', misumi_uika: '三角初華', bin_toplaner: 'Bin' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'], emerald_rift: ['layout-rift.json', '召喚峽谷'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
 const args = { a: 'nailong:normal', b: 'kangshen:normal', map: 'lotus', n: '20', seed: '1', jobs: '4', set: [], ai: [] };
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '');
@@ -95,6 +95,7 @@ const MOVES = {
   donk: [['連射', 'spray', 'spray'], ['滑步', 'slide'], ['瞬閃', 'throw'], ['狂熱', 'frenzy'], ['換彈', 'reload']],
   slash_fighter: [['解', 'slash', 'slash'], ['捌', 'cleaveHit', 'cleave'], ['領域', 'shrine', 'shrine'], ['竈・開', 'fuga', 'fuga'], ['瞬步', 'dash']],
   misumi_uika: [['掃弦', 'strum'], ['外圈', 'guitarOuter', 'guitarOuter'], ['路障', 'barrier'], ['滾木', 'log', 'log']],
+  bin_toplaner: [['二刀流', 'binSwing'], ['咚！', 'binBonk'], ['開轉', 'binSpin'], ['跳斬', 'binLeap'], ['太陽升起', 'binSun']],
   arcane_mage: [['魔彈', 'cast', 'mbolt'], ['閃爍', 'rune'], ['爆裂', 'explosion', 'meteor'], ['趴地', 'collapse']],
   iron_warrior: [['重擊', 'swing', 'smash'], ['震波', 'quake', 'quake'], ['連斬', 'smash', 'chop'], ['舉盾', 'guard'], ['衝撞', 'ram', 'ram'], ['狂怒', 'haul', 'haul']],
   melody_support: [['音律彈', 'cast', 'note'], ['強化彈', 'castchord', 'chord'], ['護罩', 'aegison'], ['強化護罩', 'aegisbig', 'encore'], ['謝幕曲', 'finale', 'finale'], ['魅惑', 'charmed']],

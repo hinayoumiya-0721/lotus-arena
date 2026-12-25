@@ -110,11 +110,13 @@ const CASES = {
   quota: [[['defense_dragon', 'niko'], rep(5, { type: 'muted', f: 1, by: 0 })], [['defense_dragon', 'niko'], rep(4, { type: 'muted', f: 1, by: 0 })]],
   nap: [[['misumi_uika', 'niko'], after({ type: 'sleep', f: 1, by: 0 }, 3, 'guitarOuter')], [['misumi_uika', 'niko'], after({ type: 'sleep', f: 1, by: 0 }, 5, 'guitarOuter')]],
   band: [[['misumi_uika', 'niko', 'donk', 'faker'], fin(true, true), { rule: 'duo' }], [['misumi_uika', 'niko'], fin(true, true)]],
+  risingsun: [[['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0, gold: true }, 2, 'sun')], [['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0, gold: true }, 4, 'sun')], [['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0 }, 2, 'sun')]],
+  dong3: [[['bin_toplaner', 'niko'], rep(3, { type: 'binBonk', f: 0 })], [['bin_toplaner', 'niko'], rep(2, { type: 'binBonk', f: 0 })]],
 };
 test('名場面：每項都有測試、每個角色都有、文字齊全', () => { assert.deepEqual(Object.keys(CASES).sort(), MEMES.map(m => m.id).sort()); for (const id of ids.chars) assert.ok(MEMES.some(m => m.char === id), id); assert.ok(MEMES.every(m => m.name && m.desc && m.note)); });
 for (const m of MEMES) test(`名場面「${m.name}」：做到才解鎖`, () => { const [yes, ...no] = CASES[m.id]; assert.ok(has(play(...yes), m.id), '做到了卻沒解鎖'); no.forEach((c, i) => assert.ok(!has(play(...c), m.id), `反例 ${i + 1} 被誤判`)); if (m.id !== 'threepeat') assert.ok(!has(play([m.char === 'donk' ? 'niko' : 'donk', ...yes[0].slice(1)], yes[1], yes[2]), m.id), '換角色也解鎖了'); });
 test('名場面的判定名稱都是遊戲真的會送出的', () => {
-  const src = ['src/sim.js', 'src/sim/dragon.js', 'src/sim/iron.js', 'src/sim/melody.js', 'src/sim/uika.js'].map(p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')).join('\n'), own = readFileSync(new URL('../src/memes.js', import.meta.url), 'utf8');
+  const src = ['src/sim.js', 'src/sim/dragon.js', 'src/sim/iron.js', 'src/sim/melody.js', 'src/sim/uika.js', 'src/sim/bin.js'].map(p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')).join('\n'), own = readFileSync(new URL('../src/memes.js', import.meta.url), 'utf8');
   for (const [, t] of own.matchAll(/case '(\w+)'/g)) assert.ok(src.includes(`emit('${t}'`), t); for (const [, k] of own.matchAll(/k\.kind === '(\w+)'/g)) assert.ok(src.includes(`'${k}'`), k);
 });
 console.log(`${n} 項通過`);

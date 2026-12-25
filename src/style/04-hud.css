@@ -53,7 +53,9 @@
 .vs-ui .st.dust { background: #7b35b8; color: #f4e2ff; }
 .vs-ui .st.sleep { background: #362066; color: #e6d4ff; }
 .vs-ui .st.uboost { background: #d4a63a; color: #1b1408; }
-.vs-ui .is-shield .st.shield, .vs-ui .is-slow .st.slow, .vs-ui .is-steady .st.steady, .vs-ui .is-frenzy .st.frenzy, .vs-ui .is-chant .st.chant, .vs-ui .is-exhausted .st.exhausted, .vs-ui .is-dust .st.dust, .vs-ui .is-sleep .st.sleep, .vs-ui .is-uboost .st.uboost { display: block; }
+.vs-ui .st.binspin { background: linear-gradient(90deg, #ffcb42, #38c6e8); color: #141820; }
+.vs-ui .st.binsun { background: linear-gradient(90deg, #ffe27a, #ff9d2e); color: #2b1806; }
+.vs-ui .is-shield .st.shield, .vs-ui .is-slow .st.slow, .vs-ui .is-steady .st.steady, .vs-ui .is-frenzy .st.frenzy, .vs-ui .is-chant .st.chant, .vs-ui .is-exhausted .st.exhausted, .vs-ui .is-dust .st.dust, .vs-ui .is-sleep .st.sleep, .vs-ui .is-uboost .st.uboost, .vs-ui .is-binspin .st.binspin, .vs-ui .is-binsun .st.binsun { display: block; }
 .vs-ui .is-aim .st.aim, .vs-ui .is-buff .st.buff { display: block; }
 .vs-ui .clock { min-width: calc(var(--u) * 6); padding: 0 calc(var(--u) * .9); height: calc(var(--u) * 3.1); display: grid; place-items: center; color: var(--ink); background: linear-gradient(180deg, var(--sand-hi), var(--sand)); box-shadow: inset 0 calc(var(--u) * -.28) 0 var(--sand-lo); clip-path: polygon(0 0, 100% 0, calc(100% - .4em) 100%, .4em 100%); font: 700 max(18px, calc(var(--u) * 1.8)) / 1 var(--fn); font-variant-numeric: tabular-nums; }
 
@@ -89,6 +91,10 @@
 .vs-ui .minimap canvas { display: block; width: 100%; height: auto; opacity: .92; }
 .vs-ui .scoping .minimap { opacity: .35; }
 .vs-ui .blind { position: absolute; inset: 0; opacity: 0; background: #fffaf0; }
+.vs-ui .blind.gold { background: radial-gradient(circle, #fff8d4 0%, #ffd25a 58%, #e89b24 100%); }
+.vs-ui .hud.is-binspin::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 28% at 50% 0%, rgba(255, 212, 82, .42), transparent 72%); animation: vs-spin-edge .28s linear infinite alternate; }
+.vs-ui .hud.is-binsun::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 calc(var(--u) * 6) rgba(255, 200, 62, .42); }
+@keyframes vs-spin-edge { from { opacity: .65; } to { opacity: 1; } }
 .vs-ui .st.blinded { background: #fffaf0; color: var(--ink); }
 .vs-ui .is-blind .st.blinded { display: block; }
 

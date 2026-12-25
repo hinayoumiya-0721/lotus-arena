@@ -114,6 +114,16 @@ export const DEFS = {
     barrier: { hp: 45, life: 7.0, max: 2, dist: 2.15, halfW: 1.12, halfD: 0.24, height: 1.18, slideTrigger: 1.05, slideDur: 0.34, boostDur: 1.1, boostMult: 1.24, slideSpeed: 10.6 },
     log: { windup: 0.16, time: 0.38, speed: 16.5, range: 24, radius: 0.72, halfW: 1.05, damage: 16, push: 13.5, up: 4.8, sleep: 1.35, wakeBonus: 16, wakeMinDmg: 14 },
   },
+  // Bin（世一上）：路燈剪刀二刀流＋第三下「咚！」＋剛背背後 40% 減傷＋反擊風暴跳斬＋太陽升起致盲旋風
+  bin_toplaner: {
+    name: 'Bin', hp: 125, r: 0.40, h: 1.82, eye: 1.66, speed: 6.75, jump: 8.5, weight: 1.12,
+    cd: { primary: 0.46, secondary: 6.5, e: 20, g: 0 },
+    bristle: { backCut: 0.40 },
+    lamp: { windup: 0.12, every: 0.48, range: 2.75, cos: 0.28, damage: 14, push: 5.8, up: 1.6, stun: 0.12, coverRadius: 1.55, bonkBonus: 14, hitHold: 4.0 },
+    snip: { windup: 0.09, every: 0.40, range: 3.25, cos: 0.34, damage: 13, push: 2.4, up: 0.6, stun: 0, penBonus: 9 },
+    counter: { dur: 1.1, speed: 1.24, leapTime: 0.24, leapSpeed: 21, leapUp: 5.2, leapMinT: 0.12, radius: 3.1, damage: 16, push: 7.2, up: 3.2, stun: 0.8, cone: -0.35 },
+    rising: { time: 0.72, dashSpeed: 15.5, ticks: [0.12, 0.30, 0.48, 0.64], tickDmg: 9, radius: 4.1, push: 8.5, up: 3.2, blindRadius: 11.5, blindDur: 0.6, blindCos: 0.25, buffDur: 5.0, buffDr: 0.20, buffAtk: 0.72 },
+  },
 };
 export const SLOW = 0.4;                                        // 資訊過載減速時的速度倍率
 export const moveBlur = f => Math.min(1, Math.hypot(f.vel.x, f.vel.z) / f.def.speed + (f.onGround ? 0 : 0.6));   // 移動、騰空造成的失準 0~1
@@ -137,7 +147,7 @@ export function duckOf(f) {
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24 };   // 施放中仍可緩步移動的狀態與速度倍率
 
 export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 

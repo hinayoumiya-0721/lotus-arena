@@ -4,6 +4,7 @@ import { createFighter } from './sim/fighter.js';
 import { hitPart } from './sim/hitbox.js';
 import { createIron, blocks } from './sim/iron.js';
 import { createUika } from './sim/uika.js';
+import { createBin, isBackHit, deflects } from './sim/bin.js';
 import { createMelody } from './sim/melody.js';
 import { createDragon, refusing, thinking } from './sim/dragon.js';
 import { createRift } from './sim/rift.js';
@@ -42,6 +43,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (target.dead || match.over || target.safe > 0) return;
     if (target.ghost > 0 && from !== target) return emit('evaded', target, { kind, by: from.index });   // 極限閃現：攻擊直接穿過
     if (target.shield > 0) return emit('blocked', target, { kind, by: from.index, pos: at || { x: target.pos.x, y: target.pos.y + 1, z: target.pos.z } });
+    if (deflects(target, from, kind, push)) return emit('binDeflect', target, { kind, by: from.index, pos: at || { x: target.pos.x, y: target.pos.y + 1.2, z: target.pos.z } });   // Bin 反擊風暴：免疫正面與側面遠程子彈普攻
     // 昏睡打醒爆發：受到初華外圈吉他或高傷攻擊立即醒來並觸發額外傷害
     let woke = false, wakeBonus = 0;
     if (target.state === 'sleep' && kind !== 'dust' && target.sleepGrace <= 0) {
@@ -57,13 +59,16 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     }
     const block = blocks(target, from, kind, push);      // 舉盾：正面減傷並擋掉輕微控場
     const wall = refusing(target, from, kind, push), firm = wall || thinking(target);      // 防禦龍：正面拒答盾、讀條霸體，完全不會被推動
+    const bristle = isBackHit(target, from, kind, push);      // Bin 剛背裝甲：背後半球減傷 40%
+    const sunDr = target.sun > 0 && target.def.rising ? 1 - target.def.rising.buffDr : 1;      // Bin 太陽升起：全向減傷 20%
+    const shredBonus = kind === 'snip' && from.def.snip && (target.ward > 0 || target.state === 'guard' || target.state === 'ram' || target.state === 'refuse' || target.state === 'think' || target.def.armor > 0 || target.sun > 0) ? from.def.snip.penBonus : 0;      // Bin 大剪刀破盾穿透
     const armored = firm || target.state === 'charge' || target.state === 'slamFall' || target.state === 'slamUp' || target.state === 'ram' || target.state === 'haul' || target.state === 'roar' || (block && (push?.stun || 0) <= target.def.guard.resist);
     const link = from !== target && from.def.chain;
     if (link) {
       const same = kind === from.chainKind && kind !== 'punch', n = from.chainT > 0 && !same ? from.chain : 0;
       amount *= 1 + link.step * Math.min(n, link.max); from.chain = n + 1; from.chainT = link.hold; from.chainKind = kind;
     }
-    const raw = amount * (armored && !block && !firm && (BULLET[kind] || target.boss) ? (target.boss ? 0.55 : target.def.belly ?? 1) : 1) * (block ? 1 - target.def.guard.cut : 1) * (target.rage > 0 ? target.def.rage.taken : 1) * (target.brace > 0 ? 1 - target.def.slam.brace.cut : 1) + (kind === 'chop' ? from.def.rage.pure : 0) + wakeBonus;
+    const raw = amount * (armored && !block && !firm && (BULLET[kind] || target.boss) ? (target.boss ? 0.55 : target.def.belly ?? 1) : 1) * (block ? 1 - target.def.guard.cut : 1) * (target.rage > 0 ? target.def.rage.taken : 1) * (target.brace > 0 ? 1 - target.def.slam.brace.cut : 1) * (bristle ? 1 - target.def.bristle.backCut : 1) * sunDr + (kind === 'chop' ? from.def.rage.pure : 0) + shredBonus + wakeBonus;
     amount = target.def.armor ? dragon.guard(target, raw, from, kind, wall) : Math.round(raw);
     if (target.ward > 0) {      // 安可護罩先吃掉傷害；整下都擋住就沒有暈眩，擊退減半
       amount = melody.soak(target, amount, from, kind, at);
@@ -80,7 +85,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       if (!armored && push.y > 0) { target.vel.y = Math.max(target.vel.y, push.y / Math.sqrt(w)); target.onGround = false; }
     }
     const ko = training && target.hp <= 0; if (ko) target.hp = target.maxHp;
-    emit('hurt', target, { by: from.index, amount, kind, part, at, crit: !!crit, from: { x: from.pos.x, y: from.pos.y, z: from.pos.z }, armored, ...(block || wall ? { block: true } : {}), ...(through ? { through: true } : {}) });
+    emit('hurt', target, { by: from.index, amount, kind, part, at, crit: !!crit, from: { x: from.pos.x, y: from.pos.y, z: from.pos.z }, armored, ...(block || wall ? { block: true } : {}), ...(bristle ? { bristle: true } : {}), ...(shredBonus > 0 ? { shred: true } : {}), ...(through ? { through: true } : {}) });
     if (ko) emit('ko', target);
     if (target.hp <= 0) return kill(target, 'hp', from);
     if (wall) dragon.answer(target);
@@ -124,8 +129,9 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (!by && f.lastFrom >= 0 && f.sinceHurt < 6) by = fighters[f.lastFrom];      // 被打下懸崖也算對方的擊殺
     if (duo) by = fighters[1 - f.index];
     if (by) by.kills++;
-    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = f.mute = f.burst = f.ctx = f.brace = 0; f.big = false; f.charmBy = -1;
+    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = f.mute = f.burst = f.ctx = f.brace = f.blind = 0; f.big = false; f.charmBy = -1;
     uika.clearStatuses(f);
+    bin.clearStatuses(f);
     setState(f, 'dead');
     if (ffa) {
       f.lives--; const left = fighters.filter(q => q.lives > 0);
@@ -637,6 +643,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   match.hurt = hurt;      // 測試用
   const rift = layout.brushes ? createRift({ match, world, layout, fighters, emit, setState }) : null;      // 召喚峽谷：草叢與植物
   const uika = createUika({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, ally });
+  const bin = createBin({ match, world, fighters, emit, setState, hurt, smash, foesOf, crushBarriers: uika.crushBarriersNear });
   const iron = createIron({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, touching, crushBarriers: uika.crushBarriersNear });
   const melody = createMelody({ match, world, fighters, emit, setState, hurt, heal, smash, nick, foesOf });
   const dragon = createDragon({ match, world, fighters, emit, setState, hurt, heal, smash, nick, foesOf });
@@ -744,6 +751,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     }
     if (f.id === 'iron_warrior') { iron.control(f, it, dt); }
     if (f.id === 'misumi_uika') { uika.control(f, it, wx, wz, sy, cy); }
+    if (f.id === 'bin_toplaner') { bin.control(f, it); }
     if (f.id === 'melody_support') melody.control(f, it);
     if (f.id === 'defense_dragon') dragon.control(f, it);
     if (f.id === 'niko' && f.state === 'normal') {
@@ -847,7 +855,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.swapT > 0) f.swapT = Math.max(0, f.swapT - dt);
     if (f.busy > 0) f.busy = Math.max(0, f.busy - dt);
     if (f.blind > 0) f.blind = Math.max(0, f.blind - dt);
-    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'sleep' || f.state === 'collapse' || f.state === 'chant' || f.state === 'charm') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.guitar) uika.castGuitar(f); else if (f.def.smash) iron.strike(f); else if (f.def.note) melody.sing(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
+    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'sleep' || f.state === 'collapse' || f.state === 'chant' || f.state === 'charm') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.bristle) bin.strike(f); else if (f.def.guitar) uika.castGuitar(f); else if (f.def.smash) iron.strike(f); else if (f.def.note) melody.sing(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
     if (f.shield > 0 && (f.shield -= dt) <= 0) { f.shield = 0; emit('shield', f, { on: false }); }
     if (f.safe > 0) f.safe = Math.max(0, f.safe - dt);
     if (f.ghost > 0) f.ghost = Math.max(0, f.ghost - dt);
@@ -984,6 +992,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       case 'finale': case 'charm': break;      // 見 sim/melody.js
       case 'refuse': case 'think': break;      // 見 sim/dragon.js
       case 'log': case 'sleep': break;      // 見 sim/uika.js
+      case 'spin': case 'leap': case 'sun': break;      // 見 sim/bin.js
       case 'stun': case 'dead': {
         if (f.onGround) { const k = Math.max(0, 1 - 6 * dt); f.vel.x *= k; f.vel.z *= k; }
         if (f.state === 'stun' && f.t >= f.stun) setState(f, 'normal');
@@ -992,6 +1001,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     }
     if (f.def.smash) iron.advance(f, dt);
     uika.advance(f, dt);
+    bin.advance(f, dt);
     melody.advance(f, dt);
     dragon.advance(f, dt);
     if (f.gliding && f.state === 'normal') { f.vel.y = Math.max(f.vel.y, -def.hover.fall); g = 0; }

@@ -72,6 +72,7 @@
 .vs-ui [data-char=defense_dragon] { --c: #7a5fd0; --ch: #dccfff; --cl: #2a2148; --on: #fff; --t1: #f7f3ff; --t2: #3a2a70; }
 .vs-ui [data-char=arcane_mage] { --c: #b82a2a; --ch: #ffaa5c; --cl: #3a1220; --on: #fff; --t1: #ffe8d2; --t2: #4a0e18; }
 .vs-ui [data-char=misumi_uika] { --c: #7b42c8; --ch: #d8a8ff; --cl: #221636; --on: #fff; --t1: #f4e6ff; --t2: #3a1868; }
+.vs-ui [data-char=bin_toplaner] { --c: #259ec4; --ch: #8ae8ff; --cl: #0e2432; --on: #fff; --t1: #fff6d2; --t2: #124864; }
 .vs-ui .fighter[data-char=kangshen] { --c: #ee2b41; --cl: #b01327; }
 .vs-ui .fighter[data-char=jiyue] { --c: #22b8aa; --cl: #0d766e; }
 .vs-ui .fighter[data-char=niko] { --c: #4aa84a; --cl: #24682f; }
@@ -83,6 +84,7 @@
 .vs-ui .fighter[data-char=defense_dragon] { --c: #a98cf5; --cl: #3d2f70; }
 .vs-ui .fighter[data-char=arcane_mage] { --c: #e04632; --cl: #5a121a; }
 .vs-ui .fighter[data-char=misumi_uika] { --c: #a855f7; --cl: #3b1d68; }
+.vs-ui .fighter[data-char=bin_toplaner] { --c: #38c6e8; --cl: #12425c; }
 /* 技能圖示配色：主色／點綴／分隔線 */
 :is(.vs-ui [data-char=nailong] .skills .i, .vs-ui[data-me=nailong] .box, .vs-touch[data-char=nailong] .tb) { color: var(--frog); --i2: #fff0cf; --i3: #2b1f17; }
 :is(.vs-ui [data-char=kangshen] .skills .i, .vs-ui[data-me=kangshen] .box, .vs-touch[data-char=kangshen] .tb) { color: #fff4dc; --i2: #ff4456; --i3: #2b1f17; }
@@ -96,6 +98,7 @@
 :is(.vs-ui [data-char=defense_dragon] .skills .i, .vs-ui[data-me=defense_dragon] .box, .vs-touch[data-char=defense_dragon] .tb) { color: #fbf9ff; --i2: #b99cff; --i3: #241a45; }
 :is(.vs-ui [data-char=arcane_mage] .skills .i, .vs-ui[data-me=arcane_mage] .box, .vs-touch[data-char=arcane_mage] .tb) { color: #fff2dc; --i2: #ff5638; --i3: #2a0a10; }
 :is(.vs-ui [data-char=misumi_uika] .skills .i, .vs-ui[data-me=misumi_uika] .box, .vs-touch[data-char=misumi_uika] .tb) { color: #f6ebff; --i2: #e0b85c; --i3: #1e142d; }
+:is(.vs-ui [data-char=bin_toplaner] .skills .i, .vs-ui[data-me=bin_toplaner] .box, .vs-touch[data-char=bin_toplaner] .tb) { color: #f4fbff; --i2: #ffd15c; --i3: #10202b; }
 
 /* 簡體：換成簡體字型，避免同一行裡有字退回別的字型 */
 html:lang(zh-Hans) .vs-ui {

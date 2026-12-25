@@ -86,6 +86,13 @@ export const SKILL = {
     hard: { react: 0.18, lead: 0.9, noise: 0.02, noiseMove: 0.026, turn: 6.8, respond: 0.92, recover: 0.95, pause: 10, sound: 1.4, tol: 1.0, aimDelay: 0.08, near: 3.4, flee: 4.0, regain: 5.8, edgeFear: 0.68, range: 4.8, avert: 0.65, barrierP: 0.9, logP: 1.4 },
     shura: { react: 0.12, lead: 0.96, noise: 0.011, noiseMove: 0.015, turn: 8.4, respond: 0.97, recover: 0.98, pause: 15, sound: 0.9, tol: 0.85, aimDelay: 0.03, near: 3.5, flee: 4.1, regain: 5.9, edgeFear: 0.75, range: 4.8, avert: 0.85, barrierP: 1.3, logP: 2.0 },
   },
+  // Bin（世一上）：強勢貼臉單帶型（逼近、開轉反制槍線並跳斬暈人、殘血或讀條背對觸發剛背、混戰開太陽升起）
+  bin_toplaner: {
+    easy: { react: 0.56, lead: 0.2, noise: 0.1, noiseMove: 0.12, turn: 2.3, respond: 0.22, recover: 0.38, pause: 2.2, sound: 4.5, tol: 1.6, aimDelay: 0.5, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.25, range: 2.2, avert: 0.05, spinP: 0.4, leapP: 0.35, sunP: 0.4, backP: 0.25 },
+    normal: { react: 0.32, lead: 0.58, noise: 0.045, noiseMove: 0.055, turn: 4.4, respond: 0.62, recover: 0.78, pause: 4.4, sound: 2.5, tol: 1.2, aimDelay: 0.22, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.45, range: 2.1, avert: 0.28, spinP: 0.9, leapP: 0.8, sunP: 0.9, backP: 0.65 },
+    hard: { react: 0.17, lead: 0.9, noise: 0.02, noiseMove: 0.025, turn: 7.2, respond: 0.94, recover: 0.95, pause: 10, sound: 1.3, tol: 1.0, aimDelay: 0.07, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.65, range: 2.0, avert: 0.65, spinP: 1.5, leapP: 1.4, sunP: 1.5, backP: 0.9 },
+    shura: { react: 0.11, lead: 0.96, noise: 0.011, noiseMove: 0.015, turn: 8.8, respond: 0.98, recover: 0.98, pause: 16, sound: 0.85, tol: 0.85, aimDelay: 0.03, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.75, range: 2.0, avert: 0.85, spinP: 2.1, leapP: 2.0, sunP: 2.2, backP: 0.96 },
+  },
 };
 /* 對戰係數：遠程角色面對某個對手時，失準與出手間隔的倍率（越大越弱、越慢；1 = 照 SKILL 原值）。
    HANDICAP[地圖類型][難度][自己][對手]；沒列到的組合是 1；edge 有懸崖（蓮華古城）、flat 沒有懸崖（新宿）。由 tools/ai-sim.mjs 反覆對戰調出，讓同難度勝率接近五五波 */

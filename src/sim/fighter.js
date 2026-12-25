@@ -19,6 +19,7 @@ export function createFighter(id, index, spawn) {
     encore: 0, big: false, aegis: 0, ward: 0, charmBy: -1,      // 劉德華：層數、這一招是不是強化版、護罩秒數與剩餘吸收量；charmBy：被誰魅惑
     mute: 0, burst: 0, burstT: 0, ctx: 0, ctxT: 0, ctxOn: -1, soaked: 0, heavy: false, refused: false, frac: 0.5,      // mute：沉默秒數（任何人都可能有）；其餘為防禦龍：連射剩幾發、上下文層數、盾已擋下的傷害、減傷的小數
     pace: 0, paceT: 0, dust: 0, dustBy: -1, dustTick: 0, sleep: 0, sleepGrace: 0, uSlide: 0, uBoost: 0, uSlideDir: { x: 0, z: 1 }, uSlideId: 0, strumStep: 0,      // 三角初華：焦躁舞步、夢塵、昏睡、蹲滑穿障
+    binStep: 0, binHits: 0, binHitT: 0, binKind: 'lamp', binBonk: false, binTick: 0, binLeaped: false, sun: 0, blindGold: 0,      // Bin：二刀流、咚！計數、反擊跳斬、太陽強化、暖金致盲
     dealt: 0, kills: 0, lives: 1, respawnT: 0, safe: 0, brush: -1, reveal: 0, edgeT: 0, locked: 0, tough: 0, lastFrom: -1, mark: -1,   // 本回合數據；safe：復活後的保護時間
   };
 }

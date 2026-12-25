@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
 import { gltfs, G, nadeMeshes, ui, live } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, fx, boxLines } from './maps.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, binSpinFx, binSunFx, fx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -68,6 +68,14 @@ export function drawMagic(m, dt = 1 / 60) {
   for (let i = 0; i < orbFx.length; i++) { const b = orbs[i]; orbFx[i].set(!!b, b?.pos, b?.vel); }
   for (let i = 0; i < wellFx.length; i++) { const w = m.wells[i]; wellFx[i].set(!!w, w?.pos, w ? 1 - w.t / m.fighters[w.owner].def.well.time : 0); }
   let n = 0; m.fighters.forEach((f, i) => { if (f.def.shield) shieldFx[n++].set(f.shield > 0, P.set(f.view.x, f.view.y + 0.95, f.view.z), 1, i === G.me && G.blend < 0.4); });
+  let spn = 0, ssn = 0; m.fighters.forEach((f, i) => {
+    if (!f.def.bristle) return;
+    const mine = i === G.me && G.blend < 0.5, alive = !f.dead && !f.gone;
+    if (spn < binSpinFx.length) binSpinFx[spn++].set(alive && (f.state === 'spin' || f.state === 'leap'), f.view, mine);
+    if (ssn < binSunFx.length) binSunFx[ssn++].set(alive && (f.state === 'sun' || f.sun > 0), f.view, f.state === 'sun', mine);
+  });
+  while (spn < binSpinFx.length) binSpinFx[spn++].set(false);
+  while (ssn < binSunFx.length) binSunFx[ssn++].set(false);
   fx.syncUika?.(m, dt);
 }
 const PART_COL = { head: [1, 0.12, 0.16], body: [1, 0.78, 0.1], limb: [0.2, 0.65, 1] };
