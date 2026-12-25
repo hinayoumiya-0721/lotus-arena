@@ -4,13 +4,14 @@ import { emptyIntent, DT, GRAVITY } from './sim.js';
 import { SKILL, HANDICAP } from './ai/tuning.js';
 export { SKILL, HANDICAP } from './ai/tuning.js';
 
-const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22, finale: 23, charm: 24, refuse: 25, think: 26, log: 27, sleep: 28, spin: 29, leap: 30, sun: 31, pound: 32 };
+const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22, finale: 23, charm: 24, refuse: 25, think: 26, log: 27, sleep: 28, spin: 29, leap: 30, sun: 31, snip: 32, pound: 33 };
 const wrap = a => (a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HN = 64;
 
 export function createAI(match, index, difficulty = 'normal', rng = Math.random) {
   const me = match.fighters[index], world = match.world, def = me.def, crowd = match.fighters.length > 2, hasVeil = world.layout.boxes.some(q => q.kind === 'veil');
+  me.bot = true;      // 電腦操作的康神維持蓄力制；真人不用蓄力（見 sim.js 的 fire）
   const friend = i => match.ally(me, match.fighters[i]);
   let foe = crowd ? match.other(me) : match.fighters[1 - index], pickT = 0;
   const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter', isRusher = me.id === 'donk', isArcane = me.id === 'arcane_mage', isIron = me.id === 'iron_warrior', isSinger = me.id === 'melody_support', isWarden = me.id === 'defense_dragon', isUika = me.id === 'misumi_uika', isBin = me.id === 'bin_toplaner';
@@ -1072,6 +1073,11 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
   // ── Bin（世一上）：強勢貼臉單帶型（開轉擋子彈跳斬暈人、背對觸發剛背減傷、混戰/貼臉交太陽升起）──
   function toplaner(dt) {
     aimWait -= dt;
+    if (me.state === 'snip') {
+      if (visible) lookAt(b.x, b.y + 1.0, b.z, true);
+      move(ux * 0.5, uz * 0.5);
+      return;
+    }
     if (me.state === 'sun') {
       if (visible) lookAt(b.x, b.y + 1.0, b.z, false); else lookTravel();
       move(ux, uz);
@@ -1129,7 +1135,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     }
     // 二刀流普攻
     const isSnip = me.binStep % 2 === 1, spec = isSnip ? def.snip : def.lamp;
-    const reach = spec.range + foe.r;
+    const reach = (isSnip ? spec.finalRange : spec.range) + foe.r;
     if (visible && d < reach && me.cd.primary <= 0 && me.throwT <= 0 && aimWait <= 0 && Math.abs(b.y - me.pos.y) < 1.6 && aimed(3, 0.3)) {
       it.primary = true;
       aimWait = spec.every * (me.sun > 0 ? def.rising.buffAtk : 1) + rand(0, sk.aimDelay) * ez * 0.5;

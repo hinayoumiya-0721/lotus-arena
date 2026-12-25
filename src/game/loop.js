@@ -3,7 +3,7 @@ import { newInput, takeInput } from '../netplay.js';
 import { DT, emptyIntent } from '../sim.js';
 import { G, input, ui, audio, live, camera, online, intents } from './core.js';
 import { autoResolution } from './display.js';
-import { placeMenuCamera, menuActors, MENU, still } from './menu.js';
+import { placeMenuCamera, spinMenu, menuActors, MENU, still } from './menu.js';
 import { fx, stage } from './maps.js';
 import { draw } from './render.js';
 import { vmVisible, present } from './view.js';
@@ -34,11 +34,11 @@ export function runHidden() {
 }
 export function frame(dt) {
   if (G.mode === 'select') {
-    G.menuT += dt; G.menuPick = (G.menuPick || 0) + dt; placeMenuCamera(Math.min(1, dt * 5));
+    G.menuT += dt; G.menuPick = (G.menuPick || 0) + dt; const turn = spinMenu(dt); placeMenuCamera(Math.min(1, dt * 5));
     for (const m of menuActors) {
       const p = MENU[G.map];
       still.state = m.id === 'kangshen' && (G.menuPick % 5) < 1.15 && G.menuPick > 0.3 ? 'gesture' : 'normal';
-      m.update(dt, still, p.x, p.y || 0, p.z, -Math.PI / 2 + 0.12, { won: m.id === 'nailong', select: true });
+      m.update(dt, still, p.x, p.y || 0, p.z, -Math.PI / 2 + 0.12 + turn, { won: m.id === 'nailong', select: true });
     }
     fx.update(dt, camera); stage.update(dt, null, camera); draw(false);
     return;
@@ -53,14 +53,14 @@ export function frame(dt) {
   const m = G.match;
   if (G.role && (pingT -= dt) <= 0) { pingT = 0.5; ui.match.ping(online.net.ping || null); }
   if (G.role === 'guest') { guestStep(dt); present(dt, sdt, 1); phaseTick(dt); return; }
-  if (G.role && performance.now() - live.heardT > 600) live.remote = newInput();      // 對手的輸入斷了就先站著，不要一直往前跑
+  if (G.role) live.remotes.forEach((q, i) => { if (q.live && performance.now() - live.heard[i] > 600) live.remotes[i] = newInput(); });      // 對手的輸入斷了就先站著，不要一直往前跑
   G.acc += sdt; const sent = [];
   while (G.acc >= DT) {
     G.acc -= DT;
     playerIntent(intents[0]);
     for (const f of m.fighters) {
       const i = f.index; if (i === G.me) continue;
-      if (G.role) { if (live.remote.live) takeInput(live.remote, f, intents[i]); else Object.assign(intents[i], emptyIntent(), { yaw: f.yaw, pitch: f.pitch }); continue; }
+      if (G.people[i]) { if (live.remotes[i].live) takeInput(live.remotes[i], f, intents[i]); else Object.assign(intents[i], emptyIntent(), { yaw: f.yaw, pitch: f.pitch }); continue; }
       const a = m.frozen || m.over || f.dead ? null : G.brains[i]?.think(DT);
       if (a) Object.assign(intents[i], a); else Object.assign(intents[i], emptyIntent(), { yaw: f.yaw, pitch: f.pitch });
     }

@@ -185,7 +185,7 @@ export class Actor {
     const fw = f.vel.x * s + f.vel.z * c, rt = -f.vel.x * c + f.vel.z * s;
     const moving = spd > 0.7 && f.onGround;
     let off = 0, back = false;
-    if (moving && (f.state === 'normal' || f.state === 'gesture' || f.state === 'finale' || f.state === 'charm' || f.state === 'refuse' || f.state === 'think')) { off = Math.atan2(rt, fw); if (Math.abs(off) > 1.75) { back = true; off += off > 0 ? -Math.PI : Math.PI; } const lim = nl ? 0.6 : 1.1; off = Math.max(-lim, Math.min(lim, off)); }
+    if (moving && (f.state === 'normal' || f.state === 'gesture' || f.state === 'finale' || f.state === 'charm' || f.state === 'refuse' || f.state === 'think' || f.state === 'snip')) { off = Math.atan2(rt, fw); if (Math.abs(off) > 1.75) { back = true; off += off > 0 ? -Math.PI : Math.PI; } const lim = nl ? 0.6 : 1.1; off = Math.max(-lim, Math.min(lim, off)); }
     const sliding = f.state === 'slide' || f.uSlide > 0; if (sliding) off = Math.max(-1.5, Math.min(1.5, Math.atan2(rt, fw)));      // 滑步：下半身轉向滑的方向，上身照樣瞄準
     this.legYaw += (off - this.legYaw) * Math.min(1, dt * (sliding ? 26 : 12));
 
@@ -209,7 +209,7 @@ export class Actor {
     else if (f.state === 'charm') { lo = up = moving ? base : 'idle'; r = moving ? rate * 0.8 : 1; }      // 被魅惑：恍神地走過去
     else if (f.state === 'sleep') { lo = up = 'idle'; fade = 0.14; r = 0.45; }
     else if (f.state === 'log') { lo = up = 'log'; fade = 0.05; }
-    else if (f.state === 'spin' || f.state === 'leap' || f.state === 'sun') { lo = up = f.state; fade = 0.05; }
+    else if (f.state === 'spin' || f.state === 'leap' || f.state === 'sun' || f.state === 'snip') { lo = up = f.state; fade = 0.05; }
     else if (sliding) { lo = up = 'slide'; fade = 0.05; if (this.oneShot && this.oneShot !== 'taunt') { up = this.oneShot; restart = this.oneNew; } }
     else {
       lo = f.gliding && hasClip('glide') ? 'glide' : !f.onGround && f.air > 0.09 ? 'jump' : moving ? base : 'idle';
@@ -233,7 +233,7 @@ export class Actor {
     if (nk && alt && this.bones.weaponD && this.bones.weaponD.scale.x < 0.5) this.bones.weaponD.scale.set(1, 1, 1);
 
     if (f.state !== 'collapse') this.twist();
-    const aimW = !nl && (f.scoped || this.oneShot === 'shoot' || (alt && !(f.reload > 0)) || (nk && !(f.reload > 0) && f.state !== 'slap' && !ctx.select) || (dk && !(f.reload > 0) && !ctx.select && !ctx.won && !f.dead && this.oneShot !== 'taunt' && this.oneShot !== 'throw') || this.oneShot === 'cast' || this.oneShot === 'punch' || this.oneShot === 'punch2' || this.oneShot === 'slash' || this.oneShot === 'slash2' || f.state === 'tide' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'chant' || f.state === 'finale') ? 1 : 0;
+    const aimW = !nl && (f.scoped || this.oneShot === 'shoot' || (alt && !(f.reload > 0)) || (nk && !(f.reload > 0) && f.state !== 'slap' && !ctx.select) || (dk && !(f.reload > 0) && !ctx.select && !ctx.won && !f.dead && this.oneShot !== 'taunt' && this.oneShot !== 'throw') || this.oneShot === 'cast' || this.oneShot === 'punch' || this.oneShot === 'punch2' || this.oneShot === 'slash' || this.oneShot === 'slash2' || f.state === 'tide' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'chant' || f.state === 'finale' || f.state === 'snip') ? 1 : 0;
     this.aimW = (this.aimW || 0) + (aimW - (this.aimW || 0)) * Math.min(1, dt * 14);
     if (f.state === 'normal' || f.state === 'gesture' || f.state === 'tide' || f.state === 'shrine' || f.state === 'finale' || f.state === 'refuse' || f.state === 'think' || sliding) {
       const p = -f.pitch;
@@ -295,7 +295,9 @@ export class ViewModel {
     this.sun = new THREE.DirectionalLight(0xffe2b0, 2.6); this.scene.add(this.sun, this.sun.target);
   }
   once(name, t) { this.one = name; this.oneT = t; this.fresh = true; }
+  recoil() { this.hip = 1; }      // 腰射：槍留在右下後座一下，不舉到眼前擋住準星
   update(dt, f, cam, look) {
+    this.hip = Math.max(0, (this.hip || 0) - dt / 0.3); const hk = this.hip * this.hip;
     if (this.one) { this.oneT -= dt; if (this.oneT <= 0) this.one = null; }
     const moving = Math.hypot(f.vel.x, f.vel.z) > 1 && f.onGround;
     const alt = (this.id === 'kangshen' || this.id === 'niko') && holdsAlt(f), changed = alt !== this.pistol; this.pistol = alt;
@@ -314,7 +316,7 @@ export class ViewModel {
       else n = moving ? 'fp_run' : 'fp_idle';
     } else if (this.id === 'donk') n = this.one || (f.state === 'slide' ? 'fp_slide' : f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     else {
-      n = f.state === 'finale' || f.state === 'refuse' || f.state === 'think' || f.state === 'spin' || f.state === 'leap' || f.state === 'sun' ? 'fp_' + f.state : IRON[f.state] ? 'fp_' + IRON[f.state] : f.state === 'guard' ? 'fp_guard' : f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : f.uSlide > 0 ? 'fp_slide' : f.state === 'log' ? 'fp_log' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
+      n = f.state === 'finale' || f.state === 'refuse' || f.state === 'think' || f.state === 'spin' || f.state === 'leap' || f.state === 'sun' || f.state === 'snip' ? 'fp_' + f.state : IRON[f.state] ? 'fp_' + IRON[f.state] : f.state === 'guard' ? 'fp_guard' : f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : f.uSlide > 0 ? 'fp_slide' : f.state === 'log' ? 'fp_log' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     }
     this.layer.play(n, changed ? 0 : n === 'fp_aim' ? 0.04 : 0.07, 1, (this.fresh && n === this.one) || ((n === 'fp_reload' || n === 'fp_preload') && this.layer.name !== n)); this.fresh = false;
     this.layer.tick(dt); this.mixer.update(dt);
@@ -328,11 +330,11 @@ export class ViewModel {
     this.sway.y += (Math.max(-0.05, Math.min(0.05, look.y * 0.9)) - this.sway.y) * Math.min(1, dt * 10);
     this.camera.quaternion.copy(cam.quaternion);
     this.camera.aspect = cam.aspect; this.camera.fov = cam.aspect < 1 ? 92 : cam.aspect < 1.5 ? 74 : 68; this.camera.updateProjectionMatrix();
-    _e.set(this.sway.y + (f.onGround ? 0 : Math.max(-0.06, Math.min(0.06, f.vel.y * 0.006))), Math.PI + this.sway.x, this.tilt || 0, 'YXZ');
+    _e.set(this.sway.y + (f.onGround ? 0 : Math.max(-0.06, Math.min(0.06, f.vel.y * 0.006))) - 0.1 * hk, Math.PI + this.sway.x, this.tilt || 0, 'YXZ');
     this.pivot.quaternion.copy(cam.quaternion).multiply(_q.setFromEuler(_e));
     // 持槍時往右下讓開，準星附近保持淨空；開鏡與手勢時回到正中
     const lowT = n === 'fp_aim' || n === 'fp_shoot' || n === 'fp_gesture' || alt || this.id !== 'kangshen' ? 0 : 1; this.low = (this.low ?? 1) + (lowT - (this.low ?? 1)) * Math.min(1, dt * 16);
-    this.camera.position.set(-0.035 * this.low, 0.045 * this.low, 0).applyQuaternion(cam.quaternion);
+    this.camera.position.set(-0.035 * this.low, 0.045 * this.low, -0.07 * hk).applyQuaternion(cam.quaternion);
     // 換槍：先放下再舉起
     const sw = f.swapT > 0 ? Math.sin(Math.PI * Math.min(1, f.swapT / f.def.swap)) : 0;
     this.pivot.position.copy(_v.copy(this.eye).multiplyScalar(-1).add(_v2.set(0, -0.34 * sw, 0)).applyQuaternion(this.pivot.quaternion));

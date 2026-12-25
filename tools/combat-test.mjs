@@ -7,6 +7,12 @@ const setup = (dist = 9) => { const m = createMatch(L, ['nailong', 'kangshen']);
 const aim = (s, h) => { s.b.pitch = Math.atan2(h - s.k.pos.y - s.k.def.eye, Math.hypot(s.k.pos.x - s.n.pos.x, s.k.pos.z - s.n.pos.z)); };
 const snipe = (h, side) => { const s = setup(); s.step(5); aim(s, h); if (side) s.a.yaw = 0; const hp = s.n.hp; s.b.primary = s.b.primaryPressed = true; s.step(60); s.b.primary = false; s.b.primaryReleased = true; s.step(3); return [hp - s.n.hp, s.ev.find(e => e.type === 'hurt')?.part]; };
 for (const [h, p, d] of [[1.75, 'head', 12], [1, 'body', 8], [0.2, 'limb', 5]]) { const r = snipe(h); ok('狙擊（奶蛙減傷 80% 後） ' + p, r[1] === p && r[0] === d, r.join(' ')); }
+// 真人不用蓄力：點一下腰射、剛開鏡就放、開鏡很久，傷害都一樣；電腦（bot）仍照蓄力算（奶蛙減傷後 40 → 8）
+{ const shot = (hold, bot) => { const s = setup(); s.k.bot = !!bot; s.step(5); aim(s, 1); const hp = s.n.hp; let scoped = false; s.b.primary = s.b.primaryPressed = true; for (let i = 0; i < hold; i++) { s.step(1); scoped ||= s.k.scoped; } s.b.primary = false; s.b.primaryReleased = true; s.step(3); return [hp - s.n.hp, scoped]; };
+  const tap = shot(4), quick = shot(14), full = shot(90), b0 = shot(4, true), b1 = shot(90, true);
+  ok('點一下是腰射，不會開鏡', tap[0] === 8 && !tap[1], tap.join(' ')); ok('按住才開鏡，傷害都一樣', quick[0] === 8 && quick[1] && full[0] === 8, quick.join(' ') + ' ' + full.join(' ')); ok('電腦仍要蓄力', b0[0] < 8 && b1[0] === 8, b0[0] + ' ' + b1[0]);
+  const s = setup(); s.step(5); aim(s, 1); s.b.primary = s.b.primaryPressed = true; s.step(20); s.b.primary = false; s.b.cancel = true; s.step(3); ok('開鏡中被中斷不會開槍', !s.ev.some(e => e.type === 'shot') && !s.k.scoped);
+  const r = setup(); r.k.bot = true; r.m.resetRound(); ok('換回合後電腦身分還在', r.m.fighters[1].bot === true); }
 ok('側面打肚子不被手擋', snipe(1, true)[1] === 'body');
 ok('打過頭頂不中', snipe(2.3)[0] === 0);
 { const s = setup(6); s.step(5); aim(s, 1); s.b.slot = 2; s.step(1); ok('按 2 換手槍', s.k.weapon === 'pistol'); s.b.primaryPressed = true; s.step(1); ok('換槍中不能開火', s.k.ammo === 12); s.step(30);

@@ -1,4 +1,5 @@
 // 遊戲介面：載入、選角、戰鬥 HUD、暫停、結算。樣式在 style.css，由主程式自行注入。
+import { createRoster } from './ui-roster.js';
 import { fillFoes } from './rules.js';
 import { createMatchUI } from './ui-match.js';
 import { createFeedbackUI } from './ui-feedback.js';
@@ -46,7 +47,10 @@ export function createUI(rootEl, handlers = {}) {
   const train = { dummy: 'still', noCd: false };
   const lob = () => (pick.mode === 'online' ? ui.lobby.state : null);
   const curMap = () => (pick.mode === 'train' ? pick.tmap : lob()?.stage === 'room' ? lob().map : pick.map);
-  const idOf = (k) => (k !== 'char' && lob() ? lob().foe?.char || null : pick[k]);      // 線上時對手由對方決定，還沒加入就是 null
+  const quad = () => (lob()?.stage !== 'idle' && lob()?.size > 2);      // 線上四人房
+  // 線上時這一格坐的是誰；沒有人就是 undefined
+  const seatOf = (k) => { const L = lob(); if (k === 'char') return { ...L.me, seat: L.seat }; if (!quad()) return k === 'foe' ? L.foe : null; const i = L.seats.map((_, n) => n).filter((n) => n !== L.seat)[SIDES.findIndex(([s]) => s === k) - 1]; return L.seats[i] && { ...L.seats[i], seat: i }; };
+  const idOf = (k) => (k !== 'char' && lob() ? seatOf(k)?.char || null : pick[k]);      // 線上時對手由對方決定，還沒加入就是 null
   const chosen = () => ({ char: pick.char, foe: pick.foe, foes: pick.mode === 'duo' ? [pick.f2, pick.foe, pick.f1] : [pick.foe, pick.f1, pick.f2], map: curMap(), mode: pick.mode });
   const FOUR = ['char', 'foe', 'f1', 'f2'], TEAM = ['char', 'f2', 'foe', 'f1'];      // TEAM：2v2 的顯示順序，f2 是隊友
   const four = () => pick.mode === 'ffa' || pick.mode === 'duo', isMate = (k) => pick.mode === 'duo' && k === 'f2';
@@ -228,7 +232,7 @@ export function createUI(rootEl, handlers = {}) {
   // ── 選角與選圖 ──
   let side = 'char';       // 目前分頁：正在選你或電腦
   let skill = 0;           // 右側分頁：0＝介紹，其餘為技能
-  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster');
+  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster'), rosterBar = createRoster($('.lp'));
   const showSkill = (i) => {
     const c = CHARS[pick[side]], s = c.skills[i - 1];
     $('.about h3 b').textContent = s ? s.name : '角色介紹';
@@ -245,18 +249,18 @@ export function createUI(rootEl, handlers = {}) {
   const selEl = $('.sel');
   const swapFx = fx(rp, [{ opacity: 0, transform: 'translateX(-18px)' }, { opacity: 1, transform: 'none' }], [{ opacity: 0.4 }, { opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
   const paintPick = () => {
-    const id = pick[side], c = CHARS[id], L = lob(), room = L?.stage === 'room' && !!L.foe;
+    const id = pick[side], c = CHARS[id], L = lob(), room = L?.stage === 'room' && !!L.synced, boss = quad() && L.role === 'host';
     root.dataset.side = side;
     root.dataset.pmode = pick.mode;
     selEl.dataset.char = id;
     const foeTag = L ? '對手' : pick.mode === 'train' ? '木樁' : difficulty === 'shura' ? '修羅' : '電腦';
-    $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', duo: '開始組隊戰', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
-    $('.start').disabled = !!L && !!L.count; root.classList.toggle('picklock', room && (L.me.ready || !!L.count)); root.classList.toggle('maplock', room && L.role === 'guest');
+    $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : boss ? '開始對戰' : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', duo: '開始組隊戰', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
+    $('.start').disabled = !!L && (!!L.count || (boss && !L.canStart)); root.classList.toggle('picklock', room && (L.me.ready || !!L.count)); root.classList.toggle('maplock', room && L.role === 'guest');
     $$('input[name=vs-mode]').forEach((r) => { r.checked = r.value === pick.mode; });
     for (const [k] of SIDES) {
-      const pid = idOf(k), p = CHARS[pid] || { name: '等待加入', face: '' }, tag = k === 'char' ? '你' : isMate(k) ? '隊友' : foeTag;
+      const pid = idOf(k), p = CHARS[pid] || { name: quad() ? '電腦補位' : '等待加入', face: '' }, q = L ? seatOf(k) : null, tag = k === 'char' ? '你' : isMate(k) ? '隊友' : quad() ? (!q ? '空位' : q.seat ? `玩家 ${q.seat + 1}` : '房主') : foeTag;
       for (const b of $$(`.sel [data-side=${k}]`)) {
-        b.dataset.char = pid || ''; b.disabled = !!L; $('small', b).textContent = room ? `${tag}　${(k === 'char' ? L.me : L.foe).ready ? '已準備' : '選角中'}` : tag; b.classList.toggle('rdy', room && (k === 'char' ? L.me : L.foe).ready);
+        b.dataset.char = pid || ''; b.disabled = !!L; $('small', b).textContent = room && q && !(quad() && !q.seat) ? `${tag}　${q.ready ? '已準備' : '選角中'}` : tag; b.classList.toggle('rdy', !!(room && q?.ready));
         b.classList.toggle('on', k === side || !!L);
         $('b', b).textContent = p.name;
         const f = $('.fc', b);
@@ -269,10 +273,11 @@ export function createUI(rootEl, handlers = {}) {
       const v = l.dataset.char;
       $('input', l).checked = v === id;
       l.classList.toggle('is-me', v === pick.char);
-      l.classList.toggle('is-foe', v === idOf('foe') || (four() && (v === pick.f1 || v === pick.f2)));
+      l.classList.toggle('is-foe', v === idOf('foe') || (quad() && (v === idOf('f1') || v === idOf('f2'))) || (four() && (v === pick.f1 || v === pick.f2)));
       const pal = pick.mode === 'duo' && v === pick.f2; l.classList.toggle('is-mate', pal);
       $('.mk.foe', l).textContent = pal ? '隊友' : foeTag;
     }
+    rosterBar.show(id);
     $('.reroll').textContent = pick.mode === 'duo' ? '隨機換隊友和對手' : '隨機換一批對手';
     $$('input[name=vs-map]').forEach((r) => { r.checked = r.value === curMap(); });
     if (rp.dataset.char !== id) {
@@ -349,7 +354,8 @@ export function createUI(rootEl, handlers = {}) {
     menu: () => { sound('ui_click'); handlers.onMenu?.(); },
     mpick: () => pickFile.click(),
     reroll: () => { sound('ui_click'); const f = fillFoes(CHAR_IDS, pick.char); side = 'char'; choose({ foe: f[0], f1: f[1], f2: f[2] }); save(); },
-    onew: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create'); },
+    onew: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create', 2); },
+    onew4: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create', 4); },
     oleave: () => { sound('ui_click'); handlers.onLobby?.('leave'); },
     ocopy: () => { sound('ui_click'); ui.lobby.copy(); },
     feedback: () => { sound('ui_click'); ui.feedback.open(); },
@@ -759,6 +765,7 @@ export function createUI(rootEl, handlers = {}) {
 
     // 目前（或上次記住的）選擇，建立後即可讀
     get selection() { return chosen(); },
+    get difficulty() { return difficulty; },
     paintSong: () => showMusic(),
 
     // 訓練選項：介面與快捷鍵共用
@@ -836,12 +843,12 @@ export function createUI(rootEl, handlers = {}) {
     },
     clearFeed() { for (const r of feedRows) { clearTimeout(r.t); r.el.remove(); } feedRows.length = 0; },
     // 線上再來一局要雙方同意
-    setRematch(me, foe) {
+    setRematch(me, foe, s) {
       const b = $('.end [data-do=again]'); b.disabled = !!me;
-      $('span', b).textContent = me ? '等待對手同意…' : foe ? '對手想再來一局' : '再來一局（Rematch）';
+      $('span', b).textContent = s?.size > 2 && (me || foe) ? `${me ? '等其他人同意' : '有人想再來一局'}（${s.votes}/${s.people}）` : me ? '等待對手同意…' : foe ? '對手想再來一局' : '再來一局（Rematch）';
     },
     // 大廳狀態改變
-    setLobby(s) { ui.lobby.paint(s); if (screen === 'end') ui.setRematch(s.again[0], s.again[1]); if (screen === 'select' && pick.mode === 'online') { if (s.me.char !== pick.char) setPick({ char: s.me.char }); paintPick(); if (s.stage === 'room') handlers.onSelect?.({ ...chosen(), show: pick.char }); } },
+    setLobby(s) { ui.lobby.paint(s); if (screen === 'end') ui.setRematch(s.again[0], s.again[1], s); if (screen === 'select' && pick.mode === 'online') { if (s.me.char !== pick.char) setPick({ char: s.me.char }); paintPick(); if (s.stage === 'room') handlers.onSelect?.({ ...chosen(), show: pick.char }); } },
     setMode(mode) { setPick({ mode }); },
 
     // 每幀呼叫：只有數值真的改變時才寫入 DOM
@@ -855,7 +862,7 @@ export function createUI(rootEl, handlers = {}) {
         paintSlot('g', me);
         setStatus(F.me, me);
         paintSkin(me, s);
-        put('gap', me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
+        put('gap', me.weapon === 'sniper' ? 3 : me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
         const prec = me.id === 'donk' ? me.frenzy > 0 : me.steady > 0 || me.still >= 0.15;
         if (prec !== last.prec) { last.prec = prec; aimer.classList.toggle('prec', prec); }
         const rel = me.reload > 0;

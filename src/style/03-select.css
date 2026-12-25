@@ -91,9 +91,20 @@
 .vs-ui .sel .go kbd { color: inherit; border-color: currentColor; background: none; opacity: .7; font-size: max(11px, calc(var(--u) * .72)); letter-spacing: 0; }
 
 /* 下：角色列 */
-.vs-ui .lp { position: absolute; left: calc(50% - var(--u) * 3.6); bottom: calc(var(--u) * 1.9); transform: translateX(-50%); }
-.vs-ui .roster { display: flex; gap: calc(var(--u) * .3); padding-top: calc(var(--u) * 1); }
-.vs-ui .roster label { position: relative; width: calc(var(--u) * 3.8); height: calc(var(--u) * 8.2); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.vs-ui .lp { position: absolute; right: calc(var(--u) * 20.6); bottom: calc(var(--u) * 1.9); width: min(100% - var(--u) * 20.6, var(--u) * 50); }   /* 右側面板寬 18.4u，永遠不會壓到 */
+.vs-ui .roster { display: flex; position: relative; gap: calc(var(--u) * .3); padding: calc(var(--u) * 1.1) calc(var(--u) * .7) 3px; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
+.vs-ui .roster::-webkit-scrollbar { display: none; }
+.vs-ui .roster::before, .vs-ui .roster::after { content: ""; margin: auto; }      /* 放得下時置中 */
+.vs-ui .roster { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.vs-ui .roster.more-l { --fl: calc(var(--u) * 3); }
+.vs-ui .roster.more-r { --fr: calc(var(--u) * 3); }
+.vs-ui .roster.dragging, .vs-ui .roster.dragging * { cursor: grabbing; }
+.vs-ui .rs { position: absolute; z-index: 2; top: calc(50% + var(--u) * .5); left: calc(var(--u) * -.6); display: none; width: max(36px, calc(var(--u) * 2.2)); height: max(44px, calc(var(--u) * 3.4)); padding: 0 0 .12em; border: 0; transform: translateY(-50%); color: #fff; background: rgba(8, 8, 11, .78); box-shadow: inset 0 0 0 1px var(--line); font-size: max(24px, calc(var(--u) * 2)); line-height: 1; cursor: pointer; pointer-events: auto; }
+.vs-ui .rs:last-child { left: auto; right: calc(var(--u) * -.6); }
+.vs-ui .rs:hover { background: rgba(60, 60, 70, .9); }
+.vs-ui:not(.is-touch) .can-scroll .rs:not(:disabled) { display: block; }
+@media (hover: none) { .vs-ui .rs { display: none !important; } }
+.vs-ui .roster label { position: relative; flex: none; width: calc(var(--u) * 4.4); height: calc(var(--u) * 8.2); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
 .vs-ui .roster label > span { position: absolute; inset: 0; overflow: hidden; transform: skewX(-7deg); background: var(--cl); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .4); }
 .vs-ui .roster u { position: absolute; inset: 0 -14%; transform: skewX(7deg); filter: brightness(.62) saturate(.7); transition: filter .16s; text-decoration: none; }
 .vs-ui .roster u .i { width: 100%; height: 100%; object-fit: cover; }
@@ -111,7 +122,7 @@
 .vs-ui .fan { left: 0; }
 .vs-ui .kh { left: calc(50% - var(--u) * .4); transform: translateX(-50%); display: flex; align-items: center; gap: .35em; }
 .vs-ui .kh kbd { min-width: 1.7em; padding: 0 .3em; font-size: 1em; }
-.vs-ui .kh kbd:not(:first-child, kbd + kbd) { margin-left: 1em; }
+.vs-ui .kh kbd:not(kbd + kbd) { margin-left: 1em; }
 
 /* ── 訓練場面板 ── */
 .vs-ui .tr { display: none; position: absolute; right: var(--sr); top: calc(var(--st) + var(--u) * 4.6); width: calc(var(--u) * 13.5); padding: calc(var(--u) * .8) calc(var(--u) * .95); color: #fff; background: linear-gradient(270deg, rgba(8, 10, 12, .8), rgba(8, 10, 12, .55)); border-right: 3px solid #f0b94d; text-shadow: 0 1px 2px #000; }

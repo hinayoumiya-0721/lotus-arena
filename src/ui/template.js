@@ -74,10 +74,11 @@ ${MATCH_HTML}
     <div class="opt o-diff"><p class="ol">難度</p><div class="seg3 diff" role="radiogroup" aria-label="電腦難度"><div>${DIFFS.map(([v, n]) => `<label><input type="radio" name="vs-diff" value="${v}"><span>${n}</span></label>`).join('')}</div></div></div>
     <button class="go start" type="button" data-do="start"><span></span><kbd>Enter</kbd></button>
   </div>
-  <div class="lp">
+  <div class="lp"><button class="rs" type="button" aria-label="往左看更多角色" tabindex="-1">‹</button>
     <div class="roster" id="vs-roster" role="radiogroup">${CHAR_IDS.map((id) => `<label data-char="${id}"><input type="radio" name="vs-char" value="${id}" aria-label="${CHARS[id].name}，${CHARS[id].role}"><span><u>${CHARS[id].face}</u><b>${CHARS[id].name}</b><i class="mk me">你</i><i class="mk foe"></i></span></label>`).join('')}</div>
+    <button class="rs" type="button" aria-label="往右看更多角色" tabindex="-1">›</button>
   </div>
-  <p class="kh"><kbd>A</kbd><kbd>D</kbd>角色<kbd>Q</kbd>換邊<kbd>M</kbd>地圖<kbd>T</kbd>模式</p>
+  <p class="kh">拖曳人物可旋轉<kbd>A</kbd><kbd>D</kbd>角色<kbd>Q</kbd>換邊<kbd>M</kbd>地圖<kbd>T</kbd>模式</p>
   <p class="fan">同人娛樂作品，與選手本人及官方無關<button class="fbbtn" type="button" data-do="codex">成就與圖鑑</button><button class="fbbtn" type="button" data-do="feedback">意見回饋</button></p>
   </div>
 </section>
