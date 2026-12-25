@@ -33,6 +33,10 @@ export const ICONS = {
     <circle cx="20.300" cy="8.600" r="1.700" fill="var(--i3)"/><circle cx="27.700" cy="8.600" r="1.700" fill="var(--i3)"/>
     <path d="M13 37.500c-5 .7-9 2-11 3.800M35 37.500c5 .7 9 2 11 3.800" fill="none" stroke="var(--i2)" stroke-width="2.800" stroke-linecap="round"/>
     <path d="M24 35l-3 4.500 5 1.500-3 5M15 41l-4 5M33 41l4 5" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>`),
+  // 滾石：帶裂紋的圓石＋速度線
+  rock: svg(`<path d="M2 15h9M0 25h8M3 35h8" stroke="var(--i2)" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="m24 7 13 2 9 11-2 13-11 9-14-2-7-11 2-13Z" fill="currentColor"/><path d="m27 9-4 10 8 6-3 14M31 25l12-3M23 19l-8 2" fill="none" stroke="var(--i3)" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>`),
+  // 大地震擊：腳掌踏地＋兩側裂起的石塊
+  pound: svg(`<path d="M17 3h14v13l5 6v6H12v-6l5-6Z" fill="currentColor"/><path d="M3 40l4-11 6 11ZM35 40l6-11 4 11Z" fill="var(--i2)"/><path d="M3 44h42" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/><path d="m24 31-3 5 6 2-3 6" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>`),
   // 厚肚皮（被動）
   belly: svg(`<path d="M24 3c5 0 8 3.200 8.200 7.600C38.500 14 42 20 42 27c0 10-8 17-18 17S6 37 6 27c0-7 3.500-13 9.800-16.400C16 6.200 19 3 24 3Z" fill="currentColor"/>
     <ellipse cx="24" cy="28.500" rx="12.500" ry="11.500" fill="var(--i2)"/>
@@ -288,6 +292,6 @@ export const ART = {
 export const HP_ICON = svg('<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13Z" fill="currentColor"/>');
 // 電腦版 HUD 佈局：cs＝射擊遊戲式，lol＝MOBA 式；沒列出的角色與觸控裝置用原本的佈局
 export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol', melody_support: 'lol', defense_dragon: 'lol', misumi_uika: 'lol', bin_toplaner: 'lol' };
-export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e', note: 'primary', chord: 'primary', encore: 'secondary', finale: 'e', token: 'primary', tail: 'secondary', pulse: 'e', guitarInner: 'primary', guitarOuter: 'primary', log: 'e', dust: 'passive', lamp: 'primary', snip: 'primary', counter: 'secondary', sun: 'e' };
+export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', rock: 'g', pound: 'e', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e', note: 'primary', chord: 'primary', encore: 'secondary', finale: 'e', token: 'primary', tail: 'secondary', pulse: 'e', guitarInner: 'primary', guitarOuter: 'primary', log: 'e', dust: 'passive', lamp: 'primary', snip: 'primary', counter: 'secondary', sun: 'e' };
 
 export const icon = (name) => ICONS[name] || '';

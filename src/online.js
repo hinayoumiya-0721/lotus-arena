@@ -2,7 +2,7 @@
 import { createNet, cleanCode, CODE_LEN } from './net.js';
 import { fillFoes } from './rules.js';
 
-export const VERSION = 10, COUNT = 3, HELLO = 8000;
+export const VERSION = 11, COUNT = 3, HELLO = 8000;
 const DIFF = ['easy', 'normal', 'hard'];
 /* host: { chars, maps, difficulty(), paint(state), preload(chars, map), start({ role, size, seat, chars, people, map, difficulty }), message(m, 座位),
    back(文字), left(座位)：這個座位改由電腦接手, lost(文字, 是否在對戰中), inPlay(), toast(文字), beep() } */

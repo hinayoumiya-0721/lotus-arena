@@ -53,7 +53,7 @@ test('每位角色實際放招都會送出台詞事件，且連線封包保留',
     const m = createMatch(layout, [id, 'kangshen'], { noCd: true }), it = [emptyIntent(), emptyIntent()]; m.frozen = false; let hit = null;
     for (let k = 0; k < 360 && !hit; k++) {
       for (const f of m.fighters) { it[f.index].yaw = f.yaw; it[f.index].pitch = 0; }
-      const p = k % 60 === 5; it[0].ePressed = p; it[0].secondaryPressed = k % 60 === 35; it[0].moveY = 0;
+      const p = k % 60 === 5; it[0].ePressed = p; it[0].secondaryPressed = k % 60 === 45; it[0].moveY = 0;
       m.step(it, DT); for (const e of m.drain()) if (e.f === 0 && e.type === CAST_ON[id]) hit = e;
     }
     assert.ok(hit, `${id} 沒有送出 ${CAST_ON[id]}`); const [r] = readEvents(packEvents([hit]), 2); assert.equal(lineFor(r, ctx([id, 'kangshen'])).key, 'cast');

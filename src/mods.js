@@ -8,7 +8,7 @@ const ALIAS = { gojo: 'jiyue', space_fighter: 'jiyue', spacefighter: 'jiyue', te
 
 // 技能鍵，順序與選角畫面的技能列相同；後面是可用的別名
 export const SKILLS = {
-  nailong: { primary: ['charge', 'lmb'], secondary: ['slam', 'rmb'], passive: ['belly'] },
+  nailong: { primary: ['charge', 'lmb'], g: ['rock', 'stone'], e: ['pound', 'quake'], secondary: ['slam', 'rmb', 'ultimate'], passive: ['belly', 'hide'] },
   kangshen: { primary: ['sniper', 'lmb'], pistol: [], g: ['flash', 'flashbang'], secondary: ['dash', 'rmb', 'shift'], e: ['gesture', 'ultimate'] },
   jiyue: { primary: ['push', 'punch', 'repulsion', 'lmb'], secondary: ['shield', 'dash', 'blink', 'rmb', 'shift'], g: ['well', 'pull', 'gravity'], e: ['beam', 'field', 'domain', 'tide', 'ultimate'], passive: ['heal', 'regen'], crit: ['critical'] },
   faker: { primary: ['pulse', 'arcane', 'lmb'], secondary: ['flash', 'dash', 'rmb', 'shift'], e: ['wall', 'guards', 'shuffle', 'ultimate'], g: ['taunt', 'shhh', 'shh'] },

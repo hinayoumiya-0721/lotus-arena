@@ -14,7 +14,7 @@ export function createFighter(id, index, spawn) {
     weapon: id === 'kangshen' ? 'sniper' : id === 'niko' || id === 'donk' ? 'ak' : null, ammo: (def.pistol || def.ak)?.mag ?? 0, mags: id === 'niko' ? { ak: def.ak.mag, deagle: def.deagle.mag } : id === 'kangshen' ? { pistol: def.pistol.mag } : id === 'donk' ? { ak: def.ak.mag } : null, reload: 0, swapT: 0, busy: 0, throwT: 0, blind: 0, blindMax: 1, shots: 0, pBuf: 0, slapCd: 0,
     shield: 0, ghost: 0, shoved: 0, slow: 0, steady: 0, still: 0, heat: 0, sinceShot: 9, hover: def.hover?.time ?? 0, gliding: false, phase: 0, sincePunch: 9, sinceHurt: 9, combo: 0, rush: 0, punchBuf: 0, chain: 0, chainT: 0, chainKind: '', slashStep: 0, shrineTick: 0, dashCleave: false, frenzy: 0, ramp: 0, rampT: 0, rampOn: -1,
     castPos: { x: 0, y: 0, z: 0 }, chantMax: def.meteor?.chant ?? 1.5, collapseT: 0,
-    brace: 0,      // 奶蛙：重砸落地後的減傷剩餘秒數
+    haste: 0,      // 奶蛙：滾石打中後的加速剩餘秒數
     step: 0, stepT: 0, rage: 0, struck: [],      // 鋼鐵戰士：三連斬第幾下、接續時間、狂怒剩餘秒數
     encore: 0, big: false, aegis: 0, ward: 0, charmBy: -1,      // 劉德華：層數、這一招是不是強化版、護罩秒數與剩餘吸收量；charmBy：被誰魅惑
     mute: 0, burst: 0, burstT: 0, ctx: 0, ctxT: 0, ctxOn: -1, soaked: 0, heavy: false, refused: false, frac: 0.5,      // mute：沉默秒數（任何人都可能有）；其餘為防禦龍：連射剩幾發、上下文層數、盾已擋下的傷害、減傷的小數

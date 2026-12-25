@@ -95,7 +95,7 @@ export function createDragon({ match, world, fighters, emit, setState, hurt, hea
   }
 
   // 沉默中：右鍵技能與 E 不受理；移動、跳躍、普攻、換彈、互動照常。各角色的數字鍵對應不同，一起擋
-  const SLOTS = { jiyue: [2, 4], niko: [2], kangshen: [], nailong: [] };
+  const SLOTS = { jiyue: [2, 4], niko: [2], kangshen: [], nailong: [3] };
   function gag(f, it) {
     const lock = SLOTS[f.id] || [2, 3], out = { ...it, secondaryPressed: false, ePressed: false };
     if (f.id !== 'nailong') out.shiftPressed = false;      // 奶龍的 Shift 是普攻衝撞

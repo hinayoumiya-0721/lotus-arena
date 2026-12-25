@@ -87,7 +87,7 @@ function applySets(list, root) {
 
 // 每種角色「出手」與「命中」對應的事件；格式 [顯示名, 出手事件, 傷害 kind]
 const MOVES = {
-  nailong: [['衝撞', 'charge', 'charge'], ['壓頂', 'slamUp', 'slam']],
+  nailong: [['衝撞', 'charge', 'charge'], ['壓頂', 'slamUp', 'slam'], ['滾石', 'rock', 'rock'], ['震擊', 'pound', 'pound']],
   kangshen: [['狙擊', 'shot', 'shot'], ['手槍', 'pistol', 'pistol'], ['閃光彈', 'throw', 'flash'], ['瞬移', 'dash'], ['手勢', 'buff']],
   jiyue: [['出拳', 'punch', 'punch'], ['臨界', 'punchcrit', 'punchcrit'], ['推擊', 'cast', 'orb'], ['引力點', 'well', 'well'], ['光束', 'beam', 'beam'], ['閃現', 'dash'], ['擋下', 'blocks']],
   faker: [['脈衝', 'cast', 'bolt'], ['禁軍牆', 'wall', 'wall'], ['閃現', 'dash'], ['閃過', 'evaded'], ['噓', 'taunt']],

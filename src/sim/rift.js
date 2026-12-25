@@ -8,7 +8,7 @@ export const RIFT = {
 // 這些狀態本身就會暴露位置（詠唱、舉盾、衝撞等）；一般走路、被暈、招牌手勢不算
 const QUIET = new Set(['normal', 'stun', 'dead', 'gesture', 'collapse']);
 // 會打到植物的招式：直線類看線段，範圍類看半徑
-const LINES = new Set(['shot', 'pistol', 'ak', 'deagle', 'spray', 'beam']), AREAS = { slamLand: 0, explosion: 0, fugaHit: 0, orbHit: 0.9, smash: 1.2, cleaveHit: 1.5, punch: 0.9, slap: 1, wellEnd: 1.5, haulHit: 1.2 };
+const LINES = new Set(['shot', 'pistol', 'ak', 'deagle', 'spray', 'beam']), AREAS = { slamLand: 0, pound: 0, explosion: 0, fugaHit: 0, orbHit: 0.9, smash: 1.2, cleaveHit: 1.5, punch: 0.9, slap: 1, wellEnd: 1.5, haulHit: 1.2 };
 
 export function inBrush(layout, p) {
   const l = layout.brushes; if (!l) return -1;

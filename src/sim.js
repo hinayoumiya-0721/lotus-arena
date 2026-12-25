@@ -4,6 +4,7 @@ import { createFighter } from './sim/fighter.js';
 import { hitPart } from './sim/hitbox.js';
 import { createIron, blocks } from './sim/iron.js';
 import { createUika } from './sim/uika.js';
+import { createFrog, grit, harden } from './sim/frog.js';
 import { createBin, isBackHit, deflects } from './sim/bin.js';
 import { createMelody } from './sim/melody.js';
 import { createDragon, refusing, thinking } from './sim/dragon.js';
@@ -61,15 +62,16 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const wall = refusing(target, from, kind, push), firm = wall || thinking(target);      // 防禦龍：正面拒答盾、讀條霸體，完全不會被推動
     const bristle = isBackHit(target, from, kind, push);      // Bin 剛背裝甲：背後半球減傷 40%
     const sunDr = target.sun > 0 && target.def.rising ? 1 - target.def.rising.buffDr : 1;      // Bin 太陽升起：全向減傷 20%
-    const shredBonus = kind === 'snip' && from.def.snip && (target.ward > 0 || target.state === 'guard' || target.state === 'ram' || target.state === 'refuse' || target.state === 'think' || target.def.armor > 0 || target.sun > 0) ? (push?.final ? from.def.snip.penBonus : Math.round(from.def.snip.penBonus * 0.35)) : 0;      // Bin 大剪刀破盾穿透（末剪完整加成）
+    const shredBonus = kind === 'snip' && from.def.snip && (target.ward > 0 || target.state === 'guard' || target.state === 'ram' || target.state === 'refuse' || target.state === 'think' || target.def.armor > 0 || target.def.hide > 0 || target.sun > 0) ? (push?.final ? from.def.snip.penBonus : Math.round(from.def.snip.penBonus * 0.35)) : 0;      // Bin 大剪刀破盾穿透（末剪完整加成）
     const armored = firm || target.state === 'charge' || target.state === 'slamFall' || target.state === 'slamUp' || target.state === 'ram' || target.state === 'haul' || target.state === 'roar' || (block && (push?.stun || 0) <= target.def.guard.resist);
     const link = from !== target && from.def.chain;
     if (link) {
       const same = kind === from.chainKind && kind !== 'punch', n = from.chainT > 0 && !same ? from.chain : 0;
       amount *= 1 + link.step * Math.min(n, link.max); from.chain = n + 1; from.chainT = link.hold; from.chainKind = kind;
     }
-    const raw = amount * (armored && !block && !firm && (BULLET[kind] || target.boss) ? (target.boss ? 0.55 : target.def.belly ?? 1) : 1) * (block ? 1 - target.def.guard.cut : 1) * (target.rage > 0 ? target.def.rage.taken : 1) * (target.brace > 0 ? 1 - target.def.slam.brace.cut : 1) * (bristle ? 1 - target.def.bristle.backCut : 1) * sunDr + (kind === 'chop' ? from.def.rage.pure : 0) + shredBonus + wakeBonus;
-    amount = target.def.armor ? dragon.guard(target, raw, from, kind, wall) : Math.round(raw);
+    if (from !== target) amount *= grit(from);
+    const raw = amount * (armored && !target.def.hide && !block && !firm && (BULLET[kind] || target.boss) ? (target.boss ? 0.55 : 1) : 1) * (block ? 1 - target.def.guard.cut : 1) * (target.rage > 0 ? target.def.rage.taken : 1) * (bristle ? 1 - target.def.bristle.backCut : 1) * sunDr + (kind === 'chop' ? from.def.rage.pure : 0) + shredBonus + wakeBonus;
+    amount = target.def.armor ? dragon.guard(target, raw, from, kind, wall) : target.def.hide ? harden(target, raw) : Math.round(raw);
     if (target.ward > 0) {      // 安可護罩先吃掉傷害；整下都擋住就沒有暈眩，擊退減半
       amount = melody.soak(target, amount, from, kind, at);
       if (amount <= 0) { target.lastFrom = from.index; if (push) { target.vel.x += (push.x || 0) * 0.5; target.vel.z += (push.z || 0) * 0.5; } return; }
@@ -129,7 +131,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (!by && f.lastFrom >= 0 && f.sinceHurt < 6) by = fighters[f.lastFrom];      // 被打下懸崖也算對方的擊殺
     if (duo) by = fighters[1 - f.index];
     if (by) by.kills++;
-    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = f.mute = f.burst = f.ctx = f.brace = f.blind = 0; f.big = false; f.charmBy = -1;
+    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = f.mute = f.burst = f.ctx = f.haste = f.blind = 0; f.big = false; f.charmBy = -1;
     uika.clearStatuses(f);
     bin.clearStatuses(f);
     setState(f, 'dead');
@@ -482,6 +484,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   function stepOrbs(dt) {
     for (const b of match.orbs) {
+      if (b.kind === 'rock') { frog.roll(fighters[b.owner], b, dt); continue; }
       const f = fighters[b.owner], tune = b.kind === 'note' || b.kind === 'chord', token = b.kind === 'token', bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga', mbolt = b.kind === 'mbolt';
       const s = token ? f.def.token : tune ? f.def.note : bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : mbolt ? f.def.mbolt : f.def.orb;
       if (mbolt) {
@@ -643,6 +646,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   match.hurt = hurt;      // 測試用
   const rift = layout.brushes ? createRift({ match, world, layout, fighters, emit, setState }) : null;      // 召喚峽谷：草叢與植物
   const uika = createUika({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, ally });
+  const frog = createFrog({ match, world, emit, setState, hurt, smash, nick, foesOf, aimHit, barrierHit: uika.raycastBarrier, crush: uika.crushBarriersNear });
   const bin = createBin({ match, world, fighters, emit, setState, hurt, smash, foesOf, crushBarriers: uika.crushBarriersNear });
   const iron = createIron({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, touching, crushBarriers: uika.crushBarriersNear });
   const melody = createMelody({ match, world, fighters, emit, setState, hurt, heal, smash, nick, foesOf });
@@ -652,7 +656,6 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   function shockwave(f) {
     const s = f.def.slam;
-    f.brace = s.brace.time;
     emit('slamLand', f, { pos: { ...f.pos }, radius: s.radius });
     for (const id of world.coversNear(f.pos.x, f.pos.y + 0.3, f.pos.z, 3)) smash(id);
     uika.crushBarriersNear(f.pos.x, f.pos.y + 0.3, f.pos.z, 3.2, f.index, 'slam');
@@ -661,7 +664,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (d > s.radius + foe.r || dy > s.high || dy < -2.2 || foe.state === 'dash') continue;
     if (!world.clear(f.pos.x, f.pos.y + 0.6, f.pos.z, foe.pos.x, foe.pos.y + 0.9, foe.pos.z)) continue;
     const k = 1 - Math.max(0, d - 1) / s.radius, n = d > 0.01 ? { x: dx / d, z: dz / d } : { x: Math.sin(f.yaw), z: Math.cos(f.yaw) };
-    hurt(foe, s.min + (s.max - s.min) * Math.max(0, k), f, 'slam', { x: n.x * s.push, z: n.z * s.push, y: s.lift * (0.6 + 0.4 * k), stun: 0.35 });
+    hurt(foe, s.min + (s.max - s.min) * Math.max(0, k), f, 'slam', { x: n.x * s.push, z: n.z * s.push, y: s.lift * (0.6 + 0.4 * k), stun: s.stun });
     }
   }
 
@@ -695,6 +698,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         f.dir = { x: dx, z: dz }; f.vel.x = dx * def.slam.forward; f.vel.z = dz * def.slam.forward; emit('slamUp', f);
       }
     }
+    if (nl) frog.control(f, it);
     if (nl && f.state === 'slamUp') {
       const s = def.slam;
       if (ml > 0.1) {
@@ -825,6 +829,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.scoped) speed *= def.shot.scopedSpeed;
     if (drift) speed *= drift;
     if (f.slow > 0) speed *= SLOW;
+    if (f.haste > 0) speed *= def.rock.fast;
     if (f.frenzy > 0) speed *= def.frenzy.speed;
     if (f.rage > 0) speed *= def.rage.speed;
     if (f.aegis > 0) speed *= def.aegis.speed;
@@ -858,14 +863,13 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.swapT > 0) f.swapT = Math.max(0, f.swapT - dt);
     if (f.busy > 0) f.busy = Math.max(0, f.busy - dt);
     if (f.blind > 0) f.blind = Math.max(0, f.blind - dt);
-    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'sleep' || f.state === 'collapse' || f.state === 'chant' || f.state === 'charm') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.bristle) bin.strike(f); else if (f.def.guitar) uika.castGuitar(f); else if (f.def.smash) iron.strike(f); else if (f.def.note) melody.sing(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
+    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'sleep' || f.state === 'collapse' || f.state === 'chant' || f.state === 'charm') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.rock) frog.toss(f); else if (f.def.bristle) bin.strike(f); else if (f.def.guitar) uika.castGuitar(f); else if (f.def.smash) iron.strike(f); else if (f.def.note) melody.sing(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
     if (f.shield > 0 && (f.shield -= dt) <= 0) { f.shield = 0; emit('shield', f, { on: false }); }
     if (f.safe > 0) f.safe = Math.max(0, f.safe - dt);
     if (f.ghost > 0) f.ghost = Math.max(0, f.ghost - dt);
     if (f.shoved > 0) f.shoved = Math.max(0, f.shoved - dt);
     if (f.slow > 0) f.slow = Math.max(0, f.slow - dt);
     if (f.steady > 0) f.steady = Math.max(0, f.steady - dt);
-    if (f.brace > 0) f.brace = Math.max(0, f.brace - dt);
     if (f.frenzy > 0) f.frenzy = Math.max(0, f.frenzy - dt);
     if (f.rampT > 0 && (f.rampT -= dt) <= 0) { f.rampT = 0; f.ramp = 0; }
     f.heat = Math.max(0, f.heat - dt * 1.9 * (f.sinceShot > 0.15 ? 1 : 0)); f.sinceShot += dt; f.sincePunch += dt; f.sinceHurt += dt;
@@ -995,6 +999,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       case 'finale': case 'charm': break;      // 見 sim/melody.js
       case 'refuse': case 'think': break;      // 見 sim/dragon.js
       case 'log': case 'sleep': break;      // 見 sim/uika.js
+      case 'pound': break;      // 見 sim/frog.js
       case 'spin': case 'leap': case 'sun': case 'snip': break;      // 見 sim/bin.js
       case 'stun': case 'dead': {
         if (f.onGround) { const k = Math.max(0, 1 - 6 * dt); f.vel.x *= k; f.vel.z *= k; }
@@ -1004,6 +1009,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     }
     if (f.def.smash) iron.advance(f, dt);
     uika.advance(f, dt);
+    if (f.def.rock) frog.advance(f, dt);
     bin.advance(f, dt);
     melody.advance(f, dt);
     dragon.advance(f, dt);

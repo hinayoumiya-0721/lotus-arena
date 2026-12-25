@@ -4,7 +4,7 @@ import { emptyIntent, DT, GRAVITY } from './sim.js';
 import { SKILL, HANDICAP } from './ai/tuning.js';
 export { SKILL, HANDICAP } from './ai/tuning.js';
 
-const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22, finale: 23, charm: 24, refuse: 25, think: 26, log: 27, sleep: 28, spin: 29, leap: 30, sun: 31, snip: 32 };
+const CODE = { normal: 0, charge: 1, slamUp: 2, slamFall: 3, slamLand: 4, dash: 5, gesture: 6, stun: 7, dead: 8, tide: 9, deagle: 10, slap: 11, wall: 12, cleave: 13, shrine: 14, slide: 15, chant: 16, collapse: 17, guard: 18, ram: 19, quake: 20, haul: 21, roar: 22, finale: 23, charm: 24, refuse: 25, think: 26, log: 27, sleep: 28, spin: 29, leap: 30, sun: 31, snip: 32, pound: 33 };
 const wrap = a => (a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HN = 64;
@@ -134,7 +134,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     if (me.blind >= 0.3) return;
     for (const o of match.orbs) {
       const oDef = match.fighters[o.owner].def;
-      const oLife = o.kind === 'bolt' ? oDef.bolt.life : o.kind === 'slash' ? oDef.slash.life : o.kind === 'fuga' ? oDef.shrine.fugaLife : o.kind === 'mbolt' ? oDef.mbolt.life : o.kind === 'note' || o.kind === 'chord' ? oDef.note.life : o.kind === 'token' ? oDef.token.life : oDef.orb.life;
+      const oLife = o.kind === 'bolt' ? oDef.bolt.life : o.kind === 'slash' ? oDef.slash.life : o.kind === 'fuga' ? oDef.shrine.fugaLife : o.kind === 'mbolt' ? oDef.mbolt.life : o.kind === 'note' || o.kind === 'chord' ? oDef.note.life : o.kind === 'token' ? oDef.token.life : o.kind === 'rock' ? oDef.rock.life : oDef.orb.life;
       if (friend(o.owner) || o.id === dodgeId || oLife - o.t < sk.react * 0.8) continue;
       const rx = me.pos.x - o.pos.x, rz = me.pos.z - o.pos.z, v = Math.hypot(o.vel.x, o.vel.z) || 1, fx = o.vel.x / v, fz = o.vel.z / v, along = rx * fx + rz * fz, side = rx * fz - rz * fx;
       if (along < 0 || along > 26 || Math.abs(side) > 1.4) continue;
@@ -254,6 +254,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
   }
 
   // ── 奶蛙 ──
+  let rockT = 0;
   function frog(dt) {
     if (me.state === 'charge') {  // 衝刺中小幅修正；前方是深淵就往內轉
       const left = Math.max(1, (def.charge.windup + def.charge.time - me.t) * def.charge.speed + 1.2);
@@ -273,9 +274,16 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       return;
     }
     if (me.state !== 'normal') { move(ux, uz); return; }
+    // 滾石：先轉向預測點，對準了才丟
+    if (rockT > 0) {
+      rockT -= dt; predict(def.rock.windup + d / def.rock.speed, q); lookAt(q.x, q.y + 1.1, q.z, true);
+      if (Math.abs(wrap(Math.atan2(q.x - me.pos.x, q.z - me.pos.z) - yaw)) < 0.06) { it.gPressed = true; rockT = 0; }
+    }
 
     if (tick === 0) {
       direct = visible && d < 11 && nav.walkLine(me.pos.x, me.pos.z, me.pos.y, b.x, b.z);
+      if (me.cd.e <= 0 && d < def.pound.radius - 0.4 && Math.abs(b.y - me.pos.y) < 1.2 && !shielded() && rng() < sk.slamP * 3) { it.ePressed = true; return; }
+      if (me.cd.g <= 0 && visible && me.throwT <= 0 && d > 3 && d < 17 && Math.abs(b.y - me.pos.y) < 1.2 && !shielded() && rng() < sk.chargeP * 0.8) rockT = 0.35;
       if (cd2 <= 0 && trySlam()) return;
       if (cd1 <= 0 && visible && tryCharge()) return;
     }
@@ -340,13 +348,13 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
   }
 
   function trySlam() {
-    if (shielded() || d > 9.5 || (!visible && (d > 7 || rng() > 0.3))) return false;
+    if (shielded() || d > 11 || (!visible && (d > 7 || rng() > 0.3))) return false;
     predict(0.64, q);
-    const dx = q.x - me.pos.x, dz = q.z - me.pos.z, l = Math.hypot(dx, dz) || 0.01, miss = Math.abs(4.05 - l);
+    const dx = q.x - me.pos.x, dz = q.z - me.pos.z, l = Math.hypot(dx, dz) || 0.01, reach = 4.05 * def.slam.forward / 8, miss = Math.abs(reach - l);
     const edgePin = l < 2.6 && Math.hypot(p.svx, p.svz) < 1.2 && nav.edgeAt(q.x, q.z) < 1.2;
     if (!edgePin && miss > sk.slamMiss) return false;
     if (nav.edgeAt(q.x, q.z) < -1.5) return false;
-    let lx = dx / l, lz = dz / l, x = me.pos.x + lx * 4.05, z = me.pos.z + lz * 4.05, c = -1;
+    let lx = dx / l, lz = dz / l, x = me.pos.x + lx * reach, z = me.pos.z + lz * reach, c = -1;
     if (nav.upper && !world.clear(me.pos.x, me.pos.y + 1, me.pos.z, me.pos.x, me.pos.y + 5, me.pos.z)) return false;   // 頭上有橋面
     const safeCell = (tx, tz) => {
       const cc = nav.cellAt(tx, tz, me.pos.y);
@@ -364,7 +372,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       nav.inward(me.pos.x, me.pos.z, v2);
       const dirs = [baseA + 0.6, baseA - 0.6, baseA + 1.2, baseA - 1.2, Math.atan2(v2.x, v2.z)];
       for (const ang of dirs) {
-        const ax = Math.sin(ang), az = Math.cos(ang), tx = me.pos.x + ax * 4.05, tz = me.pos.z + az * 4.05;
+        const ax = Math.sin(ang), az = Math.cos(ang), tx = me.pos.x + ax * reach, tz = me.pos.z + az * reach;
         if (Math.hypot(tx - q.x, tz - q.z) >= 4.1) continue;
         const cc = safeCell(tx, tz);
         if (cc >= 0) { lx = ax; lz = az; x = tx; z = tz; c = cc; break; }
