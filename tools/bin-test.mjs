@@ -69,19 +69,23 @@ test('剛背裝甲：背後 40% 減傷 + bristle 事件，正面 100%，零距�
   return `背 ${backHurt} / 正 ${frontHurt}`;
 });
 
-test('路燈剪刀二刀流交替 + 第 3 下「咚！」爆發', () => {
+test('路燈剪刀二刀流交替 + Gwen Q 三連剪中線爆發 + 第 3 下「咚！」', () => {
   const q = makeDuel('niko', 1.8);
   const dmg = [];
   for (let hit = 0; hit < 3; hit++) {
-    q.a.cd.primary = 0; q.a.throwT = 0;
+    q.a.cd.primary = 0; q.a.throwT = 0; q.a.state = 'normal';
     q.b.pos.x = q.a.pos.x; q.b.pos.z = q.a.pos.z + 1.8; q.b.vel.x = q.b.vel.z = 0;
     const hp0 = q.b.hp;
     q.step({ primaryPressed: true, primary: true }, {}, 1);
-    q.step({}, {}, 25);
+    q.step({}, {}, 35);
     dmg.push(hp0 - q.b.hp);
   }
   const swings = q.ev.filter(e => e.type === 'binSwing').map(e => e.kind);
   assert.deepEqual(swings, ['lamp', 'snip', 'lamp']);
+  const snips = q.ev.filter(e => e.type === 'binSnip');
+  assert.deepEqual(snips.map(e => e.step), [0, 1, 2], 'Gwen Q 應觸發 3 次 binSnip');
+  assert.equal(snips[2].final, true, '第 3 剪應標記 final');
+  assert.ok(dmg[1] >= 20, `三連剪總傷含中線爆發應 >= 20，實際 ${dmg[1]}`);
   assert.ok(q.ev.some(e => e.type === 'binBonk'), '未觸發第 3 下咚！事件');
   assert.ok(dmg[2] > dmg[0], `第 3 下傷害 (${dmg[2]}) 應高於第 1 下 (${dmg[0]})`);
   return `傷害 [${dmg.join(', ')}]`;
@@ -93,47 +97,52 @@ test('大剪刀破盾穿透：對卡桑帝舉盾與 GPT娘護甲造成額外傷�
   ks.step({}, { secondaryPressed: true, secondary: true }, 2);
   ks.a.cd.primary = 0; ks.a.throwT = 0;
   ks.step({ primaryPressed: true, primary: true }, { secondary: true }, 1);
-  ks.step({}, { secondary: true }, 20);
-  const kh = ks.ev.find(e => e.type === 'hurt' && e.kind === 'snip');
+  ks.step({}, { secondary: true }, 32);
+  const kh = ks.ev.filter(e => e.type === 'hurt' && e.kind === 'snip').at(-1);
   assert.ok(kh && kh.shred === true, '剪刀未觸發破盾穿透 shred');
 
   const dg = makeDuel('defense_dragon', 1.8);
   dg.a.binStep = 1;
   dg.step({ primaryPressed: true, primary: true }, {}, 1);
-  dg.step({}, {}, 20);
-  const dh = dg.ev.find(e => e.type === 'hurt' && e.kind === 'snip');
+  dg.step({}, {}, 32);
+  const dh = dg.ev.filter(e => e.type === 'hurt' && e.kind === 'snip').at(-1);
   assert.ok(dh && dh.shred === true, '剪刀未對防禦龍觸發 shred');
-  return `卡桑帝 ${kh.amount} / GPT娘 ${dh.amount}`;
+  return `卡桑帝末剪 ${kh.amount} / GPT娘末剪 ${dh.amount}`;
 });
 
-test('反擊風暴：1.1s 免疫正側面遠程子彈、背後不擋、跳斬與結束 0.8s 暈眩及清除', () => {
+test('反擊風暴：1.1s 免疫正側面遠程子彈並疊增傷、背後不擋、跳斬與結束 0.8s 暈眩及清除', () => {
   const q = makeDuel('niko', 4);
   q.step({ secondaryPressed: true }, {}, 1);
   assert.equal(q.a.state, 'spin');
 
-  // 正面子彈彈開
+  // 正面子彈彈開 (+1 閃避)
   q.m.hurt(q.a, 40, q.b, 'ak');
   assert.equal(q.a.hp, 125, '正面子彈未擋住');
   const d1 = q.m.drain().find(e => e.type === 'binDeflect');
-  assert.ok(d1, '未送出 binDeflect');
+  assert.ok(d1 && d1.dodged === 1, '未送出 binDeflect 或 dodged 不符');
 
-  // 側面子彈也彈開
+  // 側面子彈也彈開 (+2 閃避)
   q.b.pos.x = q.a.pos.x + 4; q.b.pos.z = q.a.pos.z;
   q.m.hurt(q.a, 40, q.b, 'ak');
   assert.equal(q.a.hp, 125, '側面子彈未擋住');
+  assert.equal(q.a.binDodged, 2);
 
   // 背後子彈照吃且觸發剛背 40% 減傷
   q.b.pos.x = q.a.pos.x; q.b.pos.z = q.a.pos.z - 4;
   q.m.hurt(q.a, 50, q.b, 'ak');
   assert.equal(q.a.hp, 95, `背後攻擊應吃 30 傷，剩 ${q.a.hp}`);
 
-  // 拉近觸發跳斬並結束暈眩 0.8s
+  // 拉近觸發跳斬並結束暈眩 0.8s（含 2 層閃避增傷：16 * 1.4 = 22）
   q.b.pos.x = q.a.pos.x; q.b.pos.z = q.a.pos.z + 3.2;
+  const bHp0 = q.b.hp;
   q.step({}, {}, 12);
   q.step({ secondaryPressed: true }, {}, 1);
   assert.equal(q.a.state, 'leap');
   q.step({}, {}, 45);
-  assert.ok(q.ev.some(e => e.type === 'binCounter'), '未送出 binCounter');
+  const bc = q.ev.find(e => e.type === 'binCounter');
+  assert.ok(bc && bc.dodged === 2, '未送出 binCounter 或閃避層數不符');
+  assert.ok(bHp0 - q.b.hp >= 22, `反擊增傷應 >= 22，實際 ${bHp0 - q.b.hp}`);
+  assert.equal(q.a.binDodged, 0, '反擊後未歸零閃避層數');
   assert.equal(q.b.state, 'stun', '結束未暈眩附近敵人');
   assert.ok(q.b.stun > 0.5 && q.b.stun <= 0.85);
 
@@ -188,20 +197,20 @@ test('台詞與單殺 Faker 彩蛋', () => {
   assert.equal(egg.id, 'solofaker');
 });
 
-test('P2P 同步封包支援 spin/leap/sun、binHits/sun/blindGold 與全部 bin* 事件', () => {
+test('P2P 同步封包支援 spin/leap/sun/snip、binHits/sun/blindGold 與全部 bin* 事件', () => {
   const q = makeDuel('niko', 3);
-  q.a.state = 'spin'; q.a.binHits = 2; q.a.sun = 3.5; q.b.blindGold = 0.4;
+  q.a.state = 'snip'; q.a.binHits = 2; q.a.sun = 3.5; q.b.blindGold = 0.4;
   const s = packState(q.m, 100);
   assert.ok(validState(s, q.m), 'validState 拒絕了 Bin 快照');
   const rm = createMatch(SHINJUKU, ['bin_toplaner', 'niko']);
   const rep = createReplica(rm, 1);
   rep.push(s, 100);
   rep.apply(100, DT);
-  assert.equal(rm.fighters[0].state, 'spin');
+  assert.equal(rm.fighters[0].state, 'snip');
   assert.equal(rm.fighters[0].binHits, 2);
   assert.equal(rm.fighters[0].sun, 3.5);
   assert.equal(rm.fighters[1].blindGold, 0.4);
-  const sample = ['binSwing', 'binBonk', 'binSpin', 'binLeap', 'binDeflect', 'binCounter', 'binSun', 'binSunEnd'].map(type => ({ type, f: 0 }));
+  const sample = ['binSwing', 'binSnip', 'binBonk', 'binSpin', 'binLeap', 'binDeflect', 'binCounter', 'binSun', 'binSunEnd'].map(type => ({ type, f: 0 }));
   const got = readEvents(packEvents(sample), 2);
   assert.equal(got.length, sample.length);
 });
@@ -239,6 +248,8 @@ test('GLB 完整性：glTF 2.0、無外部貼圖依賴、含內嵌貼圖與 21 �
   const clips = new Set((gltf.animations || []).map(a => a.name));
   const need = ['idle', 'select', 'win', 'run', 'jump', 'hit', 'lose', 'lamp', 'snip', 'bonk', 'spin', 'leap', 'sun', 'fp_idle', 'fp_run', 'fp_lamp', 'fp_snip', 'fp_bonk', 'fp_spin', 'fp_leap', 'fp_sun'];
   for (const c of need) assert.ok(clips.has(c), `缺少動畫 ${c}`);
+  const nodes = new Set((gltf.nodes || []).map(n => n.name));
+  for (const b of ['lamp', 'scis_A', 'scis_B']) assert.ok(nodes.has(b), `缺少武器骨 ${b}`);
   return `${buf.length.toLocaleString()} bytes, ${clips.size} clips`;
 });
 

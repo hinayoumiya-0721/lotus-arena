@@ -27,6 +27,11 @@
 - 公開專案：https://github.com/hinayoumiya-0721/lotus-arena（使用者 2026-12-24 要求開源，MIT）。試玩網址 https://hinayoumiya-0721.github.io/lotus-arena/ 由 GitHub Pages 直接提供 `main` 的 `index.html`，推送後自動更新。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
+# 選角畫面：角色列可滑動、人物可旋轉（2026-12-25）
+
+- 角色列（`src/ui-roster.js`、`03-select.css` 的 `.lp`／`.roster`）寬度固定讓開右側面板，放不下就左右滑：滾輪、按住拖曳、手指滑、兩側箭頭；選到的角色自動捲到中間。之後再加角色不必調寬度。
+- 在人物旁的空白處左右拖曳可旋轉人物，點兩下轉回正面（`src/game/menu.js` 的 `spin`）。介面層 `#ui` 蓋在畫布上，所以事件目標是 `#ui` 或 `#game`。
+
 # 最新狀態（2026-12-25，GPT娘／防禦龍）
 
 - **GPT娘（`defense_dragon`）**：內建角色，沒有外部 Mod。技能在 `src/sim/dragon.js`，數值在 `DEFS.defense_dragon`，畫面在 `src/fx-dragon.js`，音效在 `src/audio/sounds-dragon.js`（程式合成）。

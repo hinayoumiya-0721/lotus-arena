@@ -36,12 +36,13 @@ export const MEMES = [
   ['band', 'misumi_uika', '組一輩子的樂團', '用三角初華贏得一場 2v2 組隊戰', '是一輩子喔。'],
   ['risingsun', 'bin_toplaner', '太陽升起', '致盲對手後 3 秒內將其擊倒', '當太陽升起，就把昨天忘掉！！'],
   ['dong3', 'bin_toplaner', '咚！咚！咚！', '累計觸發 3 次路燈第三下「咚！」爆發', '世一上的路燈，第三下特別響。', 3],
+  ['tianshen', 'bin_toplaner', '天神下凡', '4 人大亂鬥零陣亡拿下 3 擊殺（1 穿 3）', '這波天神下凡，一穿三直接接管比賽！'],
 ].map(([id, char, name, desc, note, goal = 1]) => ({ id, char, name, desc, note, goal }));
 
 const has = (o, k) => Object.hasOwn(o, k);
 /** 一場對戰的判定。c：{ me, mine 我的角色, chars, allies, rule, map, difficulty, online }；add(id) 記一次、set(id, n) 直接設定 */
 export function createMemeWatch(c, add, set) {
-  const { me, mine } = c, last = {}, slept = {}, charmed = {}, blinded = {}; let blink = null, slide = -99, roar = -99, spent = -99, flashes = 0, taken = 0, led = false;
+  const { me, mine } = c, last = {}, slept = {}, charmed = {}, blinded = {}; let blink = null, slide = -99, roar = -99, spent = -99, flashes = 0, taken = 0, led = false, died = false, streak = 0;
   // 只有自己用對角色時才算
   const hit = (id, ok = true) => { if (ok && MEMES.some((m) => m.id === id && m.char === mine)) add(id); };
   const killed = (foe, k, x) => {
@@ -57,7 +58,7 @@ export function createMemeWatch(c, add, set) {
       const own = e.f === me, toFoe = e.by === me && e.f !== me && !c.allies[e.f];
       switch (e.type) {
         case 'hurt': if (own && e.amount > 0) taken += e.amount; else if (toFoe) last[e.f] = { kind: e.kind, part: e.part, through: !!e.through, t: x.t }; break;
-        case 'death': if (own) hit('carry', x.t < spent); else if (toFoe) killed(e.f, e.reason === 'hp' ? last[e.f] : null, x); break;
+        case 'death': if (own) { died = true; streak = 0; hit('carry', x.t < spent); } else if (toFoe) { killed(e.f, e.reason === 'hp' ? last[e.f] : null, x); if (c.rule === 'ffa' && !died && ++streak === 3) hit('tianshen'); } break;
         case 'deagle': if (own) hit('back3', !e.hit && x.back); break;
         case 'slap': if (own) hit('table', !!e.hit); break;
         case 'dash': if (own) blink = { t: x.t, dir: e.dir }; break;
@@ -74,7 +75,7 @@ export function createMemeWatch(c, add, set) {
         case 'binBonk': if (own) hit('dong3'); break;
       }
     },
-    roundEnd(win, first) { if (first) led = win; spent = roar = slide = -99; blink = null; for (const o of [last, slept, charmed, blinded]) for (const k in o) if (has(o, k)) delete o[k]; },
+    roundEnd(win, first) { if (first) led = win; spent = roar = slide = -99; blink = null; died = false; streak = 0; for (const o of [last, slept, charmed, blinded]) for (const k in o) if (has(o, k)) delete o[k]; },
     matchEnd(win, won, lost) {
       const duel = c.rule === 'duel', foe = c.chars.find((_, i) => !c.allies[i]);
       if (mine === 'faker') set('threepeat', win);

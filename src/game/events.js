@@ -1,7 +1,7 @@
 // 戰鬥事件 → 特效、音效與介面回饋
 import { forward } from '../sim.js';
 import { V, G, camera, live, me, audio, clamp, ui } from './core.js';
-import { fx, stage, bulwarkFx, aegisFx, policyFx } from './maps.js';
+import { fx, stage, bulwarkFx, aegisFx, policyFx, binSpinFx } from './maps.js';
 import { later } from './loop.js';
 import { mods } from './assets.js';
 import { trainHit } from './practice.js';
@@ -158,13 +158,21 @@ export function onEvent(e) {
     case 'chantStart': audio.play('chant_build', { pos }); heard(e.f, 2.0); break;
     // Bin（世一上）
     case 'binSwing': {
-      const n = e.bonk ? 'bonk' : e.kind === 'snip' ? 'snip' : 'lamp';
-      a.once(n, 0.34); if (mine) live.vm.once('fp_' + n, 0.34);
+      if (e.kind === 'snip') break;
+      const n = e.bonk ? 'bonk' : 'lamp';
+      a.once(n, 0.38); if (mine) live.vm.once('fp_' + n, 0.38);
       fx.binSwing(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.kind, e.bonk);
-      audio.play(e.kind === 'snip' ? 'bin_snip' : 'bin_lamp', { pos: e.pos });
+      audio.play('bin_lamp', { pos: e.pos });
       if (mine) G.kick += e.bonk ? 0.025 : 0.012; else heard(e.f, 0.9);
       break;
     }
+    case 'binSnip':
+      fx.binSnip(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.step, e.final);
+      audio.play(e.final ? 'bin_snip_final' : 'bin_snip', { pos: e.pos, rate: 0.96 + e.step * 0.14 });
+      if (mine) G.kick += e.final ? 0.028 : 0.01;
+      if (near && e.final) { fx.shake(0.32); G.hitstop = 0.032; }
+      else if (!mine) heard(e.f, 0.8);
+      break;
     case 'binBonk':
       fx.binBonk(V(e.pos.x, e.pos.y, e.pos.z));
       audio.play('bin_bonk', { pos: e.pos });
@@ -180,11 +188,14 @@ export function onEvent(e) {
       fx.speedlines(V(e.pos.x, e.pos.y + 1, e.pos.z), { x: e.dir.x, y: 0, z: e.dir.z }, true);
       fx.dust(e.pos, { count: 10, radius: 0.5, up: 0.5 });
       break;
-    case 'binDeflect':
+    case 'binDeflect': {
       fx.binDeflect(V(e.pos.x, e.pos.y, e.pos.z));
       audio.play('bin_deflect', { pos: e.pos });
+      const bi = G.match.fighters.filter(q => q.def.bristle).indexOf(f);
+      if (bi >= 0) binSpinFx[bi]?.flash?.();
       if (byMe && !mine) ui.toast('反擊風暴彈開了攻擊！');
       break;
+    }
     case 'binCounter':
       fx.binCounterBurst(V(e.pos.x, e.pos.y, e.pos.z), e.radius);
       audio.play('bin_counter', { pos: e.pos });

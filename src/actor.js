@@ -185,7 +185,7 @@ export class Actor {
     const fw = f.vel.x * s + f.vel.z * c, rt = -f.vel.x * c + f.vel.z * s;
     const moving = spd > 0.7 && f.onGround;
     let off = 0, back = false;
-    if (moving && (f.state === 'normal' || f.state === 'gesture' || f.state === 'finale' || f.state === 'charm' || f.state === 'refuse' || f.state === 'think')) { off = Math.atan2(rt, fw); if (Math.abs(off) > 1.75) { back = true; off += off > 0 ? -Math.PI : Math.PI; } const lim = nl ? 0.6 : 1.1; off = Math.max(-lim, Math.min(lim, off)); }
+    if (moving && (f.state === 'normal' || f.state === 'gesture' || f.state === 'finale' || f.state === 'charm' || f.state === 'refuse' || f.state === 'think' || f.state === 'snip')) { off = Math.atan2(rt, fw); if (Math.abs(off) > 1.75) { back = true; off += off > 0 ? -Math.PI : Math.PI; } const lim = nl ? 0.6 : 1.1; off = Math.max(-lim, Math.min(lim, off)); }
     const sliding = f.state === 'slide' || f.uSlide > 0; if (sliding) off = Math.max(-1.5, Math.min(1.5, Math.atan2(rt, fw)));      // 滑步：下半身轉向滑的方向，上身照樣瞄準
     this.legYaw += (off - this.legYaw) * Math.min(1, dt * (sliding ? 26 : 12));
 
@@ -208,7 +208,7 @@ export class Actor {
     else if (f.state === 'charm') { lo = up = moving ? base : 'idle'; r = moving ? rate * 0.8 : 1; }      // 被魅惑：恍神地走過去
     else if (f.state === 'sleep') { lo = up = 'idle'; fade = 0.14; r = 0.45; }
     else if (f.state === 'log') { lo = up = 'log'; fade = 0.05; }
-    else if (f.state === 'spin' || f.state === 'leap' || f.state === 'sun') { lo = up = f.state; fade = 0.05; }
+    else if (f.state === 'spin' || f.state === 'leap' || f.state === 'sun' || f.state === 'snip') { lo = up = f.state; fade = 0.05; }
     else if (sliding) { lo = up = 'slide'; fade = 0.05; if (this.oneShot && this.oneShot !== 'taunt') { up = this.oneShot; restart = this.oneNew; } }
     else {
       lo = f.gliding && hasClip('glide') ? 'glide' : !f.onGround && f.air > 0.09 ? 'jump' : moving ? base : 'idle';
@@ -232,7 +232,7 @@ export class Actor {
     if (nk && alt && this.bones.weaponD && this.bones.weaponD.scale.x < 0.5) this.bones.weaponD.scale.set(1, 1, 1);
 
     if (f.state !== 'collapse') this.twist();
-    const aimW = !nl && (f.scoped || this.oneShot === 'shoot' || (alt && !(f.reload > 0)) || (nk && !(f.reload > 0) && f.state !== 'slap' && !ctx.select) || (dk && !(f.reload > 0) && !ctx.select && !ctx.won && !f.dead && this.oneShot !== 'taunt' && this.oneShot !== 'throw') || this.oneShot === 'cast' || this.oneShot === 'punch' || this.oneShot === 'punch2' || this.oneShot === 'slash' || this.oneShot === 'slash2' || f.state === 'tide' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'chant' || f.state === 'finale') ? 1 : 0;
+    const aimW = !nl && (f.scoped || this.oneShot === 'shoot' || (alt && !(f.reload > 0)) || (nk && !(f.reload > 0) && f.state !== 'slap' && !ctx.select) || (dk && !(f.reload > 0) && !ctx.select && !ctx.won && !f.dead && this.oneShot !== 'taunt' && this.oneShot !== 'throw') || this.oneShot === 'cast' || this.oneShot === 'punch' || this.oneShot === 'punch2' || this.oneShot === 'slash' || this.oneShot === 'slash2' || f.state === 'tide' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'chant' || f.state === 'finale' || f.state === 'snip') ? 1 : 0;
     this.aimW = (this.aimW || 0) + (aimW - (this.aimW || 0)) * Math.min(1, dt * 14);
     if (f.state === 'normal' || f.state === 'gesture' || f.state === 'tide' || f.state === 'shrine' || f.state === 'finale' || f.state === 'refuse' || f.state === 'think' || sliding) {
       const p = -f.pitch;
@@ -315,7 +315,7 @@ export class ViewModel {
       else n = moving ? 'fp_run' : 'fp_idle';
     } else if (this.id === 'donk') n = this.one || (f.state === 'slide' ? 'fp_slide' : f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     else {
-      n = f.state === 'finale' || f.state === 'refuse' || f.state === 'think' || f.state === 'spin' || f.state === 'leap' || f.state === 'sun' ? 'fp_' + f.state : IRON[f.state] ? 'fp_' + IRON[f.state] : f.state === 'guard' ? 'fp_guard' : f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : f.uSlide > 0 ? 'fp_slide' : f.state === 'log' ? 'fp_log' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
+      n = f.state === 'finale' || f.state === 'refuse' || f.state === 'think' || f.state === 'spin' || f.state === 'leap' || f.state === 'sun' || f.state === 'snip' ? 'fp_' + f.state : IRON[f.state] ? 'fp_' + IRON[f.state] : f.state === 'guard' ? 'fp_guard' : f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : f.uSlide > 0 ? 'fp_slide' : f.state === 'log' ? 'fp_log' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     }
     this.layer.play(n, changed ? 0 : n === 'fp_aim' ? 0.04 : 0.07, 1, (this.fresh && n === this.one) || ((n === 'fp_reload' || n === 'fp_preload') && this.layer.name !== n)); this.fresh = false;
     this.layer.tick(dt); this.mixer.update(dt);
