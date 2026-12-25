@@ -38,6 +38,7 @@ export const TINT = {
 TINT.bolt = TINT.flash = TINT.wall = (c) => ({ gold: c, goldRed: dim(c, 0.55), crimson: dim(c, 0.55) });
 TINT.slash = TINT.cleave = TINT.domain = TINT.fire = () => ({});
 TINT.blink = TINT.circle = TINT.explosion = TINT.gold = () => ({});
+TINT.note = TINT.aegis = TINT.finale = TINT.charm = () => ({});
 TINT.shield = TINT.field = TINT.heal = TINT.pull; TINT.crit = TINT.push; TINT.hit = TINT.slap = TINT.muzzle;
 export function tinted(id, keys, fn) {
   const m = MODCOL[id]; if (!m) return fn();

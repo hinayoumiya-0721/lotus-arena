@@ -14,6 +14,7 @@
 | 樣式 | `src/style/01～11-*.css`，由 `index.js` 依序接起，順序不可調換 |
 | 特效貼圖、著色器、外形、配色 | `src/fx/`；效果本體在 `src/fx.js` |
 | 音效配方、樂器、配樂 | `src/audio/`；播放在 `src/audio.js` |
+| 歌單、各地圖預設歌 | `src/game/songs.js` |
 | 開機與介面回呼 | `src/main.js` |
 | 載入與 Mod、地圖切換、畫面設定、選角畫面 | `src/game/assets.js`、`maps.js`、`display.js`、`menu.js` |
 | 賽制階段、線上、訓練場、主迴圈 | `src/game/match.js`、`online-match.js`、`practice.js`、`loop.js` |
@@ -25,7 +26,21 @@
 - 公開專案：https://github.com/hinayoumiya-0721/lotus-arena（使用者 2026-12-24 要求開源，MIT）。試玩網址 https://hinayoumiya-0721.github.io/lotus-arena/ 由 GitHub Pages 直接提供 `main` 的 `index.html`，推送後自動更新。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
-# 最新狀態（2026-12-25，改名「次元決戰」、2v2 組隊戰）
+# 最新狀態（2026-12-25，旋律歌者／劉德華 Mod、點歌）
+
+- **旋律歌者（`melody_support`）**：本體只有中性角色；劉德華的外觀、名稱、技能名、台詞、配色只在 `mods/andylau/` 與 `mods/andylau_mod.json`（建模 `build_andylau.py`、打包 `pack_mod.py`；中性版在 `blender/melody_support.py`，兩邊骨架與動畫一致）。
+  - 技能在 `src/sim/melody.js`，數值在 `DEFS.melody_support`：每放一次左鍵或右鍵累積一層，兩層後下一招變強化版。強化音律彈會炸出震波，隔牆打折；護罩吸收固定傷害並加速，強化版回血、推開貼身的人；謝幕曲是扇形音浪，會推碎可破壞掩體，每命中一人就延長。
+  - **魅惑**是狀態 `charm`：不能出招，慢慢走向施法者；倒下、換回合、時間到都會解除，施法者倒下也會停。前方是懸崖就不會再往前走。
+  - 音浪與震波會穿過 Dust2 木門並打 65%（`heard()`）。畫面在 `src/fx-melody.js`，音效在 `src/audio/sounds-melody.js`（程式合成，沒有放真實歌曲）。
+- **點歌（`src/game/songs.js`）**：`FILES` 是歌單，`DEFAULT` 是各地圖預設（古城《育苗の小曲》、峽谷〈GODS〉、新宿《五條悟の小曲》、Dust2《老男孩》）。`gain` 是響度補正，加新歌時用 ffmpeg 的 ebur128 量過再填，以 -6.5 LUFS 為 1。各地圖選的歌存在 `localStorage` 的 `lotus-songs`；使用者自己的音檔存在 IndexedDB。
+- **鍵位**：新增 `song`、`songb`（預設 M、N）。舊的自訂鍵位存檔會自動補上（`keys.js` 的 `ADDED`），以後加動作也照這樣做。
+- **連線**：`online.js` 的 `VERSION` 是 5，新舊版不能互連。
+- **測試**：`node tools/melody-test.mjs [rules|play]`。
+- **平衡**：係數在 `src/ai/tuning.js` 檔尾的 `MELODY`，簡單／普通／困難 × 四地圖 × 九個對手共 108 組，抽樣 64 場有 98 組落在 35–65%，其餘再微調過。簡單與普通難度對 NiKo、康神，歌者刻意留得較強（約 60–95%），因為再弱化會拖到五分鐘以上打不完；峽谷簡單難度對 NiKo 仍常打滿時間。其他角色彼此的對戰沒有變（抽 8 組逐場比對相同）。
+- **未驗證**：真手機、人耳聽音效與歌曲音量、兩個不同網路之間的連線。
+
+---
+# 前一版（2026-12-25，改名「次元決戰」、2v2 組隊戰）
 
 - **2v2（`G.rule === 'duo'`）**：規則在 `src/rules.js` 的 `DUO`，沿用大亂鬥的第四參數，多了 `teams`。每回合一條命，對方兩人都倒下就拿下該回合，BO3。角色順序固定是 [你, 隊友, 對手, 對手]。
 - **敵我判斷**：一律用 `match.ally(a, b)`（`sim.js`）；其他模式只有自己是同隊。畫面端用 `core.js` 的 `foes()`（只有對手）、`mates()`、`others()`。新技能要找對手請用 `foesOf`。

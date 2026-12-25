@@ -154,23 +154,39 @@ export const CHARS = {
     select: '4700 血、329 護甲、201 魔抗，有控有位移有真傷⋯⋯這就是卡桑帝。', cast: '全盛姿態！',
     win: '4700 血、329 護甲、201 魔抗，有控有位移有真傷⋯⋯這就是卡桑帝。', lose: '盾裂了⋯⋯下次再扛。',
   },
+  melody_support: {
+    name: '旋律歌者', role: '舞台控場者', intro: '用歌聲戰鬥的中距離法師。每放兩招就累積出一次強化，用音律彈騷擾、用護罩拉開距離，再以謝幕曲魅惑對手反打。', face: FACES.melody_support,
+    skills: [
+      { icon: 'note', name: '音律彈', keys: ['1', '左鍵'], desc: '朝準星射出一發快速的音符，可以穿過木門（傷害剩 65%）。強化版會在命中或落點炸開一圈和弦震波，打得到躲在掩體後的人，並短暫減速。' },
+      { icon: 'aegis', name: '安可護罩', keys: ['2', '右鍵', 'Shift'], desc: '套上 2.5 秒音波護罩，吸收 26 點傷害，跑速增加 27%。強化版另外回復 9 點生命，並推開貼身的人。' },
+      { icon: 'finale', name: '盛大謝幕曲', keys: ['3', 'E'], desc: '往前推出寬大的扇形音浪，會撞碎可破壞的掩體，每命中一人就推得更遠。命中的人被魅惑 1.2～1.6 秒：不能出招，只能慢慢走向你。' },
+      { icon: 'trio', name: '三重奏', keys: ['被動'], desc: '每放一次音律彈或護罩就累積 1 層。滿 2 層時麥克風和腳下會發光，下一招自動變成強化版並清空層數。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'note', name: '音律彈', keys: ['1'] },
+      { slot: 'secondary', icon: 'aegis', name: '安可護罩', keys: ['2'] },
+      { slot: 'e', icon: 'finale', name: '盛大謝幕曲', keys: ['3'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+    cast: '最後一首，一起唱！', win: '謝謝大家，我們下次再見。', lose: '今晚的嗓子⋯⋯不太行。',
+  },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
-export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'] };
+export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'] };
 export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, select: c.select || '', cast: c.cast || '', exhausted: c.exhausted || '' }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior'];
+export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support'];
 export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_citadel', 'Dust2（烈日沙城）'], ['emerald_rift', '召喚峽谷（中路河道）']];
 export const TRAIN_MAPS = [['training', '訓練場'], ...MAPS];
 export const MODES = [['duel', '1v1 經典對決', '(BO3)'], ['duo', '2v2 組隊戰', '(BO3)'], ['ffa', '4 人大亂鬥', '(FFA)'], ['online', '線上對戰', '(Online 1v1)'], ['train', '訓練場']];
 export const DUMMIES = [['still', '站立'], ['walk', '走動'], ['jump', '跳躍'], ['fight', '還手']];
 // 選角的能力刻度（1～5）：距離、機動、爆發、好上手
 export const TRAITS = ['距離', '機動', '爆發', '好上手'];
-export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4] };
+export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], melody_support: [4, 4, 3, 4] };
 
 // 操控表：[按鍵, 說明]，依目前角色顯示；第三欄是地圖 ID，那一列只在該地圖出現
 export const MOVE_D = [['WASD', '移動'], ['滑鼠', '轉動視角']];
-export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['F', '引爆球果、摘蜜果、符文石打問號（靠近時）', 'emerald_rift'], ['V', '切換第一／第三人稱'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
+export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['F', '引爆球果、摘蜜果、符文石打問號（靠近時）', 'emerald_rift'], ['V', '切換第一／第三人稱'], ['M', '下一首歌'], ['N', '上一首歌'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
 export const KEYS_DESKTOP = {
   nailong: [['左鍵、Shift', '大肚衝撞'], ['右鍵', '泰山壓頂'], ['空白鍵', '跳躍']],
   kangshen: [['左鍵', '大狙：按住蓄力，放開射擊；手槍：連點'], ['右鍵、Shift', '側向瞬移'], ['1／2／Q', '換大狙、手槍（滾輪也可以）'], ['R', '手槍換彈'], ['4、G', '閃光彈'], ['E', '招牌手勢，下一發狙擊增傷'], ['空白鍵', '跳躍']],
@@ -180,6 +196,7 @@ export const KEYS_DESKTOP = {
   faker: [['左鍵、1', '奧術脈衝：按住連發'], ['右鍵、Shift、2', '極限閃現：朝移動方向瞬移，0.3 秒無敵'], ['E、3', '禁軍之牆：先「噓」，再推出光牆'], ['G、4', '噓：嘲諷'], ['空白鍵', '跳躍']],
   slash_fighter: [['左鍵、1', '解：高速細斬，雙倍破壞掩體'], ['右鍵、Shift、2', '捌：瞬步貼臉自動觸發三連重斬'], ['E、3', '伏魔御廚子 / 竈・開：展開斬擊領域並補射火焰箭'], ['空白鍵', '跳躍']],
   iron_warrior: [['左鍵、1', '恩托浮打擊：第三下推出震波；全盛姿態時變成快速連斬'], ['按住右鍵、Shift', '開闢之路：舉盾正面減傷 68%，側面和背後擋不住'], ['放開', '衝撞：蓄越久撞越遠，可打斷詠唱與瞄準'], ['E、3', '全盛姿態 All Out：拖行摔飛對手，之後進入全盛姿態 6.5 秒'], ['空白鍵', '跳躍']],
+  melody_support: [['左鍵、1', '音律彈：強化版會炸開和弦震波'], ['右鍵、Shift、2', '安可護罩：吸收傷害並加速；強化版回血、推開貼身的人'], ['E、3', '盛大謝幕曲：扇形音浪，命中後魅惑對手'], ['滿 2 層', '下一招自動變成強化版'], ['空白鍵', '跳躍']],
   arcane_mage: [['左鍵、1', '赤紅魔彈：弧線輕微追蹤，穿木門減傷至 65%'], ['右鍵、Shift、2', '撤步閃爍：短距瞬移並留下赤紅減速魔法陣'], ['E、3', '爆裂魔法 Explosion!!：詠唱 1.5 秒破掩體大爆發，隨後強制趴地硬直'], ['空白鍵', '跳躍']],
 };
 export const MOVE_T = [['左側搖桿', '移動'], ['右側滑動', '轉動視角']];
@@ -193,6 +210,7 @@ export const KEYS_TOUCH = {
   slash_fighter: [['解鈕', '高速斬擊波，雙倍破壞掩體'], ['捌鈕', '瞬步貼臉觸發三連重斬'], ['領域鈕', '展開伏魔御廚子並補射火焰箭'], ['跳躍鈕', '跳躍']],
   niko: [['攻擊鈕', 'AK：按住連射；沙鷹：點射（打完自動換彈）'], ['換槍鈕', '切換 AK、沙鷹'], ['急停鈕', '急停橫移，之後 0.8 秒精準'], ['跳躍鈕', '跳躍']],
   iron_warrior: [['打擊鈕', '恩托浮打擊，第三下推出震波；按住連續出招'], ['開闢鈕', '開闢之路：按住舉盾正面減傷；放開衝撞'], ['全盛鈕', '全盛姿態 All Out：拖行摔飛對手，之後 6.5 秒強化'], ['跳躍鈕', '跳躍']],
+  melody_support: [['音律彈鈕', '音律彈：按住連發；強化版會炸開和弦震波'], ['護罩鈕', '安可護罩：吸收傷害並加速；強化版回血、推開貼身的人'], ['謝幕曲鈕', '扇形音浪，命中後魅惑對手'], ['按鈕發光', '已滿 2 層，下一招自動變成強化版'], ['跳躍鈕', '跳躍']],
   arcane_mage: [['魔彈鈕', '赤紅魔彈：弧線輕微追蹤'], ['閃爍鈕', '撤步閃爍：瞬移並留下赤紅減速法陣'], ['爆裂鈕', '詠唱 1.5 秒引爆爆裂魔法破掩體，隨後魔力耗盡硬直'], ['跳躍鈕', '跳躍']],
 };
 

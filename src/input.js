@@ -22,6 +22,7 @@ const TOUCH = {
   donk: { hold: true, primary: ['spray', '連射'], secondary: ['slide', '滑步'], e: ['pop', '瞬閃'], g: ['roar', '咆哮'] },
   niko: { hold: true, primary: ['ak', 'AK'], secondary: ['strafe', '急停'], swap: ['deagle', '換槍'] },
   iron_warrior: { hold: true, hold2: true, primary: ['smash', '打擊'], secondary: ['bulwark', '開闢'], e: ['rampage', '全盛'] },
+  melody_support: { hold: true, primary: ['note', '音律彈'], secondary: ['aegis', '護罩'], e: ['finale', '謝幕曲'] },
   arcane_mage: { hold: true, primary: ['mbolt', '魔彈'], secondary: ['blink', '閃爍'], e: ['meteor', '爆裂'] },
 };
 
@@ -56,7 +57,7 @@ export function createInput(canvas, ui, touchRootEl) {
   // 按住類：down 為實際狀態；press／release 為待回報的邊緣；shown 表示「按下」已回報
   const mkHold = () => ({ down: false, press: false, release: false, shown: false });
   const primary = mkHold(), jump = mkHold();
-  const edge = { secondary: false, shift: false, e: false, f: false, v: false, esc: false, g: false, r: false, h: false, swap: false, slot: 0 };
+  const edge = { secondary: false, shift: false, e: false, f: false, v: false, esc: false, g: false, r: false, h: false, swap: false, slot: 0, song: 0 };
   const drag = [0, 1, 2].map(() => ({ on: false, x: 0, y: 0, moved: 0, swallow: false, live: false }));
   const touches = new Map();              // pointerId → { act, x, y, look }
   const stick = { id: -1, ox: 0, oy: 0, x: 0, y: 0 };
@@ -68,7 +69,7 @@ export function createInput(canvas, ui, touchRootEl) {
   const EDGE = { dash: 'shift', alt: 'secondary', e: 'e', use: 'f', view: 'v', g: 'g', r: 'r', boxes: 'h', swap: 'swap' };
   const actDown = (code, id) => {
     downs[code] = id;
-    if (id === 'jump') press(jump); else if (id === 'fire') press(primary); else if (id[0] === 's' && id.length === 2) edge.slot = +id[1]; else if (EDGE[id]) edge[EDGE[id]] = true;
+    if (id === 'jump') press(jump); else if (id === 'fire') press(primary); else if (id === 'song' || id === 'songb') edge.song = id === 'song' ? 1 : -1; else if (id[0] === 's' && id.length === 2) edge.slot = +id[1]; else if (EDGE[id]) edge[EDGE[id]] = true;
   };
   const actUp = (code) => {
     const id = downs[code]; delete downs[code];
@@ -82,7 +83,7 @@ export function createInput(canvas, ui, touchRootEl) {
     for (const k in held) held[k] = false;
     for (const k in downs) delete downs[k];
     cancel(primary); cancel(jump); second = false;
-    edge.secondary = edge.shift = edge.e = edge.f = edge.v = edge.esc = edge.g = edge.r = edge.h = edge.swap = false; edge.slot = 0;
+    edge.secondary = edge.shift = edge.e = edge.f = edge.v = edge.esc = edge.g = edge.r = edge.h = edge.swap = false; edge.slot = edge.song = 0;
     lookX = lookY = 0;
     for (const d of drag) d.on = false;
     for (const p of touches.values()) if (p.act) btnEl[p.act].classList.remove('down');
@@ -430,7 +431,7 @@ export function createInput(canvas, ui, touchRootEl) {
       out.ePressed = edge.e; out.fPressed = edge.f; out.vPressed = edge.v; out.escPressed = edge.esc;
       edge.secondary = edge.shift = edge.e = edge.f = edge.v = edge.esc = false;
       out.gPressed = edge.g; out.rPressed = edge.r; out.hPressed = edge.h; out.swapPressed = edge.swap; out.slot = edge.slot;
-      edge.g = edge.r = edge.h = edge.swap = false; edge.slot = 0;
+      out.song = edge.song; edge.g = edge.r = edge.h = edge.swap = false; edge.slot = edge.song = 0;
 
       const hint = active && !touchMode && lock === 'idle';
       if (hint !== hintOn) { hintOn = hint; ui.setLockHint?.(hint); }
@@ -455,6 +456,7 @@ export function createInput(canvas, ui, touchRootEl) {
     },
 
     // 觸控攻擊鈕顯示手上的武器，換槍鈕顯示另一把
+    setHot(on) { layer.classList.toggle('hot', !!on); },      // 旋律歌者滿層：技能鈕發亮
     setWeapon(w, text = TOUCH[char].primary[1]) {
       if (w !== layer.dataset.weapon) {
         layer.dataset.weapon = w;

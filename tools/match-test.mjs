@@ -5,7 +5,7 @@ import { createAI } from '../src/ai.js';
 import { createSeries, canGo, fillFoes, ffaLayout, FFA, PHASE } from '../src/rules.js';
 import { newInput, mergeInput, packInput, readInput, takeInput, packState, validState, createReplica, packEvents, readEvents } from '../src/netplay.js';
 const load = n => JSON.parse(readFileSync(new URL(`../src/${n}.json`, import.meta.url)));
-const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku'), sand_citadel: load('layout-sand'), emerald_rift: load('layout-rift') }, IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior'];
+const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku'), sand_citadel: load('layout-sand'), emerald_rift: load('layout-rift') }, IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support'];
 const part = process.argv[2] || 'all', RULES = part !== 'net', NET = part !== 'rules';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '通過' : '失敗') + '  ' + n + (x !== '' ? '  ' + x : '')); };
 const rng = s => () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6d2b79f5 | 0), ((s ^ s >>> 14) >>> 0) / 4294967296);
@@ -55,7 +55,7 @@ if (RULES) {
     const w = m.fighters[m.winner], alive = m.fighters.filter(f => !f.dead || f.lives > 0); if (w.kills < FFA.kills && !(alive.length === 1 && alive[0] === w)) wrong++;
     sum += m.time; n++; wins[w.id] = (wins[w.id] || 0) + 1;
   }
-  ok('21 場四方混戰都能分出勝負，勝者符合規則', !nan && !stuck && !wrong && !by, `NaN ${nan} 未結束 ${stuck} 勝者不符 ${wrong} 無來源傷害 ${by}；平均 ${(sum / n).toFixed(0)} 秒；勝場 ${JSON.stringify(wins)}`);
+  ok('四張地圖的四方混戰都能分出勝負，勝者符合規則', !nan && !stuck && !wrong && !by, `NaN ${nan} 未結束 ${stuck} 勝者不符 ${wrong} 無來源傷害 ${by}；平均 ${(sum / n).toFixed(0)} 秒；勝場 ${JSON.stringify(wins)}`);
 }
 
 // ── 線上封包 ──

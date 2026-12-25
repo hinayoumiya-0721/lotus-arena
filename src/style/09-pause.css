@@ -12,16 +12,20 @@
 .vs-ui .acts2, .vs-ui[data-mode=settings] .pause .acts { display: none; }
 .vs-ui[data-mode=settings] .acts2 { display: grid; order: 3; margin-top: calc(var(--u) * 1.2); }
 .vs-ui[data-mode=settings] .col-a { display: flex; flex-direction: column; }
-.vs-ui .set { display: grid; gap: calc(var(--u) * .3); margin-top: calc(var(--u) * 1.1); font-size: max(13px, calc(var(--u) * .95)); }
+.vs-ui .set { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * .3); margin-top: calc(var(--u) * 1.1); font-size: max(13px, calc(var(--u) * .95)); }
 .vs-ui[data-mode=settings] .set { margin-top: 0; }
 .vs-ui .rng { display: grid; grid-template-columns: 5.4em 1fr 3.2em; align-items: center; gap: .5em; min-height: max(40px, calc(var(--u) * 2.4)); }
 .vs-ui .rng output { text-align: right; font-family: var(--fn); font-variant-numeric: tabular-nums; }
 .vs-ui .set .lab { width: 5.4em; }
 .vs-ui .set .seg3 { gap: .5em; min-height: max(40px, calc(var(--u) * 2.4)); }
 .vs-ui .set .seg3 > div { background: #000; }
-.vs-ui .mfile { display: flex; align-items: center; gap: .6em; padding-left: 5.9em; }
-.vs-ui .mfile[hidden] { display: none; }
-.vs-ui .mfile > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sand-lo); }
+.vs-ui .mfile { display: flex; align-items: center; gap: .6em; }
+.vs-ui .song { display: flex; align-items: center; gap: .5em; min-height: max(40px, calc(var(--u) * 2.4)); }
+.vs-ui .song .btn { flex: none; min-width: 44px; min-height: 40px; padding: 0 .6em; font-size: max(13px, calc(var(--u) * .92)); }
+.vs-ui .song p { flex: 1; min-width: 0; margin: 0; text-align: center; line-height: 1.25; }
+.vs-ui .song b, .vs-ui .song small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-ui .song small { color: var(--sand-lo); font-size: .82em; }
+.vs-ui .mfile > span { flex: 1 0 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sand-lo); }
 .vs-ui .mfile .btn { flex: none; min-height: 40px; padding: 0 1em; font-size: max(13px, calc(var(--u) * .92)); }
 .vs-ui input[type=range] { --f: 50%; -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: none; }
 .vs-ui input[type=range]::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, var(--frog) var(--f), var(--ink3) var(--f)); }

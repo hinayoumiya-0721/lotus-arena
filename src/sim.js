@@ -3,6 +3,7 @@ import { createWorld } from './world.js';
 import { createFighter } from './sim/fighter.js';
 import { hitPart } from './sim/hitbox.js';
 import { createIron, blocks } from './sim/iron.js';
+import { createMelody } from './sim/melody.js';
 import { createRift } from './sim/rift.js';
 import { forward, DEFS, VEIL, GATE_DAMAGE, spreadOf, GRAVITY, wrap, STEADY_STATES, SLOW, COYOTE, DT, runBlend, duckOf } from './sim/defs.js';
 export { DT, GRAVITY, DEFS, SLOW, moveBlur, duckOf, spreadOf, emptyIntent, forward, VEIL } from './sim/defs.js';
@@ -22,7 +23,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   // 最近的活著的對手；沒有就隨便一個
   function nearest(f) { let b = null, bd = 1e9; for (const q of fighters) if (!ally(q, f) && !q.dead) { const d = Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z) + Math.abs(q.pos.y - f.pos.y); if (d < bd) { bd = d; b = q; } } return b || fighters.find(q => !ally(q, f)); }
   const match = {
-    world, fighters, training, ffa, respawn, resetRound, time: 0, over: false, winner: -1, reason: null, events: [], frozen: true, nades: [], orbs: [], wells: [], walls: [], runes: [],
+    world, fighters, training, ffa, respawn, resetRound, time: 0, over: false, winner: -1, reason: null, events: [], frozen: true, nades: [], orbs: [], wells: [], walls: [], runes: [], waves: [],
     other: f => duo ? fighters[1 - f.index] : nearest(f), foesOf, ally, loser: -1,
     eyePos: f => ({ x: f.pos.x, y: f.pos.y + f.def.eye - duckOf(f), z: f.pos.z }),
     nearBomb: f => !!layout.bomb && Math.hypot(f.pos.x - layout.bomb.x, f.pos.z - layout.bomb.z) < layout.bomb.r && Math.abs(f.pos.y - layout.bomb.y) < 1.2,
@@ -47,6 +48,10 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       amount *= 1 + link.step * Math.min(n, link.max); from.chain = n + 1; from.chainT = link.hold; from.chainKind = kind;
     }
     amount = Math.round(amount * (armored && !block && (BULLET[kind] || target.boss) ? (target.boss ? 0.55 : target.def.belly ?? 1) : 1) * (block ? 1 - target.def.guard.cut : 1) * (target.rage > 0 ? target.def.rage.taken : 1) + (kind === 'chop' ? from.def.rage.pure : 0));
+    if (target.ward > 0) {      // 安可護罩先吃掉傷害；整下都擋住就沒有暈眩，擊退減半
+      amount = melody.soak(target, amount, from, kind, at);
+      if (amount <= 0) { target.lastFrom = from.index; if (push) { target.vel.x += (push.x || 0) * 0.5; target.vel.z += (push.z || 0) * 0.5; } return; }
+    }
     from.dealt += Math.min(target.hp, amount); target.lastFrom = from.index;
     target.hp = Math.max(0, target.hp - amount); target.sinceHurt = 0;
     target.lastHitBy = kind;
@@ -69,7 +74,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         target.stun = Math.max(push.stun || 0, 0.4); target.scoped = false; target.charge = 0; setState(target, 'stun');
       } else if (push.stun && target.state !== 'collapse' && target.tough <= 0) {
         if (target.state === 'gesture' && target.t < target.def.gesture.at || (kind === 'ram' && target.scoped)) emit('interrupted', target);
-        target.stun = Math.max(push.stun, teams && target.state === 'stun' ? target.stun - target.t : 0); target.scoped = false;      // 2v2：隊友的輕擊不會縮短剩下的暈眩
+        target.stun = Math.max(push.stun, teams && (target.state === 'stun' || target.state === 'charm') ? target.stun - target.t : 0); target.scoped = false;      // 2v2：隊友的輕擊不會縮短剩下的暈眩
         target.charge = 0; setState(target, 'stun');
       }
     }
@@ -85,7 +90,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   // 新回合：所有人回到出生點，清空場上物件，石門與掩體還原。回傳還原了哪些掩體
   function resetRound() {
-    match.nades.length = match.orbs.length = match.wells.length = match.walls.length = match.runes.length = 0;
+    match.nades.length = match.orbs.length = match.wells.length = match.walls.length = match.runes.length = match.waves.length = 0;
     const mended = world.mendCovers(); world.reset(); bombAt = 0;
     for (const f of fighters) { respawn(f); f.dealt = f.kills = 0; f.lives = ffa ? ffa.lives : 1; f.view = null; }
     rift?.reset();
@@ -101,7 +106,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (!by && f.lastFrom >= 0 && f.sinceHurt < 6) by = fighters[f.lastFrom];      // 被打下懸崖也算對方的擊殺
     if (duo) by = fighters[1 - f.index];
     if (by) by.kills++;
-    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = 0; setState(f, 'dead');
+    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = 0; f.big = false; f.charmBy = -1; setState(f, 'dead');
     if (ffa) {
       f.lives--; const left = fighters.filter(q => q.lives > 0);
       if (teams) { if (left.every(q => ally(q, left[0]))) match.winner = (left.includes(by) ? by : left[0]).index; }
@@ -440,8 +445,8 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   function stepOrbs(dt) {
     for (const b of match.orbs) {
-      const f = fighters[b.owner], bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga', mbolt = b.kind === 'mbolt';
-      const s = bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : mbolt ? f.def.mbolt : f.def.orb;
+      const f = fighters[b.owner], tune = b.kind === 'note' || b.kind === 'chord', bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga', mbolt = b.kind === 'mbolt';
+      const s = tune ? f.def.note : bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : mbolt ? f.def.mbolt : f.def.orb;
       if (mbolt) {
         b.vel.y -= s.gravity * dt;
         const sp0 = Math.hypot(b.vel.x, b.vel.y, b.vel.z) || 1;
@@ -466,6 +471,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       if (!b.wood && gateCross(f, b.pos, d, go) < 1) b.wood = true;
       const wood = b.wood ? GATE_DAMAGE : 1;
       b.pos.x += d.x * go; b.pos.y += d.y * go; b.pos.z += d.z * go; b.t -= dt;
+      if (tune) { if (h || w || (b.t <= 0 && b.kind === 'chord')) melody.land(f, b, foe, h, w, d, wood); continue; }
       if (fuga && (h || w || b.t <= 0)) { b.t = 0; fugaExplode(f, b.pos, wood); continue; }
       if (slash && !h && w && w.brk >= 0) {
         const q = world.damageCover(w.brk, s.coverDmg);
@@ -571,6 +577,8 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   match.hurt = hurt;      // 測試用
   const rift = layout.brushes ? createRift({ match, world, layout, fighters, emit, setState }) : null;      // 召喚峽谷：草叢與植物
   const iron = createIron({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, touching });
+  const melody = createMelody({ match, world, fighters, emit, setState, hurt, heal, smash, nick, foesOf });
+  match.charm = melody.charm;      // 測試用
 
   function shockwave(f) {
     const s = f.def.slam;
@@ -670,6 +678,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       else if ((it.primaryPressed || it.primary || it.slot === 1) && f.cd.primary <= 0 && f.throwT <= 0) { f.cd.primary = def.cd.primary; f.throwT = def.mbolt.windup; emit('castStart', f); }
     }
     if (f.id === 'iron_warrior') { iron.control(f, it, dt); }
+    if (f.id === 'melody_support') melody.control(f, it);
     if (f.id === 'niko' && f.state === 'normal') {
       if ((it.secondaryPressed || it.shiftPressed) && f.cd.secondary <= 0) { f.reload = 0; f.pBuf = 0; dodge(f, wx, wz, sy, cy, true); emit('strafe', f); }
       else if (f.swapT <= 0 && (it.ePressed || it.swapPressed)) swap(f, f.weapon === 'ak' ? 'deagle' : 'ak');
@@ -740,6 +749,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.slow > 0) speed *= SLOW;
     if (f.frenzy > 0) speed *= def.frenzy.speed;
     if (f.rage > 0) speed *= def.rage.speed;
+    if (f.aegis > 0) speed *= def.aegis.speed;
     f.gliding = !!def.hover && f.state === 'normal' && it.jump && !f.onGround && f.vel.y < 0 && f.hover > 0;
     if (free && it.jump && (f.onGround || (f.air > 0 && f.air < COYOTE && f.vel.y <= 0))) { f.vel.y = def.jump; f.onGround = false; emit('jump', f); }
 
@@ -767,7 +777,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.swapT > 0) f.swapT = Math.max(0, f.swapT - dt);
     if (f.busy > 0) f.busy = Math.max(0, f.busy - dt);
     if (f.blind > 0) f.blind = Math.max(0, f.blind - dt);
-    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'collapse' || f.state === 'chant') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.smash) iron.strike(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
+    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'collapse' || f.state === 'chant' || f.state === 'charm') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.smash) iron.strike(f); else if (f.def.note) melody.sing(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
     if (f.shield > 0 && (f.shield -= dt) <= 0) { f.shield = 0; emit('shield', f, { on: false }); }
     if (f.safe > 0) f.safe = Math.max(0, f.safe - dt);
     if (f.ghost > 0) f.ghost = Math.max(0, f.ghost - dt);
@@ -899,6 +909,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         if (f.t >= def.meteor.collapse) { f.collapseT = 0; setState(f, 'normal'); }
         break;
       case 'guard': case 'quake': case 'ram': case 'haul': case 'roar': break;      // 見 sim/iron.js
+      case 'finale': case 'charm': break;      // 見 sim/melody.js
       case 'stun': case 'dead': {
         if (f.onGround) { const k = Math.max(0, 1 - 6 * dt); f.vel.x *= k; f.vel.z *= k; }
         if (f.state === 'stun' && f.t >= f.stun) setState(f, 'normal');
@@ -906,6 +917,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       }
     }
     if (f.def.smash) iron.advance(f, dt);
+    melody.advance(f, dt);
     if (f.gliding && f.state === 'normal') { f.vel.y = Math.max(f.vel.y, -def.hover.fall); g = 0; }
     f.vel.y -= g * dt;
     if (f.vel.y < -32) f.vel.y = -32;
@@ -968,7 +980,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       if (f.respawnT > 0 && !match.over && (f.respawnT -= dt) <= 0) { f.respawnT = 0; respawn(f, farSpawn(f)); f.safe = ffa.safe; }
       if (f.gone) continue;
       if (teams && !match.frozen) {      // 2v2：連續被控太久會暫時免疫暈眩，傷害照吃
-        f.tough = Math.max(0, f.tough - dt); f.locked = f.state === 'stun' ? f.locked + dt : Math.max(0, f.locked - dt);
+        f.tough = Math.max(0, f.tough - dt); f.locked = f.state === 'stun' || f.state === 'charm' ? f.locked + dt : Math.max(0, f.locked - dt);
         if (f.locked >= ffa.hold) { f.locked = 0; f.tough = ffa.tough; f.stun = Math.min(f.stun, f.t); }
       }
       if (match.frozen) { f.yaw = wrap(intents[i].yaw); f.pitch = intents[i].pitch; f.move.x = f.move.y = 0; f.vel.x = f.vel.z = 0; }
@@ -977,7 +989,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     }
     separate(dt);
     if (hasVeil) for (const f of fighters) veil(f, dt);
-    stepNades(dt); stepOrbs(dt); stepWells(dt); stepWalls(dt); stepRunes(dt);
+    stepNades(dt); stepOrbs(dt); stepWells(dt); stepWalls(dt); stepRunes(dt); melody.stepWaves(dt);
     rift?.step(dt, from);
   }
   return match;
