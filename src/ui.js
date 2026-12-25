@@ -1,6 +1,7 @@
 // 遊戲介面：載入、選角、戰鬥 HUD、暫停、結算。樣式在 style.css，由主程式自行注入。
 import { fillFoes } from './rules.js';
 import { createMatchUI } from './ui-match.js';
+import { createFeedbackUI } from './ui-feedback.js';
 import { createLobbyUI } from './ui-lobby.js';
 import { TEMPLATE, OVER, kbd, kbds, SIDES } from './ui/template.js';
 import { bindOf, codeName, keyName, keyList, keyText, setBind, resetBinds, isDefault, onKeys, allowed } from './keys.js';
@@ -349,6 +350,8 @@ export function createUI(rootEl, handlers = {}) {
     onew: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create'); },
     oleave: () => { sound('ui_click'); handlers.onLobby?.('leave'); },
     ocopy: () => { sound('ui_click'); ui.lobby.copy(); },
+    feedback: () => { sound('ui_click'); ui.feedback.open(); },
+    fbclose: () => { sound('ui_click'); ui.feedback.close(); },
     noticeok: () => { sound('ui_click'); ui.match.closeNotice(); },
     rot: () => { over.classList.add('rot-ok'); },
     keys: () => { sound('ui_click'); editKeys(!keyBox.classList.contains('editing')); },
@@ -964,6 +967,7 @@ export function createUI(rootEl, handlers = {}) {
     setSkillViews(map) { for (const k of ['primary', 'secondary', 'e', 'g']) views[k] = map[k] ? [mkView(map[k])] : []; },
   };
 
+  ui.feedback = createFeedbackUI({ $, root, over, sound, onOpen: () => { waiting = null; }, context: () => { const s = chosen(); return { char: screen === 'select' ? s.char : meChar, map: s.map, mode: s.mode, touch }; } });
   ui.match = createMatchUI({ $, root, over, chars: CHARS, esc, fmtClock, reduce });
   ui.lobby = createLobbyUI({ $, root, toast: (t) => ui.toast(t), handlers });
   markTouch();

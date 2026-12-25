@@ -5,6 +5,7 @@ import shotSand from '../../assets/map-sand.webp';
 import shotRift from '../../assets/map-rift.webp';
 import shotTraining from '../../assets/map-training.webp';
 import { MID_HTML, MATCH_HTML, STAT_HTML, NOTICE_HTML } from '../ui-match.js';
+import { FEEDBACK_HTML } from '../ui-feedback.js';
 import { LOBBY_HTML } from '../ui-lobby.js';
 import { ACTIONS, keyName } from '../keys.js';
 import { ICONS, lotus } from './icons.js';
@@ -76,7 +77,7 @@ ${MATCH_HTML}
     <div class="roster" id="vs-roster" role="radiogroup">${CHAR_IDS.map((id) => `<label data-char="${id}"><input type="radio" name="vs-char" value="${id}" aria-label="${CHARS[id].name}，${CHARS[id].role}"><span><u>${CHARS[id].face}</u><b>${CHARS[id].name}</b><i class="mk me">你</i><i class="mk foe"></i></span></label>`).join('')}</div>
   </div>
   <p class="kh"><kbd>A</kbd><kbd>D</kbd>角色<kbd>Q</kbd>換邊<kbd>M</kbd>地圖<kbd>T</kbd>模式</p>
-  <p class="fan">同人娛樂作品，與選手本人及官方無關</p>
+  <p class="fan">同人娛樂作品，與選手本人及官方無關<button class="fbbtn" type="button" data-do="feedback">意見回饋</button></p>
   </div>
 </section>
 <section class="scr end" aria-label="對戰結果">
@@ -102,6 +103,7 @@ ${MATCH_HTML}
       <div class="song" role="group" aria-label="音樂"><span class="lab">音樂</span><button class="btn" type="button" data-do="songprev" aria-label="上一首"><span>◀</span></button><p role="status"><b></b><small></small></p><button class="btn" type="button" data-do="songnext" aria-label="下一首"><span>▶</span></button></div>
       <div class="mfile"><span></span><button class="btn" type="button" data-do="mpick"><span>加入自己的音檔</span></button></div>
       <input type="file" accept="audio/*" class="mpick" hidden>
+      <button class="btn fbbtn" type="button" data-do="feedback"><span>意見回饋</span></button>
     </div></div>
   <div class="col-b"><div class="kh2"><h3><b>操控方式：<span class="kc"></span></b><b class="kt">自訂按鍵</b></h3><button class="btn" type="button" data-do="keys"><span>自訂按鍵</span></button><button class="btn kreset" type="button" data-do="kreset"><span>全部還原</span></button></div><table><tbody></tbody></table>
     <div class="keyed"><p class="kmsg" role="status"></p>${['移動', '戰鬥', '其他'].map((g) => `<h4>${g}</h4><div class="kg">${ACTIONS.filter((a) => a[3] === g).map(([id, n]) => `<div class="kr"><span>${n}</span><button type="button" class="kb" data-bind="${id}" aria-label="${n}"></button></div>`).join('')}</div>`).join('')}</div></div>
@@ -110,4 +112,4 @@ ${MATCH_HTML}
 // 訊息與直向提示獨立一層，不被觸控鈕蓋住
 export const OVER = `<div class="toast" role="status" aria-live="polite"><span></span></div>
 <div class="line-say cut" role="status" aria-live="polite"><b></b><span></span></div>
-<div class="rotate" role="note">${ICONS.phone}<div><b>請將手機橫放</b><span>橫向畫面才看得到完整戰場</span></div><button class="btn" type="button" data-do="rot"><span>先直著玩</span></button></div>${NOTICE_HTML}`;
+<div class="rotate" role="note">${ICONS.phone}<div><b>請將手機橫放</b><span>橫向畫面才看得到完整戰場</span></div><button class="btn" type="button" data-do="rot"><span>先直著玩</span></button></div>${FEEDBACK_HTML}${NOTICE_HTML}`;
