@@ -169,3 +169,28 @@
 .vs-ui .nbox h2 { margin: 0; font-size: max(20px, calc(var(--u) * 2)); }
 .vs-ui .nbox p { font-size: max(14px, calc(var(--u) * 1.05)); font-weight: 400; line-height: 1.6; }
 
+/* ── 意見回饋 ── */
+.vs-ui .fan .fbbtn { margin: -10px 0 -10px .6em; padding: 10px .6em; border: 0; background: none; color: #fff; font-size: 1.1em; font-weight: 700; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; pointer-events: auto; }
+.vs-ui .fan .fbbtn:focus-visible { outline: 2px solid var(--lotus); }
+.vs-ui .pause .set .fbbtn { justify-self: end; min-height: 40px; margin-top: calc(var(--u) * .4); padding: 0 1em; font-size: max(13px, calc(var(--u) * .92)); }
+.vs-ui .fb { overflow: auto; }
+.vs-ui .fb .nbox { justify-items: stretch; gap: calc(var(--u) * .7); width: min(calc(100% - 24px), max(420px, calc(var(--u) * 38))); padding: max(14px, calc(var(--u) * 1.7)); text-align: left; }
+.vs-ui .fbk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.vs-ui .fbv { grid-template-columns: 1fr 1fr; }
+.vs-ui .fbk label:has(:disabled) { color: rgba(255, 255, 255, .6); cursor: default; }
+.vs-ui .fbk :disabled { cursor: default; }
+.vs-ui .fbk label { position: relative; display: grid; place-items: center; min-height: 40px; font-size: max(13px, calc(var(--u) * .95)); background: #000; cursor: pointer; }
+.vs-ui .fbk input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.vs-ui .fbk label:has(:checked) { color: var(--ink); background: var(--sand-hi); font-weight: 700; }
+.vs-ui .fbk label:has(:focus-visible) { outline: 2px solid var(--lotus); outline-offset: 2px; }
+.vs-ui .fb textarea { width: 100%; min-height: 5.5em; padding: .7em .8em; border: 0; border-radius: 0; resize: vertical; color: var(--ink); background: var(--sand-hi); font: 500 16px/1.5 var(--f); -webkit-user-select: text; user-select: text; touch-action: pan-y; }
+.vs-ui .fb textarea::placeholder { color: #6d5a44; opacity: 1; }
+.vs-ui .fb textarea:focus-visible { outline: 2px solid var(--lotus); outline-offset: 2px; }
+.vs-ui .nbox .fbn { display: flex; justify-content: space-between; gap: 1em; font-size: max(12px, calc(var(--u) * .85)); line-height: 1.45; color: var(--sand-lo); }
+.vs-ui .fbn output { flex: none; font-family: var(--fn); font-variant-numeric: tabular-nums; }
+.vs-ui .nbox .fbs { min-height: 1.5em; font-size: max(13px, calc(var(--u) * .95)); font-weight: 700; line-height: 1.5; }
+.vs-ui .fba { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.vs-ui .fba .btn { min-height: 44px; }
+.vs-ui .fba .btn:disabled { opacity: .45; cursor: default; }
+@media (max-height: 480px) { .vs-ui .fb h2 { display: none; } .vs-ui .fb .nbox { gap: 6px; padding: 10px 14px; } .vs-ui .fb textarea { min-height: 4em; height: 5em; } .vs-ui .fbk label { min-height: 36px; } }
+
