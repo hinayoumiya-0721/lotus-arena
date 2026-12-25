@@ -15,7 +15,7 @@ export function facing(f, from, kind, push) {
 export const guarding = f => f.state === 'guard' || f.state === 'ram';
 export const blocks = (f, from, kind, push) => !!f.def.guard && guarding(f) && from !== f && !FIELD[kind] && facing(f, from, kind, push);
 
-export function createIron({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, touching }) {
+export function createIron({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, touching, crushBarriers }) {
   const at = (f, k, y) => ({ x: f.pos.x + Math.sin(f.yaw) * k, y: f.pos.y + y, z: f.pos.z + Math.cos(f.yaw) * k });
   const open = foe => foe.shield <= 0 && foe.ghost <= 0 && foe.safe <= 0;
 
@@ -89,7 +89,10 @@ export function createIron({ match, world, fighters, emit, setState, hurt, smash
     f.cd.e = f.def.cd.e; f.throwT = 0; f.charge = 0; f.mark = -1; f.struck = []; f.dir = { x: Math.sin(f.yaw), z: Math.cos(f.yaw) };
     setState(f, 'haul'); emit('haul', f, { dir: { ...f.dir }, pos: { ...f.pos } });
   }
-  const breakFront = (f, r) => { for (const id of world.coversNear(f.pos.x + f.dir.x * 0.7, f.pos.y + 0.7, f.pos.z + f.dir.z * 0.7, f.r + r)) smash(id); };
+  const breakFront = (f, r) => {
+    for (const id of world.coversNear(f.pos.x + f.dir.x * 0.7, f.pos.y + 0.7, f.pos.z + f.dir.z * 0.7, f.r + r)) smash(id);
+    crushBarriers?.(f.pos.x + f.dir.x * 0.7, f.pos.y + 0.7, f.pos.z + f.dir.z * 0.7, f.r + r + 0.25, f.index, 'ram');
+  };
   const floorAhead = (f, k) => world.groundAt(f.pos.x + f.dir.x * k, f.pos.z + f.dir.z * k, 0.25, f.pos.y + 0.7) > f.pos.y - 3;
 
   function toss(f, foe, slam) {

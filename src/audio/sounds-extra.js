@@ -288,6 +288,53 @@ export const SOUNDS_V2 = {
     k.osc({ f: [[0, 130], [0.08, 52]], a: [[0, 1.1], [0.18, 0]] });
     k.noise({ color: 'brown', a: [[0, 0.9], [0.05, 0.35], [0.16, 0]], filters: [['lowpass', 620]] });
   } },
+  // ── 三角初華：失真電吉他掃弦、警示路障、蹲滑、復仇滾木（cos 睦）、昏睡／打醒 ──
+  uika_strum_in: { dur: 0.34, lv: -15, rev: 0.16, vary: 0.05, pri: 2, build(k) {
+    const d = k.drive(3.0);
+    for (const f of [196, 294, 392]) k.osc({ type: 'sawtooth', f, a: [[0, 0], [0.006, 0.36], [0.24, 0]], filters: [['lowpass', [[0, 3200], [0.22, 650]], 1.4]], dest: d });
+    k.noise({ a: [[0, 0.7], [0.015, 0]], filters: [['bandpass', 2600, 1.2]] });
+  } },
+  uika_strum_out: { dur: 0.44, lv: -11, ch: 2, rev: 0.2, vary: 0.04, pri: 3, build(k) {
+    const d = k.drive(4.2);
+    for (const [f, p] of [[147, -0.35], [220, 0], [294, 0.35], [440, 0.2]]) k.osc({ type: 'sawtooth', f: [[0, f * 1.03], [0.04, f], [0.34, f * 0.98]], a: [[0, 0], [0.004, 0.55], [0.34, 0]], filters: [['bandpass', [[0, 2600], [0.28, 1200]], 0.9]], dest: k.pan(p, d) });
+    k.noise({ a: [[0, 1.0], [0.016, 0.2], [0.08, 0]], filters: [['bandpass', 3100, 1.0]] });
+  } },
+  uika_barrier: { dur: 0.42, lv: -13, rev: 0.16, vary: 0.04, pri: 2, build(k) {
+    k.modal({ f: [410, 725, 1180], d: 0.22, g: [0.65, 0.42, 0.22] });
+    k.osc({ f: [[0, 145], [0.07, 56]], a: [[0, 1.1], [0.16, 0]] });
+    k.noise({ a: [[0, 0.9], [0.04, 0]], filters: [['bandpass', 1400, 1.1]] });
+  } },
+  uika_barrier_hit: { dur: 0.24, lv: -15, rev: 0.1, vary: 0.08, pri: 2, build(k) {
+    k.modal({ f: [560, 980, 1620], d: 0.14, g: [0.45, 0.28, 0.16] });
+    k.noise({ a: [[0, 0.8], [0.025, 0]], filters: [['bandpass', 2100, 1.3]] });
+  } },
+  uika_barrier_break: { dur: 0.65, lv: -11, rev: 0.18, vary: 0.04, pri: 3, build(k) {
+    k.modal({ f: [340, 610, 990, 1520], d: 0.28, g: [0.6, 0.4, 0.28, 0.16] });
+    k.noise({ color: 'pink', a: [[0, 1.2], [0.06, 0.4], [0.35, 0]], filters: [['bandpass', [[0, 2600], [0.3, 480]], 0.9]] });
+    k.rubble(0.03, 0.45, 14, 0.4, 420, 2100);
+  } },
+  uika_slide: { dur: 0.38, lv: -15, rev: 0.12, vary: 0.05, pri: 2, build(k) {
+    k.noise({ color: 'pink', a: [[0, 0], [0.04, 1.0], [0.28, 0]], filters: [['bandpass', [[0, 900], [0.1, 2400], [0.28, 520]], 1.2]] });
+    k.osc({ type: 'triangle', f: [[0, 260], [0.24, 520]], a: [[0, 0], [0.05, 0.25], [0.28, 0]] });
+  } },
+  uika_log_cast: { dur: 0.65, lv: -11, ch: 2, rev: 0.18, vary: 0.04, pri: 3, build(k) {
+    k.osc({ f: [[0, 120], [0.18, 58], [0.55, 42]], a: [[0, 0], [0.04, 1.2], [0.55, 0]], dest: k.drive(2.0) });
+    k.noise({ color: 'brown', a: [[0, 0], [0.06, 1.1], [0.52, 0]], filters: [['lowpass', [[0, 1100], [0.45, 320]], 1.1]] });
+  } },
+  uika_log_hit: { dur: 0.55, lv: -9, rev: 0.2, vary: 0.04, duck: 0.5, pri: 4, build(k) {
+    const d = k.drive(2.3);
+    k.osc({ f: [[0, 175], [0.09, 52]], a: [[0, 1.4], [0.35, 0]], dest: d });
+    k.noise({ a: [[0, 1.1], [0.06, 0.3], [0.22, 0]], filters: [['bandpass', 980, 0.8]], dest: d });
+    k.modal({ f: [280, 512, 840], d: 0.2, g: [0.5, 0.3, 0.18] });
+  } },
+  uika_sleep: { dur: 0.9, lv: -15, ch: 2, rev: 0.28, vary: 0.02, pri: 3, build(k) {
+    for (const [f, t, p] of [[784, 0, -0.35], [659, 0.12, 0.35], [523, 0.24, 0]]) k.osc({ f, a: [[0, 0], [0.015, 0.55], [0.55, 0]], t, dest: k.pan(p) });
+  } },
+  uika_wakeup: { dur: 0.52, lv: -10, ch: 2, rev: 0.22, vary: 0.02, pri: 4, build(k) {
+    const d = k.drive(2.6);
+    for (const [f, p] of [[523, -0.4], [659, 0], [784, 0.4], [1046, 0]]) k.osc({ type: 'triangle', f, a: [[0, 0], [0.005, 0.55], [0.42, 0]], dest: k.pan(p, d) });
+    k.noise({ a: [[0, 0.8], [0.018, 0]], filters: [['highpass', 2400]] });
+  } },
 };
 
 // 大狙：超音速裂響 → 爆風 → 低頻身體 → 遺跡間的回聲

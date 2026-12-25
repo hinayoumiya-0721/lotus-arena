@@ -23,6 +23,7 @@ const TOUCH = {
   niko: { hold: true, primary: ['ak', 'AK'], secondary: ['strafe', '急停'], swap: ['deagle', '換槍'] },
   iron_warrior: { hold: true, hold2: true, primary: ['smash', '打擊'], secondary: ['bulwark', '開闢'], e: ['rampage', '全盛'] },
   arcane_mage: { hold: true, primary: ['mbolt', '魔彈'], secondary: ['blink', '閃爍'], e: ['meteor', '爆裂'] },
+  misumi_uika: { hold: true, primary: ['guitar', '掃弦'], secondary: ['barrier', '路障'], e: ['log', '滾木'] },
 };
 
 export function createInput(canvas, ui, touchRootEl) {

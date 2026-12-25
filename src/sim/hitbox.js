@@ -35,7 +35,12 @@ BOXES.iron_warrior = {
   normal: [['head', -0.13, 0.13, 1.56, 1.88, -0.12, 0.22], ['body', -0.28, 0.28, 0.92, 1.56, -0.18, 0.22], ['limb', -0.28, 0.28, 0, 0.92, -0.24, 0.28], ...sym('limb', 0.28, 0.56, 0.86, 1.5, -0.14, 0.34)],
   guard: [['head', -0.13, 0.13, 1.42, 1.74, 0.16, 0.5], ['body', -0.28, 0.28, 0.8, 1.44, -0.14, 0.42], ['limb', -0.3, 0.3, 0, 0.8, -0.32, 0.3], ...sym('limb', 0.28, 0.46, 0.86, 1.4, 0, 0.5)],
 };
-const boxState = f => (f.id === 'iron_warrior' ? (f.state === 'guard' || f.state === 'ram' ? 'guard' : 'normal') : f.id === 'arcane_mage' ? (f.state === 'collapse' ? 'collapse' : 'normal') : f.id !== 'nailong' ? (f.state === 'slide' ? 'slide' : 'normal') : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
+// 三角初華：纖細少女偶像；蹲滑穿障時壓低身體與頭部碰撞箱
+BOXES.misumi_uika = {
+  normal: [['head', -0.21, 0.21, 1.29, 1.71, -0.21, 0.21], ['body', -0.23, 0.23, 0.58, 1.30, -0.18, 0.18], ['limb', -0.22, 0.22, 0, 0.60, -0.20, 0.20]],
+  slide: [['head', -0.21, 0.21, 0.68, 1.08, -0.05, 0.37], ['body', -0.25, 0.25, 0.30, 0.82, -0.28, 0.28], ['limb', -0.24, 0.24, 0, 0.44, -0.44, 0.16]],
+};
+const boxState = f => (f.id === 'misumi_uika' ? (f.uSlide > 0 ? 'slide' : 'normal') : f.id === 'iron_warrior' ? (f.state === 'guard' || f.state === 'ram' ? 'guard' : 'normal') : f.id === 'arcane_mage' ? (f.state === 'collapse' ? 'collapse' : 'normal') : f.id !== 'nailong' ? (f.state === 'slide' ? 'slide' : 'normal') : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
 // 滑步時上半身往滑行的反方向仰，腿不動
 const LEAN = 0.26;
 export const hitboxes = f => {

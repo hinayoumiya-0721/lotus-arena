@@ -14,6 +14,7 @@ const SHOT = {
   niko: [1.63, 0.5, 0.24, '#3b7d4c', '#08190e', 0xa8ffb8],
   iron_warrior: [1.68, 0.62, 0.24, '#8a6a48', '#120d0a', 0xffc48a, 0.04],
   arcane_mage: [1.46, 0.64, 0.18, '#b82a2a', '#1c0810', 0xff9a52],
+  misumi_uika: [1.46, 0.62, -0.22, '#6d44b8', '#181028', 0xe2b8ff],
 };
 // 武器：[網格名稱, 轉正角度, 輸出寬高比]
 const GUN = { sniper: ['K_Gun', 0], pistol: ['K_Pistol', 0], flash: ['K_Flash', 2], ak: ['N_AK', 0], deagle: ['N_Deagle', 1], spray: ['D_AK', 0], pop: ['D_Flash', 2] };
