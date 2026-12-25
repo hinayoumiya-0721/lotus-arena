@@ -88,6 +88,14 @@ export const DEFS = {
     aegis: { time: 2.5, absorb: 22, speed: 1.27, busy: 0.2, heal: 9, radius: 2.6, damage: 4, push: 7, up: 2.2 },
     finale: { at: 0.38, time: 0.95, speed: 27, range: 15, half: 0.44, high: 2.3, damage: 22, push: 1.5, charm: [1.2, 1.6], bigRange: 3, extend: 2.5, extendMax: 9 },   // half：扇形半角（弧度）；extend：每命中一人延長的公尺數
   },
+  defense_dragon: {
+    name: 'GPT娘（防禦龍）', hp: 145, r: 0.42, h: 1.82, eye: 1.66, speed: 5.7, jump: 8, weight: 1.35, armor: 0.15,      // armor：每次受傷固定減免的比例
+    hover: { time: 1.1, fall: 1.5, drift: 1.12 },
+    cd: { primary: 0.74, secondary: 6.5, e: 28 },
+    token: { count: 3, windup: 0.05, gap: 0.07, speed: 46, r: 0.13, life: 0.95, damage: 5.5, push: 0.5, parts: { head: 1.3, body: 1, limb: 0.85 }, ctxSpeed: 0.05, ctxMax: 6, ctxHold: 2.5 },      // ctx：連續命中同一人累積的上下文層數，每層彈速 +5%
+    refuse: { time: 1.3, cone: 0.2, cut: 0.85, quota: 24, heavy: 28, heal: [6, 8], tail: { at: 0.2, range: 2.7, damage: 15, push: 13, up: 4.2, stun: 0.3 } },      // cone：正面約 ±78°；quota／heavy：累計擋下多少或單次多重會回血
+    think: { at: 0.9, time: 1.3, cut: 0.5, radius: 9, high: 3, damage: 24, cover: 0.6, coverRadius: 3.5, push: 6, up: 2.4, mute: 2 },
+  },
   arcane_mage: {
     name: '惠惠', hp: 95, r: 0.42, h: 1.56, eye: 1.44, speed: 6.4, jump: 7.4, weight: 0.9,
     cd: { primary: 0.56, secondary: 5.5, e: 26, g: 0 },
@@ -114,7 +122,7 @@ export function duckOf(f) {
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3 };   // 施放中仍可緩步移動的狀態與速度倍率
 
 export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 

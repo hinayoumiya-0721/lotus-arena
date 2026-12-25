@@ -5,7 +5,7 @@ import { createAI } from '../src/ai.js';
 import { createSeries, duoLayout, DUO, DUO_SPAWNS } from '../src/rules.js';
 const load = n => JSON.parse(readFileSync(new URL(`../src/${n}.json`, import.meta.url)));
 const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku'), sand_citadel: load('layout-sand'), emerald_rift: load('layout-rift') };
-const IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support'];
+const IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon'];
 const part = process.argv[2] || 'all', on = p => part === 'all' || part === p;
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '通過' : '失敗') + '  ' + n + (x !== '' ? '  ' + x : '')); };
 const rng = s => () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6d2b79f5 | 0), ((s ^ s >>> 14) >>> 0) / 4294967296);

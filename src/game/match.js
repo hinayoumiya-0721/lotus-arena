@@ -6,7 +6,7 @@ import { createTicker } from '../net.js';
 import { Actor } from '../actor.js';
 import { createAI } from '../ai.js';
 import { audio, G, live, nadeMeshes, ui, LAYOUTS, vms, gltfs, input, foes, mates, others, me, online } from './core.js';
-import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, lasers, boxLines, fx, useMap } from './maps.js';
+import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, lasers, boxLines, fx, useMap } from './maps.js';
 import { mapKey, ensureGlb, makeArt } from './assets.js';
 import { menuGlow, menuActors } from './menu.js';
 import { newStat, dummyThink } from './practice.js';
@@ -18,7 +18,7 @@ let starting = false;
 export function clearMatch() {
   audio.setPaused(false);
   if (!stage) return;
-  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx, ...bulwarkFx, ...noteFx, ...waveFx, ...charmFx, ...aegisFx, ...beatFx]) w.set(false); if (G.match && stage.setBroken) for (let i = 0; i < 4; i++) stage.setBroken(i, false);
+  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx, ...bulwarkFx, ...noteFx, ...waveFx, ...charmFx, ...aegisFx, ...beatFx, ...tokenFx, ...policyFx, ...domainFx, ...muteFx]) w.set(false); if (G.match && stage.setBroken) for (let i = 0; i < 4; i++) stage.setBroken(i, false);
   for (const a of live.actors) { stage.scene.remove(a.root); a.dispose(); }
   for (const a of live.auras) a?.dispose();
   live.actors = []; live.auras = []; for (const l of lasers) l.set(false); live.laserSnd?.stop(0.05); live.laserSnd = null;

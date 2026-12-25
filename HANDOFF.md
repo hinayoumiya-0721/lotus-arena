@@ -26,7 +26,19 @@
 - 公開專案：https://github.com/hinayoumiya-0721/lotus-arena（使用者 2026-12-24 要求開源，MIT）。試玩網址 https://hinayoumiya-0721.github.io/lotus-arena/ 由 GitHub Pages 直接提供 `main` 的 `index.html`，推送後自動更新。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
-# 最新狀態（2026-12-25，旋律歌者／劉德華 Mod、點歌）
+# 最新狀態（2026-12-25，GPT娘／防禦龍）
+
+- **GPT娘（`defense_dragon`）**：內建角色，沒有外部 Mod。技能在 `src/sim/dragon.js`，數值在 `DEFS.defense_dragon`，畫面在 `src/fx-dragon.js`，音效在 `src/audio/sounds-dragon.js`（程式合成）。
+  - 145 HP、`armor` 每次受傷固定減 15%；空中按住跳躍滑翔（`hover`）。左鍵三連發並累積上下文層數；右鍵拒答盾只擋正面，擋下大招或累計夠多才回血並跳字幕，龍尾同時掃開四周；E 讀條 0.9 秒後震出脈衝，附加沉默。
+  - **沉默**是狀態 `mute`：鎖右鍵與 E，移動、跳、左鍵照常；倒下、換回合、時間到都會解除。電腦被沉默時不會去按右鍵和 E。
+- **模型**：`blender/defense_dragon.py` 產生（`-- export` 匯出、`-- preview 目錄 views,face,anims,fp,check` 看圖）。約 3.7 萬面、全部頂點色、無外部貼圖。外層長袖放在 `G_Body`，第一人稱只畫 `G_Arms` 的內袖，手才不會被袖子擋住。
+- **連線**：`online.js` 的 `VERSION` 是 6，新舊版不能互連。
+- **測試**：`node tools/dragon-test.mjs [rules|play]`。
+- **平衡**：係數在 `src/ai/tuning.js` 檔尾的 `DRAGON`，寫法同 `MELODY`。120 組（簡單／普通／困難 × 四地圖 × 十個對手）每組抽樣 48 場，101 組落在 38–62%，其餘都在 31–65%；5,760 場只有 1 場逾時。修羅不調：對 NiKo、donk 偏強，對五條悟很吃虧。
+- **未驗證**：真手機、人耳聽音量、兩個不同網路之間的連線。
+
+---
+# 前一版（2026-12-25，旋律歌者／劉德華 Mod、點歌）
 
 - **旋律歌者（`melody_support`）**：本體只有中性角色；劉德華的外觀、名稱、技能名、台詞、配色只在 `mods/andylau/` 與 `mods/andylau_mod.json`（建模 `build_andylau.py`、打包 `pack_mod.py`；中性版在 `blender/melody_support.py`，兩邊骨架與動畫一致）。
   - 技能在 `src/sim/melody.js`，數值在 `DEFS.melody_support`：每放一次左鍵或右鍵累積一層，兩層後下一招變強化版。強化音律彈會炸出震波，隔牆打折；護罩吸收固定傷害並加速，強化版回血、推開貼身的人；謝幕曲是扇形音浪，會推碎可破壞掩體，每命中一人就延長。

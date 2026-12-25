@@ -92,12 +92,12 @@
 
 /* 下：角色列 */
 .vs-ui .lp { position: absolute; left: calc(50% - var(--u) * 3.6); bottom: calc(var(--u) * 1.9); transform: translateX(-50%); }
-.vs-ui .roster { display: flex; gap: calc(var(--u) * .34); padding-top: calc(var(--u) * 1); }
-.vs-ui .roster label { position: relative; width: calc(var(--u) * 4.2); height: calc(var(--u) * 8.2); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.vs-ui .roster { display: flex; gap: calc(var(--u) * .3); padding-top: calc(var(--u) * 1); }
+.vs-ui .roster label { position: relative; width: calc(var(--u) * 3.8); height: calc(var(--u) * 8.2); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
 .vs-ui .roster label > span { position: absolute; inset: 0; overflow: hidden; transform: skewX(-7deg); background: var(--cl); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .4); }
 .vs-ui .roster u { position: absolute; inset: 0 -14%; transform: skewX(7deg); filter: brightness(.62) saturate(.7); transition: filter .16s; text-decoration: none; }
 .vs-ui .roster u .i { width: 100%; height: 100%; object-fit: cover; }
-.vs-ui .roster b { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4em .1em .35em; text-align: center; font-size: max(12px, calc(var(--u) * .92)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .92) 70%); transform: skewX(7deg); }
+.vs-ui .roster b { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4em .1em .35em; text-align: center; font-size: max(12px, calc(var(--u) * .88)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .92) 70%); transform: skewX(7deg); }
 .vs-ui .roster label:hover { transform: translateY(calc(var(--u) * -.35)); }
 .vs-ui .roster label:hover u { filter: brightness(.9); }
 .vs-ui .roster label:has(input:checked) { transform: translateY(calc(var(--u) * -.9)); }

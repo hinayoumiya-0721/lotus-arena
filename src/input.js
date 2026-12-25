@@ -23,6 +23,7 @@ const TOUCH = {
   niko: { hold: true, primary: ['ak', 'AK'], secondary: ['strafe', '急停'], swap: ['deagle', '換槍'] },
   iron_warrior: { hold: true, hold2: true, primary: ['smash', '打擊'], secondary: ['bulwark', '開闢'], e: ['rampage', '全盛'] },
   melody_support: { hold: true, primary: ['note', '音律彈'], secondary: ['aegis', '護罩'], e: ['finale', '謝幕曲'] },
+  defense_dragon: { hold: true, primary: ['token', '吐字'], secondary: ['policy', '拒答盾'], e: ['quota', '思考'] },
   arcane_mage: { hold: true, primary: ['mbolt', '魔彈'], secondary: ['blink', '閃爍'], e: ['meteor', '爆裂'] },
 };
 
@@ -40,6 +41,7 @@ export function createInput(canvas, ui, touchRootEl) {
   const $ = (s) => layer.querySelector(s);
   const stickEl = $('.stick'), knobEl = $('.knob'), fBtn = $('.tb-f'), fTxt = $('.tb-f span');
   const btnEl = {};
+  let muted = false;
   layer.querySelectorAll('.tb').forEach((b) => { btnEl[b.dataset.act] = b; });
   ui.setSkillViews?.({ primary: btnEl.primary, secondary: btnEl.secondary, e: btnEl.e, g: btnEl.g });
   canvas.style.touchAction = 'none';
@@ -456,6 +458,7 @@ export function createInput(canvas, ui, touchRootEl) {
     },
 
     // 觸控攻擊鈕顯示手上的武器，換槍鈕顯示另一把
+    setMuted(on) { if (on !== muted) layer.classList.toggle('muted', muted = on); },      // 被沉默：技能鈕鎖住變灰
     setHot(on) { layer.classList.toggle('hot', !!on); },      // 旋律歌者滿層：技能鈕發亮
     setWeapon(w, text = TOUCH[char].primary[1]) {
       if (w !== layer.dataset.weapon) {

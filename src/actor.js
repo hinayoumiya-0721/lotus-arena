@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
-const LOWER = /^(root|hips|thigh|shin|foot)/;
-const ONCE = new Set(['bump', 'slam_up', 'slam_land', 'hit', 'lose', 'shoot', 'dash', 'gesture', 'fp_shoot', 'fp_dash', 'fp_gesture', 'pshoot', 'preload', 'throw', 'fp_pshoot', 'fp_reload', 'fp_preload', 'fp_throw', 'cast', 'punch', 'punch2', 'well', 'fp_punch', 'fp_punch2', 'fp_well', 'tide', 'deagle', 'slap', 'reload', 'fp_cast', 'fp_tide', 'fp_deagle', 'fp_slap', 'taunt', 'wall', 'fp_taunt', 'fp_wall', 'slash', 'slash2', 'cleave', 'shrine', 'fp_slash', 'fp_slash2', 'fp_cleave', 'fp_shrine', 'slide', 'fp_slide', 'chant', 'collapse', 'fp_chant', 'fp_collapse', ...['swing', 'swing2', 'quake', 'ram', 'drag', 'roar', 'chop', 'chop2'].flatMap(n => [n, 'fp_' + n]), 'aegis', 'finale', 'fp_aegis', 'fp_finale']);
-const CUT = { nailong: 1.33, kangshen: 1.40, jiyue: 1.40, niko: 1.43, faker: 1.42, slash_fighter: 1.40, donk: 1.43, arcane_mage: 1.24, iron_warrior: 1.47, melody_support: 1.42 };
+const LOWER = /^(root|hips|thigh|shin|foot|sk[FB]_)/, TAIL = /^(tail|wing)/;      // 裙片跟著腿；龍尾與龍翼自成一層
+const ONCE = new Set(['bump', 'slam_up', 'slam_land', 'hit', 'lose', 'shoot', 'dash', 'gesture', 'fp_shoot', 'fp_dash', 'fp_gesture', 'pshoot', 'preload', 'throw', 'fp_pshoot', 'fp_reload', 'fp_preload', 'fp_throw', 'cast', 'punch', 'punch2', 'well', 'fp_punch', 'fp_punch2', 'fp_well', 'tide', 'deagle', 'slap', 'reload', 'fp_cast', 'fp_tide', 'fp_deagle', 'fp_slap', 'taunt', 'wall', 'fp_taunt', 'fp_wall', 'slash', 'slash2', 'cleave', 'shrine', 'fp_slash', 'fp_slash2', 'fp_cleave', 'fp_shrine', 'slide', 'fp_slide', 'chant', 'collapse', 'fp_chant', 'fp_collapse', ...['swing', 'swing2', 'quake', 'ram', 'drag', 'roar', 'chop', 'chop2'].flatMap(n => [n, 'fp_' + n]), 'aegis', 'finale', 'fp_aegis', 'fp_finale', 'refuse', 'think', 'fp_refuse', 'fp_think']);
+const CUT = { nailong: 1.33, kangshen: 1.40, jiyue: 1.40, niko: 1.43, faker: 1.42, slash_fighter: 1.40, donk: 1.43, arcane_mage: 1.24, iron_warrior: 1.47, melody_support: 1.42, defense_dragon: 1.42 };
 // 依角色與狀態決定哪些可切換的網格要顯示
 function shown(part, f, ctx, alt) {
   switch (part) {
@@ -27,6 +27,8 @@ const _c = new THREE.Quaternion(), _t = new THREE.Quaternion(), _h = new THREE.Q
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 const _g = new THREE.Color(), micGlow = f => (f.encore >= 2 ? 4.2 + 1.6 * Math.sin(performance.now() * 0.012) : f.state === 'finale' || f.aegis > 0 ? 3 : 1);      // 麥克風：滿層時明顯發亮
+const knotGlow = f => (f.state === 'think' ? 3.4 + 1.2 * Math.sin(performance.now() * 0.02) : f.state === 'refuse' ? 2.4 : f.burst > 0 ? 1.8 : 1);      // 螺旋結徽章與掌心法陣
+const GLOW = { melody_support: micGlow, defense_dragon: knotGlow };
 class Layer {
   constructor(mixer, clips, filter, suffix) {
     this.actions = {};
@@ -99,10 +101,10 @@ export class Actor {
       if (o.isMesh) {
         o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
         o.material = o.material.clone();
-        o.userData.part = /^([KJNFSDAIM]_\w+?|Body|Face)(_\d+)?$/.exec(o.name)?.[1] || /^([KJNFSDAIM]_\w+?|Body|Face)(_\d+)?$/.exec(o.parent?.name || '')?.[1] || o.name;
+        o.userData.part = /^([KJNFSDAIMG]_\w+?|Body|Face)(_\d+)?$/.exec(o.name)?.[1] || /^([KJNFSDAIMG]_\w+?|Body|Face)(_\d+)?$/.exec(o.parent?.name || '')?.[1] || o.name;
         if (o.material.map) { o.material.map.generateMipmaps = false; o.material.map.minFilter = THREE.LinearFilter; }
-        o.userData.ghost = /[KJNFSDAIM]_(Head|Arms|Gun|Pistol|Flash|Mark|AK|Deagle|Calm|Roar|Staff|Orb|Eyepatch|Tonfa|Shield|Blade|Mic)/.test(o.userData.part);
-        if ((o.userData.part.startsWith('I_') || o.userData.part === 'M_MicGlow') && o.material.emissive) o.userData.glow = o.material.emissive.clone();      // 刀刃自己會發光，受擊閃白之後要還原
+        o.userData.ghost = /[KJNFSDAIMG]_(Head|Arms|Gun|Pistol|Flash|Mark|AK|Deagle|Calm|Roar|Staff|Orb|Eyepatch|Tonfa|Shield|Blade|Mic|Knot|Rune)/.test(o.userData.part);
+        if ((o.userData.part.startsWith('I_') || o.userData.part === 'M_MicGlow' || o.userData.part.startsWith('G_')) && o.material.emissive) o.userData.glow = o.material.emissive.clone();      // 刀刃自己會發光，受擊閃白之後要還原
         if (!o.userData.ghost) headCut(o.material, this.uCut, o.userData.part === 'Face');
         this.meshes.push(o);
       }
@@ -113,7 +115,8 @@ export class Actor {
     // 上半身動畫是連同自己的骨盆方向一起做的：另存一份骨盆方向，讓上身不受腿的方向影響
     this.hipsRef = new THREE.Object3D(); this.hipsRef.name = 'refHips'; this.model.add(this.hipsRef);
     this.lower = new Layer(this.mixer, clips, n => LOWER.test(n), '_lo');
-    this.upper = new Layer(this.mixer, clips.map(c => new THREE.AnimationClip(c.name, c.duration, c.tracks.flatMap(t => { if (t.name !== 'hips.quaternion') return [t]; const k = t.clone(); k.name = 'refHips.quaternion'; return [t, k]; }))), n => !LOWER.test(n), '_up');
+    this.upper = new Layer(this.mixer, clips.map(c => new THREE.AnimationClip(c.name, c.duration, c.tracks.flatMap(t => { if (t.name !== 'hips.quaternion') return [t]; const k = t.clone(); k.name = 'refHips.quaternion'; return [t, k]; }))), n => !LOWER.test(n) && !TAIL.test(n), '_up');
+    this.tail = this.bones.tail1 ? new Layer(this.mixer, clips, n => TAIL.test(n), '_tl') : null;
     // 程式額外旋轉過的骨頭：每格先還原再播動畫（數值沒變時 Three.js 不會重設骨頭，否則旋轉會無限累積）
     this.touched = ['hips', 'spine', 'chest', 'neck', 'head', 'belly'].map(n => this.bones[n]).filter(Boolean).map(b => ({ b, q: b.quaternion.clone(), s: b.scale.clone() }));
     this.legYaw = 0; this.pitch = 0; this.oneShot = null; this.oneT = 0;
@@ -124,7 +127,7 @@ export class Actor {
   }
   animate(dt) {
     for (const t of this.touched) { t.b.quaternion.copy(t.q); t.b.scale.copy(t.s); }
-    this.lower.tick(dt); this.upper.tick(dt); this.mixer.update(dt);
+    this.lower.tick(dt); this.upper.tick(dt); this.tail?.tick(dt); this.mixer.update(dt);
     for (const t of this.touched) { t.q.copy(t.b.quaternion); t.s.copy(t.b.scale); }
   }
   // 腿轉向移動方向，上身維持原方向；扭轉由脊椎和胸口各分一半
@@ -144,7 +147,7 @@ export class Actor {
     this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model);
     for (const m of this.meshes) m.material.dispose();
   }
-  play(name, fade, rate, restart) { this.lower.play(name, fade, rate, restart); this.upper.play(name, fade, rate, restart); }
+  play(name, fade, rate, restart) { this.lower.play(name, fade, rate, restart); this.upper.play(name, fade, rate, restart); this.tail?.play(name, fade, rate, restart); }
   once(name, time) { this.oneShot = name; this.oneT = time; this.oneNew = true; }
   setFirstPerson(on) {
     if (on === this.fp) return;
@@ -181,7 +184,7 @@ export class Actor {
     const fw = f.vel.x * s + f.vel.z * c, rt = -f.vel.x * c + f.vel.z * s;
     const moving = spd > 0.7 && f.onGround;
     let off = 0, back = false;
-    if (moving && (f.state === 'normal' || f.state === 'gesture' || f.state === 'finale' || f.state === 'charm')) { off = Math.atan2(rt, fw); if (Math.abs(off) > 1.75) { back = true; off += off > 0 ? -Math.PI : Math.PI; } const lim = nl ? 0.6 : 1.1; off = Math.max(-lim, Math.min(lim, off)); }
+    if (moving && (f.state === 'normal' || f.state === 'gesture' || f.state === 'finale' || f.state === 'charm' || f.state === 'refuse' || f.state === 'think')) { off = Math.atan2(rt, fw); if (Math.abs(off) > 1.75) { back = true; off += off > 0 ? -Math.PI : Math.PI; } const lim = nl ? 0.6 : 1.1; off = Math.max(-lim, Math.min(lim, off)); }
     const sliding = f.state === 'slide'; if (sliding) off = Math.max(-1.5, Math.min(1.5, Math.atan2(rt, fw)));      // 滑步：下半身轉向滑的方向，上身照樣瞄準
     this.legYaw += (off - this.legYaw) * Math.min(1, dt * (sliding ? 26 : 12));
 
@@ -204,10 +207,10 @@ export class Actor {
     else if (f.state === 'charm') { lo = up = moving ? base : 'idle'; r = moving ? rate * 0.8 : 1; }      // 被魅惑：恍神地走過去
     else if (sliding) { lo = up = 'slide'; fade = 0.05; if (this.oneShot && this.oneShot !== 'taunt') { up = this.oneShot; restart = this.oneNew; } }
     else {
-      lo = !f.onGround && f.air > 0.09 ? 'jump' : moving ? base : 'idle';
+      lo = f.gliding && hasClip('glide') ? 'glide' : !f.onGround && f.air > 0.09 ? 'jump' : moving ? base : 'idle';
       if (lo === base) r = rate;
       up = lo;
-      if (f.state === 'gesture' || f.state === 'tide' || f.state === 'slap' || f.state === 'wall' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'guard' || f.state === 'finale') up = f.state;
+      if (f.state === 'gesture' || f.state === 'tide' || f.state === 'slap' || f.state === 'wall' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'guard' || f.state === 'finale' || f.state === 'refuse' || f.state === 'think') up = f.state;
       else if (this.oneShot) { up = this.oneShot; if (nl && !moving) lo = up; if (!nl && !moving && f.onGround) lo = up; restart = this.oneNew; }
       else if (f.reload > 0) { up = alt && hasClip('preload') ? 'preload' : 'reload'; restart = this.upper.name !== up; }
       else if (alt && hasClip('pistol')) up = 'pistol';
@@ -220,13 +223,14 @@ export class Actor {
     const locked = lo !== base;
     this.lower.play(lo, fade, locked ? r : r, restart && lo === this.oneShot);
     this.upper.play(up, fade, up === lo ? r : 1, restart && (up === this.oneShot || up === 'preload' || up === 'reload'));
+    if (this.tail) { const t = f.state === 'refuse' || f.state === 'think' ? f.state : lo; this.tail.play(t, t === 'refuse' ? 0.06 : 0.16, t === base ? r : 1); }      // 龍尾：平常跟著腳步，橫掃與展陣時做自己的動作
     this.animate(dt);
     if (nk && alt && this.bones.weaponD && this.bones.weaponD.scale.x < 0.5) this.bones.weaponD.scale.set(1, 1, 1);
 
     if (f.state !== 'collapse') this.twist();
     const aimW = !nl && (f.scoped || this.oneShot === 'shoot' || (alt && !(f.reload > 0)) || (nk && !(f.reload > 0) && f.state !== 'slap' && !ctx.select) || (dk && !(f.reload > 0) && !ctx.select && !ctx.won && !f.dead && this.oneShot !== 'taunt' && this.oneShot !== 'throw') || this.oneShot === 'cast' || this.oneShot === 'punch' || this.oneShot === 'punch2' || this.oneShot === 'slash' || this.oneShot === 'slash2' || f.state === 'tide' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'chant' || f.state === 'finale') ? 1 : 0;
     this.aimW = (this.aimW || 0) + (aimW - (this.aimW || 0)) * Math.min(1, dt * 14);
-    if (f.state === 'normal' || f.state === 'gesture' || f.state === 'tide' || f.state === 'shrine' || f.state === 'finale' || sliding) {
+    if (f.state === 'normal' || f.state === 'gesture' || f.state === 'tide' || f.state === 'shrine' || f.state === 'finale' || f.state === 'refuse' || f.state === 'think' || sliding) {
       const p = -f.pitch;
       if (nl) { this.spin('head', X, p * 0.55); }
       else { this.spin('spine', X, p * 0.5 * this.aimW); this.spin('chest', X, p * 0.5 * this.aimW); this.spin('neck', X, p * 0.3 * (1 - this.aimW)); this.spin('head', X, p * 0.4 * (1 - this.aimW)); }
@@ -252,7 +256,7 @@ export class Actor {
     // 受擊泛白
     this.flash = Math.max(0, this.flash - dt * 6);
     for (const m of this.meshes) if (m.material.emissive) m.material.emissive.setScalar(this.flash * 0.55);
-    for (const m of this.meshes) if (m.userData.glow) m.material.emissive.add(_g.copy(m.userData.glow).multiplyScalar(this.id === 'melody_support' ? micGlow(f) : 1));
+    for (const m of this.meshes) if (m.userData.glow) m.material.emissive.add(_g.copy(m.userData.glow).multiplyScalar(GLOW[this.id]?.(f) ?? 1));
   }
   boneWorld(name, out) { const b = this.bones[name]; if (!b) return out.copy(this.root.position); this.root.updateMatrixWorld(true); return out.setFromMatrixPosition(b.matrixWorld); }
 }
@@ -268,7 +272,7 @@ export class ViewModel {
     this.model = cloneSkinned(gltf.scene);
     this.pivot.add(this.model);
     this.bones = {};
-    this.model.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; const n = o.name + ' ' + (o.parent?.name || ''); const p = /[KJNFSDAIM]_(Arms|Gun|Pistol|Flash|AK|Deagle|Mark|Staff|Orb|Tonfa|Shield|Blade|MicGlow|Mic)/.exec(n)?.[0]; o.visible = !!p; if (p) (this.parts ??= []).push([p, o]); } });
+    this.model.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; const n = o.name + ' ' + (o.parent?.name || ''); const p = /[KJNFSDAIMG]_(Arms|Gun|Pistol|Flash|AK|Deagle|Mark|Staff|Orb|Tonfa|Shield|Blade|MicGlow|Mic|Rune)/.exec(n)?.[0]; o.visible = !!p; if (p) (this.parts ??= []).push([p, o]); } });
     this.pistol = false;
     this.eye = new THREE.Vector3(0, 1.66, 0.1);
     this.model.updateMatrixWorld(true);
@@ -300,13 +304,14 @@ export class ViewModel {
       else n = moving ? 'fp_run' : 'fp_idle';
     } else if (this.id === 'donk') n = this.one || (f.state === 'slide' ? 'fp_slide' : f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     else {
-      n = f.state === 'finale' ? 'fp_finale' : IRON[f.state] ? 'fp_' + IRON[f.state] : f.state === 'guard' ? 'fp_guard' : f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
+      n = f.state === 'finale' || f.state === 'refuse' || f.state === 'think' ? 'fp_' + f.state : IRON[f.state] ? 'fp_' + IRON[f.state] : f.state === 'guard' ? 'fp_guard' : f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     }
     this.layer.play(n, changed ? 0 : n === 'fp_aim' ? 0.04 : 0.07, 1, (this.fresh && n === this.one) || ((n === 'fp_reload' || n === 'fp_preload') && this.layer.name !== n)); this.fresh = false;
     this.layer.tick(dt); this.mixer.update(dt);
     if (this.id === 'niko' && alt && this.bones.weaponD && this.bones.weaponD.scale.x < 0.5) this.bones.weaponD.scale.set(1, 1, 1);
     if (this.id === 'donk') this.tilt = (this.tilt || 0) + ((f.state === 'slide' ? 0.17 : 0) - (this.tilt || 0)) * Math.min(1, dt * 16);      // 滑步拉槍：連開火時槍身也斜著
     if (this.id === 'melody_support') for (const [p, m] of this.parts) if (p === 'M_MicGlow') m.material.emissiveIntensity = micGlow(f);
+    if (this.id === 'defense_dragon') for (const [p, m] of this.parts) if (p === 'G_Rune') m.material.emissiveIntensity = knotGlow(f) * 1.4;
     if (this.id === 'arcane_mage') for (const [p, m] of this.parts) if (p === 'A_Orb' && m.material.emissiveIntensity !== undefined) m.material.emissiveIntensity = f.state === 'chant' ? 1.8 + 1.8 * Math.sin(performance.now() * 0.025) : 1.0;
     this.sway.x += (Math.max(-0.05, Math.min(0.05, look.x * 0.9)) - this.sway.x) * Math.min(1, dt * 10);
     this.sway.y += (Math.max(-0.05, Math.min(0.05, look.y * 0.9)) - this.sway.y) * Math.min(1, dt * 10);

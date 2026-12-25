@@ -14,6 +14,7 @@ const SHOT = {
   niko: [1.63, 0.5, 0.24, '#3b7d4c', '#08190e', 0xa8ffb8],
   iron_warrior: [1.68, 0.62, 0.24, '#8a6a48', '#120d0a', 0xffc48a, 0.04],
   melody_support: [1.6, 0.52, 0.22, '#2f6f86', '#0a1a22', 0x9fe8ff],
+  defense_dragon: [1.62, 0.6, 0.2, '#6a55a8', '#120d22', 0xd9c8ff],
   arcane_mage: [1.46, 0.64, 0.18, '#b82a2a', '#1c0810', 0xff9a52],
 };
 // 武器：[網格名稱, 轉正角度, 輸出寬高比]

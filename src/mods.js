@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '卡桑帝', melody_support: '旋律歌者' };
-const ALIAS = { gojo: 'jiyue', space_fighter: 'jiyue', spacefighter: 'jiyue', teacher: 'jiyue', frog: 'nailong', sniper: 'kangshen', rifler: 'niko', rusher: 'donk', entry_fragger: 'donk', unkillable_demon_king: 'faker', mage: 'faker', sukuna: 'slash_fighter', slasher: 'slash_fighter', slashfighter: 'slash_fighter', megumin: 'arcane_mage', arcanemage: 'arcane_mage', wizard: 'arcane_mage', '奧術法師': 'arcane_mage', '惠惠': 'arcane_mage', '法師': 'arcane_mage', ksante: 'iron_warrior', "k'sante": 'iron_warrior', ironwarrior: 'iron_warrior', tank: 'iron_warrior', '鋼鐵戰士': 'iron_warrior', '卡桑帝': 'iron_warrior', andylau: 'melody_support', andy_lau: 'melody_support', singer: 'melody_support', melody: 'melody_support', support: 'melody_support', '旋律歌者': 'melody_support', '劉德華': 'melody_support', '刘德华': 'melody_support', '天王': 'melody_support', '天王歌神': 'melody_support' };
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '卡桑帝', melody_support: '旋律歌者', defense_dragon: 'GPT娘' };
+const ALIAS = { gojo: 'jiyue', space_fighter: 'jiyue', spacefighter: 'jiyue', teacher: 'jiyue', frog: 'nailong', sniper: 'kangshen', rifler: 'niko', rusher: 'donk', entry_fragger: 'donk', unkillable_demon_king: 'faker', mage: 'faker', sukuna: 'slash_fighter', slasher: 'slash_fighter', slashfighter: 'slash_fighter', megumin: 'arcane_mage', arcanemage: 'arcane_mage', wizard: 'arcane_mage', '奧術法師': 'arcane_mage', '惠惠': 'arcane_mage', '法師': 'arcane_mage', ksante: 'iron_warrior', "k'sante": 'iron_warrior', ironwarrior: 'iron_warrior', tank: 'iron_warrior', '鋼鐵戰士': 'iron_warrior', '卡桑帝': 'iron_warrior', andylau: 'melody_support', andy_lau: 'melody_support', singer: 'melody_support', melody: 'melody_support', support: 'melody_support', '旋律歌者': 'melody_support', '劉德華': 'melody_support', '刘德华': 'melody_support', '天王': 'melody_support', '天王歌神': 'melody_support', dragon: 'defense_dragon', gpt: 'defense_dragon', gptgirl: 'defense_dragon', gpt_chan: 'defense_dragon', gptdragon: 'defense_dragon', 'gpt娘': 'defense_dragon', '防禦龍': 'defense_dragon' };
 
 // 技能鍵，順序與選角畫面的技能列相同；後面是可用的別名
 export const SKILLS = {
@@ -17,6 +17,7 @@ export const SKILLS = {
   niko: { primary: ['ak', 'lmb'], secondary: ['strafe', 'dash', 'rmb', 'shift'], e: ['deagle', 'ultimate'], passive: ['slap'] },
   iron_warrior: { primary: ['smash', 'quake', 'ntofo', 'lmb'], secondary: ['guard', 'ram', 'shield', 'dash', 'rmb', 'shift'], e: ['rage', 'allout', 'all_out', 'haul', 'ultimate'], passive: ['body', 'pride'] },
   melody_support: { primary: ['note', 'chord', 'song', 'lmb'], secondary: ['aegis', 'shield', 'ward', 'rmb', 'shift'], e: ['finale', 'encore', 'wave', 'charm', 'ultimate'], passive: ['trio', 'echo'] },
+  defense_dragon: { primary: ['token', 'burst', 'lmb'], secondary: ['refuse', 'shield', 'policy', 'tail', 'rmb', 'shift'], e: ['think', 'quota', 'domain', 'ultimate'], passive: ['guardrail', 'glide'] },
   arcane_mage: { primary: ['mbolt', 'bolt', 'missile', 'lmb'], secondary: ['blink', 'dash', 'rmb', 'shift'], e: ['meteor', 'explosion', 'ultimate'] },
 };
 // 特效配色鍵與別名
@@ -30,6 +31,7 @@ export const COLORS = {
   niko: { muzzle: [], tracer: [], hit: [], slap: [], steady: ['strafe'], afterimage: ['dash'] },
   iron_warrior: { blade: ['rage', 'allout', 'edge'], impact: ['smash', 'hit'], shock: ['quake', 'shockwave'], guard: ['shield', 'block'], afterimage: ['ram', 'dash', '殘影'] },
   melody_support: { note: ['bolt', '音符'], gold: ['chord', 'trail', '尾跡'], aegis: ['shield', 'ward', '護盾'], finale: ['wave', 'ultimate', '音浪'], charm: ['heart', '魅惑'], afterimage: ['dash', '殘影'] },
+  defense_dragon: { token: ['bolt', '能量針'], core: ['highlight', '亮部'], shield: ['refuse', 'policy', '護盾'], domain: ['think', 'field', '領域'] },
   arcane_mage: { bolt: ['mbolt', 'magic'], blink: ['rune', 'dash'], circle: ['chant', 'sigil'], explosion: ['meteor', 'blast', 'flame'], gold: ['ring', 'core'], afterimage: ['dash', 'blink'] },
 };
 const FIELDS = ['displayName', 'skillNames', 'vfxColors', 'quotes', 'glbBase64'];
@@ -113,7 +115,7 @@ export function parseMod(str) {
   let o; try { o = JSON.parse(str.replace(/^\ufeff/, '')); } catch { throw Error('不是有效的 JSON'); }
   if (!isObj(o)) throw Error('JSON 最外層必須是物件');
   const warnings = [], chars = {}, one = o.id ?? o.character ?? o.characterId ?? o.target;
-  const add = (k, v) => { const id = charId(k); if (!id) throw Error(`找不到角色「${String(k).slice(0, 24)}」，可用：nailong、kangshen、jiyue（space_fighter）、niko、faker、slash_fighter、donk、arcane_mage、iron_warrior、melody_support`); const c = readChar(id, v, warnings); if (Object.keys(c).length) chars[id] = { ...chars[id], ...c }; };
+  const add = (k, v) => { const id = charId(k); if (!id) throw Error(`找不到角色「${String(k).slice(0, 24)}」，可用：nailong、kangshen、jiyue（space_fighter）、niko、faker、slash_fighter、donk、arcane_mage、iron_warrior、melody_support、defense_dragon`); const c = readChar(id, v, warnings); if (Object.keys(c).length) chars[id] = { ...chars[id], ...c }; };
   if (typeof one === 'string') add(one, o);
   else if (isObj(o.characters)) for (const [k, v] of Object.entries(o.characters)) add(k, v);
   else if (Array.isArray(o.characters)) for (const v of o.characters) add(v?.id ?? v?.character ?? '', v);
@@ -124,8 +126,8 @@ export function parseMod(str) {
 
 // ───────── 模型 ─────────
 const CORE = /^(hips|spine|chest|neck|head|upperarm_[LR]|forearm_[LR]|hand_[LR]|thigh_[LR]|shin_[LR]|foot_[LR])$/;
-const WEAPON = /^(?:[KND]_(?:Gun|Pistol|Flash|AK|Deagle)|I_(?:Tonfa|Shield|Blade)|M_Mic(?:Glow)?)/;
-const partOf = o => [o.name, o.parent?.name || ''].find(n => /^([KJNFSDAIM]_|Body|Face)/.test(n)) || '';
+const WEAPON = /^(?:[KND]_(?:Gun|Pistol|Flash|AK|Deagle)|I_(?:Tonfa|Shield|Blade)|M_Mic(?:Glow)?|G_Rune)/;
+const partOf = o => [o.name, o.parent?.name || ''].find(n => /^([KJNFSDAIMG]_|Body|Face)/.test(n)) || '';
 
 /** 讓外部模型沿用原角色的動畫：缺的動畫、輔助骨、武器由原模型補上。回傳可直接取代原本的 gltf */
 export function adaptModel(id, gltf, base) {
@@ -153,8 +155,8 @@ export function adaptModel(id, gltf, base) {
   const mine = new Map();
   for (const c of gltf.animations) { const n = c.name.split('|').pop(); const t = c.tracks.filter(q => nodes.has(q.name.slice(0, q.name.lastIndexOf('.')))); if (t.length) mine.set(n, new THREE.AnimationClip(n, c.duration, t)); }
   const animations = base.animations.map(c => mine.get(c.name) || new THREE.AnimationClip(c.name, c.duration, c.tracks.filter(q => nodes.has(q.name.slice(0, q.name.lastIndexOf('.'))))));
-  const arms = id === 'nailong' || own.some(o => /^[KJNFSDAIM]_Arms/.test(partOf(o)));
-  if (!arms) warnings.push(`沒有名為 ${{ kangshen: 'K', jiyue: 'J', niko: 'N', faker: 'F', slash_fighter: 'S', donk: 'D', arcane_mage: 'A', iron_warrior: 'I', melody_support: 'M' }[id]}_Arms 的網格，第一人稱沿用原本的手`);
+  const arms = id === 'nailong' || own.some(o => /^[KJNFSDAIMG]_Arms/.test(partOf(o)));
+  if (!arms) warnings.push(`沒有名為 ${{ kangshen: 'K', jiyue: 'J', niko: 'N', faker: 'F', slash_fighter: 'S', donk: 'D', arcane_mage: 'A', iron_warrior: 'I', melody_support: 'M', defense_dragon: 'G' }[id]}_Arms 的網格，第一人稱沿用原本的手`);
   return { gltf: { scene, animations }, view: arms ? { scene, animations } : base, own, warnings };
 }
 export function disposeModel(q) {

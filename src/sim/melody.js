@@ -2,6 +2,7 @@
 // createMatch 把共用工具傳進來，這裡只讀寫角色狀態與發出 events
 import { forward, GATE_DAMAGE } from './defs.js';
 import { blocks } from './iron.js';
+import { refusing, thinking } from './dragon.js';
 
 const HOLD = { charge: 1, slamUp: 1, slamFall: 1, ram: 1, haul: 1, roar: 1, collapse: 1, dead: 1 };      // 霸體或已經倒地：吃傷害，不會被魅惑
 
@@ -95,7 +96,7 @@ export function createMelody({ match, world, fighters, emit, setState, hurt, hea
         if (d > w.go + q.r + 0.2 || d < was - 1.6 || (d > 1 && a > s.half + Math.atan(q.r / d)) || q.pos.y > w.pos.y + s.high || q.pos.y + q.h < w.pos.y - 1.4) continue;
         if (!heard({ x: w.pos.x, y: w.pos.y + 1.2, z: w.pos.z }, 1.2, q)) continue;
         const g = world.hasGate && world.gateHit(w.pos.x, w.pos.y + 1.2, w.pos.z, dx / d, (q.pos.y - w.pos.y) / d, dz / d, d) ? GATE_DAMAGE : 1;
-        const time = Math.min(s.charm[1], s.charm[0] + (w.big ? 0.2 : 0) + 0.15 * w.struck.length), hold = blocks(q, f, 'finale'), open = q.ghost <= 0 && q.shield <= 0 && q.safe <= 0;
+        const time = Math.min(s.charm[1], s.charm[0] + (w.big ? 0.2 : 0) + 0.15 * w.struck.length), hold = blocks(q, f, 'finale') || refusing(q, f, 'finale') || thinking(q), open = q.ghost <= 0 && q.shield <= 0 && q.safe <= 0;
         w.struck.push(q.index); if (open) w.range = Math.min(s.range + s.extendMax, w.range + s.extend);      // 每命中一人，音浪多走一段
         hurt(q, s.damage * g * (f.boss ? 1.1 : 1), f, 'finale', { x: (dx / d) * s.push, z: (dz / d) * s.push, y: 0 }, 'body', { x: q.pos.x - (dx / d) * q.r, y: q.pos.y + 1.15, z: q.pos.z - (dz / d) * q.r }, undefined, g < 1);
         if (open && !hold) charm(q, f, time);

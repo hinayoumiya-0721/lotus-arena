@@ -58,6 +58,13 @@ export const SKILL = {
     hard: { react: 0.17, lead: 0.92, noise: 0.02, noiseMove: 0.026, turn: 6.6, respond: 0.95, recover: 0.95, pause: 11, sound: 1.4, tol: 1, aimDelay: 0.12, near: 3.8, flee: 7, regain: 12, edgeFear: 0.7, range: 9.5, avert: 0.7, headP: 0.35, aegisP: 5, finaleP: 1.2 },
     shura: { react: 0.11, lead: 0.97, noise: 0.011, noiseMove: 0.015, turn: 8.2, respond: 0.98, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.04, near: 4.2, flee: 7, regain: 12, edgeFear: 0.75, range: 9.5, avert: 0.85, headP: 0.6, aegisP: 9, finaleP: 2 },
   },
+  // 防守反打：policyP 交拒答盾的反應、quotaP 開領域的積極度、headP 瞄頭機率
+  defense_dragon: {
+    easy: { react: 0.56, lead: 0.2, noise: 0.095, noiseMove: 0.105, turn: 2.3, respond: 0.15, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.75, aimDelay: 1.0, near: 2.4, flee: 3.5, regain: 6, edgeFear: 0.15, range: 7.5, avert: 0.05, headP: 0.02, policyP: 0.5, quotaP: 0.14 },
+    normal: { react: 0.33, lead: 0.55, noise: 0.044, noiseMove: 0.054, turn: 4.0, respond: 0.48, recover: 0.75, pause: 4.8, sound: 2.7, tol: 1.25, aimDelay: 0.42, near: 3.0, flee: 3.5, regain: 6, edgeFear: 0.45, range: 7, avert: 0.28, headP: 0.12, policyP: 1.5, quotaP: 0.4 },
+    hard: { react: 0.17, lead: 0.92, noise: 0.021, noiseMove: 0.027, turn: 6.5, respond: 0.92, recover: 0.95, pause: 11, sound: 1.4, tol: 1, aimDelay: 0.1, near: 3.6, flee: 3.5, regain: 6, edgeFear: 0.7, range: 7, avert: 0.65, headP: 0.3, policyP: 4.5, quotaP: 1.2 },
+    shura: { react: 0.11, lead: 0.97, noise: 0.011, noiseMove: 0.015, turn: 8.2, respond: 0.97, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.03, near: 4, flee: 3.5, regain: 6, edgeFear: 0.75, range: 7, avert: 0.85, headP: 0.55, policyP: 8, quotaP: 2 },
+  },
   // 重裝鬥士：guardP 舉盾的積極度、ramC 至少蓄到多少才撞、eP 每秒開狂怒的意願、eReach 多近才開
   iron_warrior: {
     easy: { react: 0.56, lead: 0.2, noise: 0.095, noiseMove: 0.1, turn: 2.4, respond: 0.15, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.75, aimDelay: 0.95, near: 2.4, flee: 3.5, regain: 6, edgeFear: 0.15, range: 4, avert: 0.05, guardP: 0.35, ramC: 0.2, eP: 0.12, eReach: 5 },
@@ -153,4 +160,32 @@ const MELODY = {
 for (const [k, levels] of Object.entries(MELODY)) for (const [lv, foes] of Object.entries(levels)) for (const [id, x] of Object.entries(foes)) {
   const H = HANDICAP[k][lv] ??= {}, weak = Math.exp(Math.abs(x)), keen = Math.max(0.4, Math.exp(-0.45 * Math.abs(x)));      // weak：變弱的一方、keen：變準的一方
   (H.melody_support ??= {})[id] = x > 0 ? weak : keen; (H[id] ??= {}).melody_support = x < 0 ? weak : keen;
+}
+
+/* 防禦龍對每個對手的微調：寫法同旋律歌者（正數越大防禦龍越弱、對手越準，負數相反）；修羅不調 */
+const DRAGON = {
+  edge: {
+    easy: { nailong: 0.6, kangshen: 1.8, jiyue: 0.28, niko: 1.27, faker: 0.43, slash_fighter: 0.95, donk: 2.4, arcane_mage: -0.15, iron_warrior: 0.08, melody_support: -0.04 },
+    normal: { nailong: 0.67, kangshen: 1.57, jiyue: 0.17, niko: 1.04, faker: 0.22, slash_fighter: 0.8, donk: 2.4, arcane_mage: -0.64, iron_warrior: -0.57, melody_support: -0.4 },
+    hard: { nailong: 0.8, kangshen: 0.97, jiyue: -0.09, niko: 0.88, faker: 0.4, slash_fighter: 0.86, donk: 2.32, arcane_mage: 0.69, iron_warrior: -1.33, melody_support: -0.35 },
+  },
+  flat: {
+    easy: { nailong: 0.62, kangshen: 1.56, jiyue: 0.27, niko: 1.1, faker: 0.47, slash_fighter: 0.87, donk: 1.96, arcane_mage: -0.37, iron_warrior: 0.28, melody_support: -0.04 },
+    normal: { nailong: 0.8, kangshen: 1.24, jiyue: 0.27, niko: 0.91, faker: 0.29, slash_fighter: 0.63, donk: 2.4, arcane_mage: -0.18, iron_warrior: 0.04, melody_support: -0.4 },
+    hard: { nailong: 0.8, kangshen: 0.36, jiyue: 0.35, niko: 0.63, faker: 0.15, slash_fighter: 0.89, donk: 1.2, arcane_mage: 0.84, iron_warrior: -0.33, melody_support: -0.33 },
+  },
+  sand: {
+    easy: { nailong: 0.48, kangshen: 1.53, jiyue: 0.13, niko: 1.16, faker: 0.43, slash_fighter: 0.89, donk: 1.92, arcane_mage: -0.33, iron_warrior: 0.3, melody_support: -0.1 },
+    normal: { nailong: 0.68, kangshen: 1.36, jiyue: 0.09, niko: 1.13, faker: 0.27, slash_fighter: 0.8, donk: 2.4, arcane_mage: -0.4, iron_warrior: -0.27, melody_support: -0.33 },
+    hard: { nailong: 0.8, kangshen: 0.8, jiyue: 0.2, niko: 0.95, faker: 0.3, slash_fighter: 0.89, donk: 1.69, arcane_mage: 0.84, iron_warrior: -0.96, melody_support: -0.36 },
+  },
+  rift: {
+    easy: { nailong: 0.58, kangshen: 1.6, jiyue: 0.37, niko: 1.16, faker: 0.4, slash_fighter: 0.91, donk: 1.82, arcane_mage: -0.35, iron_warrior: 0.36, melody_support: -0.2 },
+    normal: { nailong: 0.75, kangshen: 1.64, jiyue: 0.22, niko: 1.16, faker: 0.2, slash_fighter: 0.8, donk: 2.13, arcane_mage: 0, iron_warrior: 0, melody_support: -0.52 },
+    hard: { nailong: 0.92, kangshen: 0.86, jiyue: 0.2, niko: 0.89, faker: 0.11, slash_fighter: 0.77, donk: 1.3, arcane_mage: 1.07, iron_warrior: -0.25, melody_support: -0.49 },
+  },
+};
+for (const [k, levels] of Object.entries(DRAGON)) for (const [lv, foes] of Object.entries(levels)) for (const [id, x] of Object.entries(foes)) {
+  const H = HANDICAP[k][lv] ??= {}, weak = Math.exp(Math.abs(x)), keen = Math.max(0.4, Math.exp(-0.45 * Math.abs(x)));
+  (H.defense_dragon ??= {})[id] = x > 0 ? weak : keen; (H[id] ??= {}).defense_dragon = x < 0 ? weak : keen;
 }
