@@ -74,6 +74,10 @@ export const ICONS = {
   // 領域：神龕剪影與火焰
   shrine: svg(`<path d="M6 21h36l-4-6H10ZM12 24h24v16H12ZM18 29h12v11H18Z" fill="currentColor"/><path d="M3 16c9-3 14-5 21-8 7 3 12 5 21 8-7 2-14 2-21 0-7 2-14 2-21 0Z" fill="var(--i2)"/><path d="M10 42h28" stroke="var(--i2)" stroke-width="3.2" stroke-linecap="round"/>`),
   // 奧術法師：飛彈、閃爍符文、隕石核爆
+  smash: svg(`<path d="M9 6l9-3 15 27-9 5Z" fill="currentColor"/><path d="M24 35l9-5 5 9-9 5Z" fill="var(--i2)"/><path d="M28 6c7 2 12 7 14 14M31 13c3 1 5 3 6 6" fill="none" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/><path d="M4 43h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`),
+  bulwark: svg(`<path d="M6 6l14 4v34C10 39 6 31 6 20ZM42 6l-14 4v34c10-5 14-13 14-24Z" fill="currentColor"/><path d="M11 13l5 1.500v18c-4-4-5-8-5-13ZM37 13l-5 1.500v18c4-4 5-8 5-13Z" fill="var(--i2)"/>`),
+  rampage: svg(`<path d="M7 42C5 27 9 13 20 4c-1 9 0 14 3 20l-7 20ZM41 42c2-15-2-29-13-38 1 9 0 14-3 20l7 20Z" fill="var(--i2)"/><path d="M12 38c-1-10 1-18 5-25M36 38c1-10-1-18-5-25" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/><path d="M19 27l5-6 5 6-5 16Z" fill="currentColor"/>`),
+  ironbody: svg(`<path d="M24 4l17 7v12c0 10-7 17-17 21C14 40 7 33 7 23V11Z" fill="currentColor"/><path d="M24 12l10 4v8c0 6-4 10-10 13-6-3-10-7-10-13v-8Z" fill="var(--i2)"/><path d="M18 22h12M24 17v13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`),
   mbolt: svg(`<path d="M8 38c6-12 16-22 30-26-4 14-14 24-26 30Z" fill="currentColor"/><circle cx="34" cy="14" r="6.5" fill="var(--i2)"/><path d="M6 24l12-4M24 42l4-12" stroke="var(--i2)" stroke-width="2.6" stroke-linecap="round"/>`),
   blink: svg(`<circle cx="24" cy="24" r="15" fill="none" stroke="var(--i2)" stroke-width="3" stroke-dasharray="6 4"/><path d="m14 17 10 7-10 7M26 17l10 7-10 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`),
   meteor: svg(`<circle cx="24" cy="24" r="10" fill="var(--i2)"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8 8l6 6M34 34l6 6M40 8l-6 6M14 34l-6 6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`),
@@ -143,6 +147,12 @@ export const FACES = {
     <path d="M14 25c-2-14 6-22 18-22s20 8 18 22l-4-2-4-7-5 5-5-6-5 6-5-5-4 7Z" fill="#1a1c22"/>
     <path d="M20 28l9 2M44 28l-9 2" stroke="#181214" stroke-width="2.2"/><circle cx="25" cy="32" r="2.2" fill="#b81a28"/><circle cx="39" cy="32" r="2.2" fill="#b81a28"/>
     <path d="M26 42q6 3 12 0" fill="none" stroke="#8a4a44" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
+  // 鋼鐵戰士（算圖失敗時的備用圖）
+  iron_warrior: svg(`<rect width="64" height="64" fill="#2a1c12"/><path d="M0 0h40L18 64H0Z" fill="#6a4a30"/>
+    <path d="M2 66c2-13 12-19 30-19s28 6 30 19Z" fill="#59616e"/><path d="M4 60l14-12 4 18H4ZM60 60L46 48l-4 18h18Z" fill="#d08a3a"/>
+    <path d="M17 24c0-8 6-12 15-12s15 4 15 12v9c0 10-7 18-15 18s-15-8-15-18Z" fill="#7a4d33"/>
+    <path d="M17 34c3 3 6 2 9 1h12c3 1 6 2 9-1 0 11-6 19-15 19s-15-8-15-19Z" fill="#1c1310"/><path d="M15 26C13 11 21 5 32 5s19 6 17 21l-5-7H20Z" fill="#1c1310"/>
+    <path d="M20 28l9 2M44 28l-9 2" stroke="#1c1310" stroke-width="2.4"/><circle cx="25.500" cy="32" r="1.900" fill="#ffd9a0"/><circle cx="38.500" cy="32" r="1.900" fill="#ffd9a0"/>`, '0 0 64 64'),
   // 惠惠（算圖失敗時的備用圖）
   arcane_mage: svg(`<rect width="64" height="64" fill="#4a1018"/><path d="M0 0h40L18 64H0Z" fill="#7c1824"/>
     <path d="M8 66c2-11 10-15 24-15s22 4 24 15Z" fill="#b82a2a"/>
@@ -202,13 +212,16 @@ export const ART = {
   dismantle: art('b-red', `<g filter="url(#a-glow)"><path d="M6 52C18 18 36 9 58 7c-10 10-18 22-24 38-8 1-17 3-28 7Z" fill="url(#a-red)"/><path d="M10 54c9-18 22-30 42-40-12 12-21 24-27 40Z" fill="#ffe6ea"/></g><path d="M4 34l20-12M36 56l20-16" stroke="#ff5c72" stroke-width="2.6" stroke-linecap="round"/>`),
   cleave: art('b-dark', `<g filter="url(#a-glow)"><path d="M8 12l48 40M56 12L8 52" stroke="url(#a-red)" stroke-width="7.5" stroke-linecap="round"/><path d="M18 8l28 48" stroke="#ff4058" stroke-width="4.2" stroke-linecap="round"/></g><path d="M8 12l48 40M56 12L8 52" stroke="#180004" stroke-width="2.6" stroke-linecap="round"/>`),
   shrine: art('b-red', `<g filter="url(#a-glow)"><path d="M6 21c12-4 19-6 26-10 7 4 14 6 26 10-9 3-17 3-26 0-9 3-17 3-26 0Z" fill="#ff3b52"/></g><path d="M12 24h40l-4 4H16ZM16 28h32v22H16Z" fill="#180206" stroke="#ff223d" stroke-width="2"/><path d="M24 33h16v17H24Z" fill="url(#a-red)"/><path d="M8 54h48" stroke="#ff7a24" stroke-width="3.2" stroke-linecap="round"/>`),
+  smash: art('b-dark', `<g filter="url(#a-glow)"><path d="M12 8l13-3 18 34-13 7Z" fill="url(#a-gold)"/><path d="M36 7c10 3 17 10 20 20M40 17c4 1 7 4 8 8" fill="none" stroke="#ffb45a" stroke-width="3.600" stroke-linecap="round"/></g><path d="M30 46l13-7 6 11-13 7Z" fill="#fff3d8"/><path d="M6 57h22" stroke="#ffb45a" stroke-width="3" stroke-linecap="round"/>`),
+  bulwark: art('b-teal', `<g filter="url(#a-glow)"><path d="M8 8l20 6v44C14 51 8 41 8 27ZM56 8l-20 6v44c14-7 20-17 20-31Z" fill="url(#a-gold)"/></g><path d="M14 17l8 2.500v26c-6-6-8-11-8-19ZM50 17l-8 2.500v26c6-6 8-11 8-19Z" fill="#2a1c12"/>`),
+  rampage: art('b-red', `<g filter="url(#a-glow)"><path d="M9 57C6 36 12 17 27 5c-2 12 0 19 4 27l-9 27ZM55 57c3-21-3-40-18-52 2 12 0 19-4 27l9 27Z" fill="url(#a-gold)"/></g><path d="M16 50c-1-13 1-23 6-32M48 50c1-13-1-23-6-32" fill="none" stroke="#fff8e4" stroke-width="2.800" stroke-linecap="round"/><path d="M26 37l6-8 6 8-6 21Z" fill="#fff3d8"/>`),
   mbolt: art('b-teal', `<g filter="url(#a-glow)"><path d="M10 50c8-18 22-32 42-38-6 20-20 34-38 42Z" fill="url(#a-gold)"/><circle cx="46" cy="18" r="9" fill="#ff5a2a"/></g><circle cx="46" cy="18" r="5" fill="#fff6dc"/>`),
   blink: art('b-dark', `<g filter="url(#a-glow)" fill="none" stroke="url(#a-teal)"><circle cx="32" cy="32" r="21" stroke-width="2.5" stroke-dasharray="8 5"/><path d="m18 22 14 10-14 10M32 22l14 10-14 10" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`),
   meteor: art('b-red', `<g filter="url(#a-glow)"><circle cx="32" cy="32" r="16" fill="url(#a-gold)"/><path d="M32 4v12M32 48v12M4 32h12M48 32h12M12 12l8 8M44 44l8 8M52 12l-8 8M20 44l-8 8" stroke="#ffd26a" stroke-width="3.8" stroke-linecap="round"/></g><circle cx="32" cy="32" r="9" fill="#fff8e4"/>`),
 };
 export const HP_ICON = svg('<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13Z" fill="currentColor"/>');
 // 電腦版 HUD 佈局：cs＝射擊遊戲式，lol＝MOBA 式；沒列出的角色與觸控裝置用原本的佈局
-export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol' };
-export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e' };
+export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol' };
+export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e' };
 
 export const icon = (name) => ICONS[name] || '';

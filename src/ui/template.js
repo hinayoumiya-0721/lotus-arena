@@ -2,23 +2,27 @@
 import shotLotus from '../../assets/map-lotus.webp';
 import shotShinjuku from '../../assets/map-shinjuku.webp';
 import shotSand from '../../assets/map-sand.webp';
+import shotRift from '../../assets/map-rift.webp';
 import shotTraining from '../../assets/map-training.webp';
 import { MID_HTML, MATCH_HTML, STAT_HTML, NOTICE_HTML } from '../ui-match.js';
 import { LOBBY_HTML } from '../ui-lobby.js';
+import { ACTIONS, keyName } from '../keys.js';
 import { ICONS, lotus } from './icons.js';
 import { MODES, TRAITS, TRAIN_MAPS, DUMMIES, DIFFS, CHAR_IDS, CHARS } from './content.js';
 
 // ───────────────────────── 範本 ─────────────────────────
-export const kbds = (keys) => `<span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>`;
+// data-k 記住預設鍵名，改鍵時只要重寫文字
+export const kbd = (k) => `<kbd data-k="${k}">${keyName(k)}</kbd>`;
+export const kbds = (keys) => `<span class="keys">${keys.map(kbd).join('')}</span>`;
 
 // 地圖橫幅：遊戲場景的實拍縮圖
-const MAP_ART = Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, sand_citadel: shotSand, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`]));
+const MAP_ART = Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, sand_citadel: shotSand, emerald_rift: shotRift, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`]));
 export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2', '電腦']];   // f1、f2 只用在大亂鬥
 
 const barHTML = (who) => `<div class="fighter ${who}"><div class="face"></div>
   <div class="info"><div class="line"><strong class="name"></strong><span class="tag"></span><span class="hpn"><b>0</b><i>/ 0</i></span></div>
   <div class="bar"><div class="trail"></div><div class="fill"></div><div class="seg"></div></div>
-  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st chant">詠唱中</span><span class="st exhausted">魔力耗盡⋯⋯</span></div></div></div>`;
+  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st hide">草叢隱身</span><span class="st lost">不見蹤影</span><span class="st chant">詠唱中</span><span class="st guard">舉盾</span><span class="st rage">狂怒</span><span class="st exhausted">魔力耗盡⋯⋯</span></div></div></div>`;
 
 export const TEMPLATE = `
 <div class="hud" aria-hidden="true">
@@ -37,14 +41,14 @@ export const TEMPLATE = `
   <div class="arcs">${'<svg class="arc" viewBox="-100 -100 200 200" focusable="false"><path d="M-46-80A92 92 0 0 1 46-80 130 130 0 0 0-46-80Z"/></svg>'.repeat(4)}</div>
   <div class="blind"></div>
   <div class="top">${barHTML('me')}${MID_HTML}${barHTML('foe')}</div>
-  <div class="prompt"><kbd>F</kbd><span></span></div>
+  <div class="prompt">${kbd('F')}<span></span></div>
   <div class="lockhint">點一下畫面，鎖定滑鼠視角</div>
   <div class="dockhud"><div class="buffed">${ICONS.gesture}<span>下一發狙擊增傷</span></div><div class="slots"></div></div>
   <div class="skin"></div>
   <div class="tr"><p class="tt">訓練場</p>
     <div class="ts"><div class="big"><small>連段傷害</small><b data-t="sum">0</b></div><div><small>連擊</small><b data-t="n">0</b></div><div><small>最近一擊</small><b data-t="last">0</b></div><div><small>每秒傷害</small><b data-t="dps">0</b></div><div><small>最高連段</small><b data-t="best">0</b></div><div><small>距離</small><b data-t="dist">0</b></div></div>
-    <ul><li><kbd>X</kbd>木樁<em data-t="dummy"></em></li><li><kbd>C</kbd>無限技能<em data-t="noCd"></em></li><li><kbd>T</kbd>重設位置</li></ul></div>
-  <div class="hints"><span><kbd>V</kbd>切換視角</span><span><kbd>Esc</kbd>暫停</span></div>
+    <ul><li>${kbd('X')}木樁<em data-t="dummy"></em></li><li>${kbd('C')}無限技能<em data-t="noCd"></em></li><li>${kbd('T')}重設位置</li></ul></div>
+  <div class="hints"><span>${kbd('V')}切換視角</span><span><kbd>Esc</kbd>暫停</span></div>
 </div>
 ${MATCH_HTML}
 <section class="scr sel" aria-label="選擇角色與地圖">
@@ -58,7 +62,7 @@ ${MATCH_HTML}
   <div class="rp"><p class="role"></p><h2></h2>
     <dl class="traits">${TRAITS.map((n) => `<div><dt>${n}</dt><dd aria-label=""><i></i><i></i><i></i><i></i><i></i></dd></div>`).join('')}</dl>
     <div class="skills" role="tablist" aria-label="介紹與技能"></div>
-    <div class="about" id="vs-about" role="tabpanel"><h3><b></b><span></span></h3><p></p></div></div>
+    <div class="about" id="vs-about" role="tabpanel"><h3><b></b><span></span></h3><p class="say"></p><p></p></div></div>
   <div class="mt">
     <div class="duel" role="tablist" aria-label="選擇哪一邊">${SIDES.map(([v, n]) => `<button type="button" role="tab" id="vs-tab-${v}" aria-controls="vs-roster" data-side="${v}"><span class="fc"></span><span class="tx"><small>${n}</small><b></b></span></button>`).join('')}<i class="vs">VS</i></div>
     <button class="lk reroll" type="button" data-do="reroll">隨機換一批對手</button>
@@ -99,7 +103,8 @@ ${MATCH_HTML}
       <div class="mfile" hidden><span></span><button class="btn" type="button" data-do="mpick"><span>換音檔</span></button></div>
       <input type="file" accept="audio/*" class="mpick" hidden>
     </div></div>
-  <div class="col-b"><h3>操控方式：<span class="kc"></span></h3><table><tbody></tbody></table></div>
+  <div class="col-b"><div class="kh2"><h3><b>操控方式：<span class="kc"></span></b><b class="kt">自訂按鍵</b></h3><button class="btn" type="button" data-do="keys"><span>自訂按鍵</span></button><button class="btn kreset" type="button" data-do="kreset"><span>全部還原</span></button></div><table><tbody></tbody></table>
+    <div class="keyed"><p class="kmsg" role="status"></p>${['移動', '戰鬥', '其他'].map((g) => `<h4>${g}</h4><div class="kg">${ACTIONS.filter((a) => a[3] === g).map(([id, n]) => `<div class="kr"><span>${n}</span><button type="button" class="kb" data-bind="${id}" aria-label="${n}"></button></div>`).join('')}</div>`).join('')}</div></div>
 </div></section>
 <section class="scr load" aria-label="載入中"><div class="bloom">${lotus(12)}</div><div class="lt"><b>0%</b><span role="status">載入中</span></div></section>`;
 // 訊息與直向提示獨立一層，不被觸控鈕蓋住

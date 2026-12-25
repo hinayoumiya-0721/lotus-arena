@@ -38,7 +38,7 @@ export function frame(dt) {
     for (const m of menuActors) {
       const p = MENU[G.map];
       still.state = m.id === 'kangshen' && (G.menuPick % 5) < 1.15 && G.menuPick > 0.3 ? 'gesture' : 'normal';
-      m.update(dt, still, p.x, 0, p.z, -Math.PI / 2 + 0.12, { won: m.id === 'nailong', select: true });
+      m.update(dt, still, p.x, p.y || 0, p.z, -Math.PI / 2 + 0.12, { won: m.id === 'nailong', select: true });
     }
     fx.update(dt, camera); stage.update(dt, null, camera); draw(false);
     return;

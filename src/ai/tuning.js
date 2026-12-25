@@ -51,6 +51,13 @@ export const SKILL = {
     hard: { react: 0.18, lead: 0.9, noise: 0.024, noiseMove: 0.032, turn: 6.2, respond: 0.9, recover: 0.95, pause: 11, sound: 1.4, tol: 1.0, aimDelay: 0.18, near: 3.8, flee: 3.5, regain: 6, edgeFear: 0.65, range: 5.5, avert: 0.6, dashP: 1.0, shrineP: 0.85 },
     shura: { react: 0.12, lead: 0.96, noise: 0.013, noiseMove: 0.018, turn: 8.0, respond: 0.96, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.05, near: 4.2, flee: 3.5, regain: 6, edgeFear: 0.7, range: 5.5, avert: 0.8, dashP: 1.8, shrineP: 1.5 },
   },
+  // 重裝鬥士：guardP 舉盾的積極度、ramC 至少蓄到多少才撞、eP 每秒開狂怒的意願、eReach 多近才開
+  iron_warrior: {
+    easy: { react: 0.56, lead: 0.2, noise: 0.095, noiseMove: 0.1, turn: 2.4, respond: 0.15, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.75, aimDelay: 0.95, near: 2.4, flee: 3.5, regain: 6, edgeFear: 0.15, range: 4, avert: 0.05, guardP: 0.35, ramC: 0.2, eP: 0.12, eReach: 5 },
+    normal: { react: 0.33, lead: 0.55, noise: 0.045, noiseMove: 0.055, turn: 4.0, respond: 0.48, recover: 0.75, pause: 4.8, sound: 2.7, tol: 1.3, aimDelay: 0.4, near: 3, flee: 3.5, regain: 6, edgeFear: 0.4, range: 3.5, avert: 0.25, guardP: 0.8, ramC: 0.35, eP: 0.4, eReach: 5.6 },
+    hard: { react: 0.18, lead: 0.9, noise: 0.022, noiseMove: 0.028, turn: 6.6, respond: 0.9, recover: 0.95, pause: 11, sound: 1.4, tol: 1.05, aimDelay: 0.1, near: 3.8, flee: 3.5, regain: 6, edgeFear: 0.6, range: 3, avert: 0.55, guardP: 1.6, ramC: 0.45, eP: 1, eReach: 6 },
+    shura: { react: 0.12, lead: 0.96, noise: 0.012, noiseMove: 0.016, turn: 8.2, respond: 0.96, recover: 0.98, pause: 16, sound: 0.9, tol: 0.95, aimDelay: 0.03, near: 4.2, flee: 3.5, regain: 6, edgeFear: 0.7, range: 3, avert: 0.8, guardP: 2.4, ramC: 0.5, eP: 1.8, eReach: 6.2 },
+  },
   // 奧術法師：中遠距離風箏騷擾、防禦閃爍、安全處詠唱核爆（blinkP 被貼身閃爍機率、meteorP 每秒嘗試詠唱意願）
   arcane_mage: {
     easy: { react: 0.56, lead: 0.22, noise: 0.095, noiseMove: 0.115, turn: 2.3, respond: 0.18, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.7, aimDelay: 1.2, near: 4.5, flee: 7.5, regain: 12, edgeFear: 0.2, range: 14, avert: 0.05, blinkP: 0.3, meteorP: 0.25 },
@@ -80,4 +87,35 @@ export const HANDICAP = {
     normal: { kangshen: { nailong: 0.65 }, jiyue: { kangshen: 5, niko: 3, faker: 3 }, faker: { kangshen: 4.7, niko: 3.7 }, slash_fighter: { nailong: 0.45, kangshen: 6, jiyue: 1.25, niko: 3.2 } },
     hard: { kangshen: { nailong: 2 }, jiyue: { nailong: 3.5, kangshen: 3.2, niko: 3.4 }, niko: { nailong: 3.2 }, faker: { slash_fighter: 2.5 }, slash_fighter: { kangshen: 6, niko: 1.9 } },
   },
+  // 只給召喚峽谷（emerald_rift）：九個角色兩兩獨立調過，全部列出（含 1），不沿用 flat；修羅沒列，沿用 flat
+  rift: {
+    easy: { iron_warrior: { nailong: 1, kangshen: 4.48, jiyue: 1, niko: 1.45, faker: 1, slash_fighter: 3.59, donk: 1.49, arcane_mage: 1 }, nailong: { iron_warrior: 12.18, kangshen: 1, jiyue: 1, niko: 2.36, faker: 1, slash_fighter: 12.18, donk: 1, arcane_mage: 1 }, kangshen: { iron_warrior: 1, nailong: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1 }, jiyue: { iron_warrior: 1.77, nailong: 1.27, kangshen: 1.82, niko: 2.72, faker: 1, slash_fighter: 1, donk: 2.12, arcane_mage: 1 }, niko: { iron_warrior: 1, nailong: 1, kangshen: 1.65, jiyue: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1 }, faker: { iron_warrior: 1.9, nailong: 2.01, kangshen: 1.82, jiyue: 1, niko: 1.82, slash_fighter: 1.52, donk: 3.7, arcane_mage: 1 }, slash_fighter: { iron_warrior: 1, nailong: 1, kangshen: 4.77, jiyue: 1, niko: 2.28, faker: 1, donk: 1.25, arcane_mage: 1 }, donk: { iron_warrior: 1, nailong: 1, kangshen: 2.52, jiyue: 1, niko: 1.76, faker: 1, slash_fighter: 1, arcane_mage: 1 }, arcane_mage: { iron_warrior: 4.62, nailong: 3.32, kangshen: 3, jiyue: 2.3, niko: 3, faker: 2.72, slash_fighter: 2.55, donk: 4.31 } },
+    normal: { iron_warrior: { nailong: 1, kangshen: 2.4, jiyue: 1, niko: 1, faker: 1, slash_fighter: 4.31, donk: 3.49, arcane_mage: 1 }, nailong: { iron_warrior: 12.18, kangshen: 3, jiyue: 1, niko: 1, faker: 1, slash_fighter: 12.18, donk: 1, arcane_mage: 1 }, kangshen: { iron_warrior: 1, nailong: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1 }, jiyue: { iron_warrior: 1.82, nailong: 1.54, kangshen: 6.8, niko: 2.72, faker: 1, slash_fighter: 1.17, donk: 2.04, arcane_mage: 1 }, niko: { iron_warrior: 1.87, nailong: 1.28, kangshen: 1.1, jiyue: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1 }, faker: { iron_warrior: 3.79, nailong: 3.32, kangshen: 4.77, jiyue: 2.01, niko: 5.08, slash_fighter: 1.95, donk: 3.26, arcane_mage: 1 }, slash_fighter: { iron_warrior: 1, nailong: 1, kangshen: 9.03, jiyue: 1, niko: 1.65, faker: 1, donk: 1.73, arcane_mage: 1 }, donk: { iron_warrior: 1, nailong: 1.49, kangshen: 3.11, jiyue: 1, niko: 1.28, faker: 1, slash_fighter: 1, arcane_mage: 1 }, arcane_mage: { iron_warrior: 8.52, nailong: 7.81, kangshen: 6.69, jiyue: 1.58, niko: 12.18, faker: 1.15, slash_fighter: 2.94, donk: 3.57 } },
+    hard: { iron_warrior: { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 6.05, donk: 4.28, arcane_mage: 1 }, nailong: { iron_warrior: 10.31, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 12.18, donk: 1, arcane_mage: 1 }, kangshen: { iron_warrior: 1.32, nailong: 1.79, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1.7 }, jiyue: { iron_warrior: 2.12, nailong: 3.89, kangshen: 4.95, niko: 1.58, faker: 1, slash_fighter: 1, donk: 1.71, arcane_mage: 2.07 }, niko: { iron_warrior: 2.09, nailong: 3.96, kangshen: 1, jiyue: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1 }, faker: { iron_warrior: 4.81, nailong: 9.15, kangshen: 3.14, jiyue: 2.43, niko: 2.98, slash_fighter: 3.96, donk: 1, arcane_mage: 3.79 }, slash_fighter: { iron_warrior: 1, nailong: 1, kangshen: 7.39, jiyue: 1.2, niko: 1.95, faker: 1, donk: 1, arcane_mage: 1 }, donk: { iron_warrior: 1, nailong: 3.28, kangshen: 5.41, jiyue: 1, niko: 2.72, faker: 1.17, slash_fighter: 1.11, arcane_mage: 1.89 }, arcane_mage: { iron_warrior: 10.31, nailong: 12.18, kangshen: 1, jiyue: 1, niko: 1.95, faker: 1, slash_fighter: 1, donk: 1 } },
+    shura: {},
+  },
 };
+
+/* 鋼鐵戰士對每個對手的微調：正數 = 鋼鐵戰士的倍率、負數 = 對手的倍率（都是越大越弱）。用同一套對戰抽樣調出，載入時併進 HANDICAP */
+const IRON = {
+  edge: {
+    easy: { kangshen: 5.75, jiyue: 1.28, niko: 2.72, slash_fighter: 4.48, donk: 2.12, arcane_mage: -2.72 },
+    normal: { kangshen: 5.75, jiyue: -1.65, faker: -1.65, slash_fighter: 5.08, donk: 4.48, arcane_mage: -4.48 },
+    hard: { nailong: 1.65, kangshen: 4.48, jiyue: -2.12, niko: -2.12, faker: -2.72, slash_fighter: 6.52, donk: 5.75 }, shura: {},
+  },
+  flat: {
+    easy: { nailong: -4.48, kangshen: 5.75, jiyue: -1.13, niko: 2.72, slash_fighter: 3.49, donk: 2.12, arcane_mage: -3.49 },
+    normal: { nailong: -6.52, niko: -2.4, faker: -2.12, slash_fighter: 3.49, donk: 3.49, arcane_mage: -6.52 },
+    hard: { kangshen: -1.65, jiyue: -2.12, niko: -2.72, faker: -4.48, slash_fighter: 6.52, donk: 4.48 }, shura: {},
+  },
+  sand: {
+    easy: { nailong: -4.48, kangshen: 3.96, niko: 1.65, slash_fighter: 3.49, donk: 1.65, arcane_mage: -5.08 },
+    normal: { nailong: -6.52, kangshen: 1.87, niko: -2.4, faker: -2.72, slash_fighter: 4.48, donk: 3.49, arcane_mage: -6.52 },
+    hard: { nailong: -2.72, kangshen: -1.65, jiyue: -2.72, niko: -2.4, faker: -6.52, slash_fighter: 5.75, donk: 4.48, arcane_mage: -6.52 },
+  },
+};
+for (const [k, levels] of Object.entries(IRON)) for (const [lv, foes] of Object.entries(levels)) for (const id of k === 'sand' ? Object.keys(foes) : Object.keys(SKILL)) {
+  if (id === 'iron_warrior') continue;
+  const v = foes[id] ?? 1, H = HANDICAP[k][lv] ??= {};
+  (H.iron_warrior ??= {})[id] = Math.max(1, v); (H[id] ??= {}).iron_warrior = Math.max(1, -v);
+}

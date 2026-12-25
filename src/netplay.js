@@ -1,28 +1,30 @@
 // 線上對戰的封包：房主把戰況壓成快照，客方驗證後還原並插值。純資料處理，不碰畫面
 import { DEFS, emptyIntent } from './sim.js';
+import { inBrush } from './sim/rift.js';
 
 const r3 = v => Math.round(v * 1000) / 1000, isNum = v => typeof v === 'number' && Number.isFinite(v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const STATES = ['normal', 'charge', 'slamUp', 'slamFall', 'slamLand', 'dash', 'gesture', 'stun', 'dead', 'slap', 'tide', 'wall', 'cleave', 'shrine', 'slide', 'chant', 'collapse'];
-const NUMS = ['hp', 't', 'charge', 'buff', 'fireBuf', 'stun', 'air', 'ammo', 'reload', 'swapT', 'busy', 'throwT', 'blind', 'blindMax', 'slapCd', 'shield', 'ghost', 'slow', 'steady', 'still', 'heat', 'sinceShot', 'sincePunch', 'sinceHurt', 'chain', 'chainT', 'dealt', 'kills', 'lives', 'safe', 'frenzy', 'ramp', 'rampT', 'collapseT', 'chantMax'];
+const STATES = ['normal', 'charge', 'slamUp', 'slamFall', 'slamLand', 'dash', 'gesture', 'stun', 'dead', 'slap', 'tide', 'wall', 'cleave', 'shrine', 'slide', 'chant', 'collapse', 'guard', 'ram', 'quake', 'haul', 'roar'];
+const NUMS = ['hp', 't', 'charge', 'buff', 'fireBuf', 'stun', 'air', 'ammo', 'reload', 'swapT', 'busy', 'throwT', 'blind', 'blindMax', 'slapCd', 'shield', 'ghost', 'slow', 'steady', 'still', 'heat', 'sinceShot', 'sincePunch', 'sinceHurt', 'chain', 'chainT', 'dealt', 'kills', 'lives', 'safe', 'frenzy', 'ramp', 'rampT', 'collapseT', 'chantMax', 'step', 'rage', 'reveal'];
 const FLAGS = ['onGround', 'dead', 'scoped', 'falling', 'gone', 'gliding'];
 const CDS = ['primary', 'secondary', 'e', 'g', 'p'];
 const weaponsOf = f => f.id === 'kangshen' ? ['sniper', 'pistol'] : f.id === 'niko' ? ['ak', 'deagle'] : f.id === 'donk' ? ['ak'] : [null];
 
 // ── 輸入（客方 → 房主）──
 const EDGE = ['primaryPressed', 'primaryReleased', 'secondaryPressed', 'shiftPressed', 'ePressed', 'fPressed', 'gPressed', 'rPressed', 'swapPressed'];
+const HOLD2 = 4 << EDGE.length;      // 次要鍵按住中
 export const newInput = () => ({ ...emptyIntent(), fresh: false, live: false });      // live：收到過對手的輸入
 // 把一格的操作併進待送的封包；按下、放開這類瞬間動作不會因為降低傳送頻率而漏掉
 export function mergeInput(out, it) {
-  out.mx = it.mx; out.my = it.my; out.yaw = it.yaw; out.pitch = it.pitch; out.primary = it.primary; out.jump = out.jump || it.jump;
+  out.mx = it.mx; out.my = it.my; out.yaw = it.yaw; out.pitch = it.pitch; out.primary = it.primary; out.secondary = it.secondary; out.jump = out.jump || it.jump;
   for (const k of EDGE) if (it[k]) { out[k] = true; out.fresh = true; }
   if (it.slot) { out.slot = it.slot; out.fresh = true; }
 }
-export function packInput(i) { let bits = (i.jump ? 1 : 0) | (i.primary ? 2 : 0); EDGE.forEach((k, n) => { if (i[k]) bits |= 4 << n; }); return [r3(i.mx), r3(i.my), r3(i.yaw), r3(i.pitch), bits, i.slot | 0]; }
+export function packInput(i) { let bits = (i.jump ? 1 : 0) | (i.primary ? 2 : 0); EDGE.forEach((k, n) => { if (i[k]) bits |= 4 << n; }); if (i.secondary) bits |= HOLD2; return [r3(i.mx), r3(i.my), r3(i.yaw), r3(i.pitch), bits, i.slot | 0]; }
 export function readInput(v, into) {
   if (!Array.isArray(v) || v.length !== 6 || !v.every(isNum)) return false;
   let [mx, my, yaw, pitch, bits, slot] = v; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
-  into.live = true; into.mx = mx; into.my = my; into.yaw = wrap(yaw); into.pitch = clamp(pitch, -1.5, 1.5); into.primary = !!(bits & 2);
+  into.live = true; into.mx = mx; into.my = my; into.yaw = wrap(yaw); into.pitch = clamp(pitch, -1.5, 1.5); into.primary = !!(bits & 2); into.secondary = !!(bits & HOLD2);
   into.jump = into.jump || !!(bits & 1); into.held = !!(bits & 1);
   EDGE.forEach((k, n) => { if (bits & (4 << n)) into[k] = true; });
   if (Number.isInteger(slot) && slot >= 1 && slot <= 4) into.slot = slot;
@@ -49,6 +51,7 @@ export function packState(m, now) {
     r: (m.runes || []).map(b => [b.id, b.owner, r3(b.t), ...xyz(b.pos), r3(b.radius)]),
     cp: m.fighters.map(f => xyz(f.castPos || f.pos)),
     d: m.world.doors.map(d => [r3(d.angle), d.turning ? 1 : 0]), c: [...gone],
+    ...(m.plants.length ? { pl: m.plants.map(p => r3(p.t)), hb: m.balls.map(b => [b.id, r3(b.x), r3(b.y), r3(b.z), r3(b.t)]) } : {}),
   };
 }
 const rows = (v, n, max) => Array.isArray(v) && v.length <= max && v.every(q => Array.isArray(q) && q.length === n && q.every(isNum));
@@ -58,6 +61,7 @@ export function validState(s, m) {
     && rows(s.o, 9, 40) && rows(s.n, 9, 20) && rows(s.w, 6, 12) && rows(s.b, 7, 12) && [s.o, s.n, s.w, s.b].every(l => l.every(q => m.fighters[q[1]]))
     && (!s.r || (rows(s.r, 7, 12) && s.r.every(q => m.fighters[q[1]])))
     && (!s.cp || (rows(s.cp, 3, 4) && s.cp.length === m.fighters.length))
+    && (!m.plants.length ? s.pl === undefined : Array.isArray(s.pl) && s.pl.length === m.plants.length && s.pl.every(isNum) && rows(s.hb, 5, 24))
     && rows(s.d, 2, 8) && s.d.length === m.world.doors.length && Array.isArray(s.c) && s.c.length <= 16 && s.c.every(Number.isInteger);
 }
 
@@ -106,6 +110,8 @@ export function createReplica(match, mine) {
       match.walls = moving(a.b, b.b, t, (q, pos) => ({ id: q[0], owner: q[1], go: q[2], pos, yaw: q[6] })).filter(q => DEFS[match.fighters[q.owner].id].wall);
       if (b.r) match.runes = b.r.filter(q => DEFS[match.fighters[q[1]].id].rune).map(q => ({ id: q[0], owner: q[1], t: q[2], pos: { x: q[3], y: q[4], z: q[5] }, radius: q[6] }));
       if (b.cp) b.cp.forEach((cp, i) => { const f = match.fighters[i]; if (f) { f.castPos.x = cp[0]; f.castPos.y = cp[1]; f.castPos.z = cp[2]; } });
+      if (b.pl) { b.pl.forEach((t2, i) => { match.plants[i].t = t2; }); match.balls = b.hb.map(q => ({ id: q[0], x: q[1], y: q[2], z: q[3], t: q[4] })); }
+      if (match.world.layout.brushes) for (const f of match.fighters) f.brush = f.dead ? -1 : inBrush(match.world.layout, f.pos);
       match.world.doors.forEach((d, i) => { d.angle = a.d[i][0] + wrap(b.d[i][0] - a.d[i][0]) * t; d.turning = !!b.d[i][1]; });
       const have = new Set(match.world.boxes.map(q => q.brk)), all = new Set(match.world.layout.boxes.map(q => q.brk).filter(q => q >= 0)), diff = [];
       for (const id of all) if (last.c.includes(id) === have.has(id)) diff.push([id, last.c.includes(id)]);
@@ -115,7 +121,7 @@ export function createReplica(match, mine) {
 }
 
 // ── 事件：只放行已知種類，數值與字串都重新整理過 ──
-const EVENTS = new Set(['jump', 'land', 'charge', 'bellyHit', 'bonk', 'slamUp', 'slamLand', 'scope', 'charged', 'shot', 'pistol', 'swap', 'reload', 'windup', 'bounce', 'flashbang', 'blinded', 'castStart', 'cast', 'orbHit', 'shield', 'blocked', 'tideStart', 'punch', 'well', 'wellEnd', 'heal', 'tide', 'tideHit', 'edge', 'beam', 'taunt', 'wallStart', 'wall', 'wallHit', 'wallEnd', 'evaded', 'ak', 'deagle', 'strafe', 'steady', 'deagleDraw', 'slap', 'break', 'dash', 'gesture', 'buff', 'buffEnd', 'door', 'hurt', 'falling', 'abyss', 'death', 'slashStart', 'slash', 'cleaveHit', 'shrineStart', 'shrine', 'shrineCut', 'fugaDraw', 'fuga', 'fugaHit', 'gate', 'bomb', 'spray', 'slide', 'frenzy', 'rune', 'runeEnd', 'chantStart', 'interrupted', 'explosion', 'collapse']);
+const EVENTS = new Set(['jump', 'land', 'charge', 'bellyHit', 'bonk', 'slamUp', 'slamLand', 'scope', 'charged', 'shot', 'pistol', 'swap', 'reload', 'windup', 'bounce', 'flashbang', 'blinded', 'castStart', 'cast', 'orbHit', 'shield', 'blocked', 'tideStart', 'punch', 'well', 'wellEnd', 'heal', 'tide', 'tideHit', 'edge', 'beam', 'taunt', 'wallStart', 'wall', 'wallHit', 'wallEnd', 'evaded', 'ak', 'deagle', 'strafe', 'steady', 'deagleDraw', 'slap', 'break', 'dash', 'gesture', 'buff', 'buffEnd', 'door', 'hurt', 'falling', 'abyss', 'death', 'slashStart', 'slash', 'cleaveHit', 'shrineStart', 'shrine', 'shrineCut', 'fugaDraw', 'fuga', 'fugaHit', 'gate', 'bomb', 'spray', 'slide', 'frenzy', 'rune', 'runeEnd', 'chantStart', 'interrupted', 'explosion', 'collapse', 'swing', 'smash', 'quake', 'guard', 'guardFull', 'ram', 'ramHit', 'ramWall', 'haul', 'grab', 'haulHit', 'roar', 'rage', 'rageEnd', 'cone', 'fruit', 'launch', 'sprout', 'ping']);
 export const packEvents = list => list.filter(e => EVENTS.has(e.type)).map(e => JSON.parse(JSON.stringify(e, (k, v) => typeof v === 'number' ? (Number.isFinite(v) ? r3(v) : 0) : v)));
 function tidy(v, depth = 0) {
   if (v === null || typeof v === 'boolean') return v;

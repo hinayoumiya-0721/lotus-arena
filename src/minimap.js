@@ -1,6 +1,6 @@
 // 小地圖：固定方向的俯視圖。靜態地形只畫一次，之後每次只畫石門、角色與閃光彈。
 const M = 1.2;                                   // 地圖外圍留白（公尺）
-const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422' };
+const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422', iron_warrior: '#ffa04a' };
 
 // 配色：地面、高處、矮牆、牆、可破壞掩體、外框線
 const PAL = {
@@ -29,6 +29,11 @@ export function createMinimap(layout, parent) {
     for (const q of of('floor')) { rect(q, P[0]); }
     if (P[5]) { s.strokeStyle = P[5]; s.lineWidth = Math.max(1.5, w / 170); s.strokeRect(X(b.minX), Z(b.minZ), (b.maxX - b.minX) * k, (b.maxZ - b.minZ) * k); }
     for (const q of of('stair').sort((p, r) => p.y + p.sy / 2 - r.y - r.sy / 2)) { const t = (q.y + q.sy / 2) / 1.8; rect(q, mix(P[0], P[1], 0.2 + 0.7 * Math.min(1, t))); }
+    // 召喚峽谷：河水與草叢
+    if (layout.brushes) {
+      const R = layout.river, w2 = layout.half; s.fillStyle = self.skin === 'lol' ? '#2c7f92' : '#4aa9c4'; s.beginPath(); R.forEach(([z, x], i) => s[i ? 'lineTo' : 'moveTo'](X(x - w2), Z(z))); [...R].reverse().forEach(([z, x]) => s.lineTo(X(x + w2), Z(z))); s.fill();
+      s.fillStyle = self.skin === 'cs' ? '#5f7f4a' : '#3f7f3c'; for (const q of layout.brushes) s.fillRect(X(q.x0), Z(q.z0), (q.x1 - q.x0) * k, (q.z1 - q.z0) * k);
+    }
     for (const q of of('platform', 'bridge')) { rect(q, P[1]); line(q); }
     for (const q of of('ramp').sort((p, r) => p.y + p.sy / 2 - r.y - r.sy / 2)) { const t = (q.y + q.sy / 2) / 2.8; rect(q, mix(P[0], P[1], 0.2 + 0.7 * Math.min(1, t))); }
     for (const q of of('parapet', 'low', 'rail')) rect(q, P[2], 0.5);

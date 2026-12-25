@@ -68,6 +68,17 @@ export const DEFS = {
     cleave: { triggerRange: 2.6, range: 3.15, time: 0.52, hits: [0.08, 0.22, 0.36], damages: [7, 8, 12], push: 6.2, up: 2.3, stun: 0.25, coverRadius: 2.4 },
     shrine: { time: 2.6, at: 0.42, endAt: 1.87, tickEvery: 0.27, radius: 11, coverRadius: 8.5, tickDmg: 4, slow: 0.42, fugaDrawAt: 1.87, fugaAt: 2.22, fugaSpeed: 44, fugaR: 0.35, fugaLife: 1.3, fugaRadius: 4.8, fugaMax: 28, fugaMin: 14, fugaPush: 12, fugaUp: 4.8, fugaStun: 0.32 },
   },
+  // 重裝鬥士：正面架拐硬推、蓄力撞飛打斷、破陣狂怒拆盾換攻（邏輯在 sim/iron.js）
+  iron_warrior: {
+    name: '鋼鐵戰士', hp: 145, r: 0.46, h: 1.9, eye: 1.745, speed: 5.6, jump: 7.6, weight: 1.35,
+    cd: { primary: 0.62, secondary: 4.4, e: 24 },
+    smash: { windup: 0.22, damage: 14, range: 2.75, cos: 0.3, push: 4.5, stun: 0.08, coverRadius: 1.25, keep: 1.35 },
+    quake: { at: 0.4, time: 0.72, every: 1.0, step: 5.2, range: 5.6, half: 0.95, damage: 18, push: 5.5, up: 6.4, stun: 0.45 },
+    guard: { time: 1.2, min: 0.12, limit: 2.6, move: 0.55, cone: 0.34, cut: 0.68, resist: 0.5 },      // cone：正面約 ±70°；resist：擋得住的暈眩秒數上限
+    ram: { time: [0.17, 0.42], speed: 15.5, damage: [12, 25], push: [9, 14.5], up: [3.6, 5], stun: [0.35, 0.6] },
+    haul: { reach: 0.36, drag: 0.34, speed: 16.5, damage: 16, slam: 7, push: 13.5, up: 4.4, stun: 0.55 },
+    rage: { at: 0.16, roar: 0.62, time: 6.5, taken: 1.25, speed: 1.3, weight: 1.05, every: 0.36, windup: 0.13, damage: 10, pure: 4, range: 2.65, cos: 0.3, push: 2.2, stun: 0.05, coverRadius: 1.2 },   // taken：受到的傷害倍率；pure：不吃任何減傷的附加傷害
+  },
   arcane_mage: {
     name: '惠惠', hp: 95, r: 0.42, h: 1.56, eye: 1.44, speed: 6.4, jump: 7.4, weight: 0.9,
     cd: { primary: 0.56, secondary: 5.5, e: 26, g: 0 },
@@ -94,9 +105,9 @@ export function duckOf(f) {
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55 };   // 施放中仍可緩步移動的狀態與速度倍率
 
-export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
+export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 
 export const forward = (yaw, pitch = 0) => ({ x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) });
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

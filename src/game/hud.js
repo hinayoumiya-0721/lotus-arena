@@ -2,10 +2,11 @@
 import { FFA } from '../rules.js';
 import { SLOW, spreadOf } from '../sim.js';
 import { G, ui, foes, foe, camera, input, clamp } from './core.js';
-import { spectated } from './view.js';
+import { spectated, unseen } from './view.js';
 import { trainHud } from './practice.js';
 import { map } from './maps.js';
 
+const PLANT = { cone: 'F 引爆爆裂球果', fruit: 'F 摘下蜜糖果實', rune: 'F 打出問號' };
 const radarOrbs = [], radarCovers = new Set();
 
 const HS = { me: null, foe: null, view: 'fp', time: 0 };
@@ -14,8 +15,8 @@ HS.me = side(); HS.foe = side();
 export function hud(f) {
   const m = G.match;
   if (G.rule === 'ffa') { ui.match.ffa(f, foes(), FFA.kills); ui.match.note(m.over || !f.dead ? '' : f.lives > 0 ? `${Math.max(1, Math.ceil(f.respawnT))} 秒後復活，還有 ${f.lives} 條命` : `已淘汰，正在觀戰：${ui.charName(spectated().id)}`); }
-  for (const [o, p] of [[HS.me, f], [HS.foe, foe()]]) { o.id = p.id; o.hp = p.hp; o.maxHp = p.maxHp; o.cd = p.cd; o.cdMax = p.cdMax; o.charge = p.charge; o.scoped = p.scoped; o.buffed = p.buff > 0; o.weapon = p.weapon; o.ammo = p.ammo; o.mags = p.mags; o.reload = p.reload; o.reloadMax = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.reload || 1; o.mag = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.mag || 0; o.blind = p.blind; o.shield = p.shield; o.maxShield = p.def.shield || 1; o.slow = p.slow; o.steady = p.steady; o.safe = p.safe; o.frenzy = p.frenzy; o.still = p.still; o.state = p.state; o.t = p.t; o.chantMax = p.chantMax; o.collapseT = p.collapseT; }
-  const M = HS.me, D0 = f.def; M.sinceHurt = f.sinceHurt; M.sincePunch = f.sincePunch; M.chain = f.chain; M.chainT = f.chainT; M.dealt = G.dealt; M.speed = D0.speed * (f.slow > 0 ? SLOW : 1); M.def = D0; M.ghost = f.ghost; M.held = f.weapon === 'sniper' ? null : f.weapon;
+  for (const [o, p] of [[HS.me, f], [HS.foe, foe()]]) { o.id = p.id; o.hp = p.hp; o.maxHp = p.maxHp; o.cd = p.cd; o.cdMax = p.cdMax; o.charge = p.charge; o.scoped = p.scoped; o.buffed = p.buff > 0; o.weapon = p.weapon; o.ammo = p.ammo; o.mags = p.mags; o.reload = p.reload; o.reloadMax = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.reload || 1; o.mag = (p.def[p.weapon] || p.def.pistol || p.def.ak)?.mag || 0; o.blind = p.blind; o.shield = p.shield; o.maxShield = p.def.shield || 1; o.slow = p.slow; o.steady = p.steady; o.safe = p.safe; o.hide = p === f && p.brush >= 0 && p.reveal <= 0; o.lost = p !== f && unseen(m, p); o.frenzy = p.frenzy; o.still = p.still; o.state = p.state; o.t = p.t; o.chantMax = p.chantMax; o.collapseT = p.collapseT; o.rage = p.rage; }
+  const M = HS.me, D0 = f.def; M.sinceHurt = f.sinceHurt; M.sincePunch = f.sincePunch; M.chain = f.chain; M.chainT = f.chainT; M.dealt = G.dealt; M.speed = D0.speed * (f.slow > 0 ? SLOW : 1) * (f.rage > 0 ? D0.rage.speed : 1) * (f.state === 'guard' ? D0.guard.move : 1); M.def = D0; M.ghost = f.ghost; M.held = f.weapon === 'sniper' ? null : f.weapon;
   M.gap = f.weapon && f.weapon !== 'sniper' ? Math.tan(spreadOf(f)) * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360) : 0;   // 散布角換算成畫面像素
   HS.map = G.map;
   if (f.id === 'donk') input.setWeapon('spray', f.reload > 0 ? '換彈中' : `連射 ${f.ammo}`);
@@ -26,7 +27,7 @@ export function hud(f) {
   HS.view = G.view; HS.time = m.time; ui.updateHUD(HS); if (G.train) trainHud();
   ui.setScope(f.scoped && G.blend < 0.3 && G.scopeT > 0.045, f.charge);
   const d = !m.over && !m.frozen && f.state === 'normal' ? m.world.nearestDoor(f.pos.x, f.pos.z, f.pos.y) : null;
-  ui.setPrompt(f.state === 'collapse' ? `${ui.quote(f.id, 'exhausted')} ${Math.max(0.1, f.collapseT).toFixed(1)}s` : d && !d.turning ? 'F 轉動石門' : !m.over && !m.frozen && m.nearBomb(f) ? 'F 檢查 C4' : null);
+  ui.setPrompt(f.state === 'collapse' ? `${ui.quote(f.id, 'exhausted')} ${Math.max(0.1, f.collapseT).toFixed(1)}s` : d && !d.turning ? 'F 轉動石門' : !m.over && !m.frozen && m.nearBomb(f) ? 'F 檢查 C4' : d === null && !m.over && !m.frozen && !f.dead ? PLANT[m.nearPlant(f)?.kind] || null : null);
 }
 export function radar(dt, m, f) {
   const all = foes(); for (const e of all) { const s = G.spots[e.index]; s.t += dt; s.shot = Math.max(0, s.shot - dt); }
@@ -36,12 +37,13 @@ export function radar(dt, m, f) {
   const o = m.eyePos(f);
   for (const e of all) {
   const s = G.spots[e.index], dx = e.pos.x - o.x, dz = e.pos.z - o.z, d = Math.hypot(dx, dz) || 1, front = (dx * Math.sin(G.yaw) + dz * Math.cos(G.yaw)) / d > 0.45;
-  s.now = !(f.blind > 0.4) && (d < 9 || s.shot > 0 || (front && (m.world.clear(o.x, o.y, o.z, e.pos.x, e.pos.y + e.h * 0.6, e.pos.z) || m.world.clear(o.x, o.y, o.z, e.pos.x, e.pos.y + e.h * 0.92, e.pos.z))));
+  s.now = !(f.blind > 0.4) && !unseen(m, e) && (d < 9 || s.shot > 0 || (front && (m.world.clear(o.x, o.y, o.z, e.pos.x, e.pos.y + e.h * 0.6, e.pos.z) || m.world.clear(o.x, o.y, o.z, e.pos.x, e.pos.y + e.h * 0.92, e.pos.z))));
   if (s.now) { s.t = 0; s.x = e.pos.x; s.z = e.pos.z; }
   }
   radarOrbs.length = 0;
   for (const o of m.orbs) radarOrbs.push(o);
   for (const w of m.wells) radarOrbs.push(w);
+  for (const b of m.balls) radarOrbs.push({ pos: b });
   radarCovers.clear();
   for (const b of m.world.boxes) if (b.brk != null) radarCovers.add(b.brk);
   drawRadar(m, f, all);

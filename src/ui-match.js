@@ -57,6 +57,7 @@ export function createMatchUI({ $, root, over, chars, esc, fmtClock, reduce }) {
         set(`h${i}`, Math.round(Math.max(0, f.hp / f.maxHp) * 60), (v) => { b.bar.style.transform = `scaleX(${v / 60})`; });
         set(`k${i}`, f.lives > 0 ? `殺 ${f.kills}・命 ${f.lives}` : `殺 ${f.kills}・淘汰`, (v) => { b.k.textContent = v; });
         set(`d${i}`, f.dead, (v) => b.el.classList.toggle('down', v));
+        set(`s${i}`, !!f.unseen, (v) => b.el.classList.toggle('lost', v));
         set(`o${i}`, f.lives <= 0, (v) => b.el.classList.toggle('out', v));
       });
     },

@@ -19,9 +19,10 @@
   .vs-ui .ol { display: none; }
   .vs-ui .maps label > span { height: 46px; }
   .vs-ui .go { min-height: 46px; }
-  .vs-ui .lp { bottom: 0; }
-  .vs-ui .roster { gap: 5px; }
-  .vs-ui .roster label { width: clamp(50px, 7vw, 62px); height: 74px; }
+  .vs-ui .lp { bottom: 0; left: auto; right: calc(clamp(196px, 26vw, 236px) + 8px); transform: none; }
+  .vs-ui .roster { gap: 4px; }
+  .vs-ui .roster label { width: clamp(44px, 5.9vw, 58px); height: 70px; }
+  .vs-ui .about .say:not(:empty) + p { display: none; }
   .vs-ui :is(.kh, .fan) { display: none; }
   .vs-ui .col-a, .vs-ui .col-b { padding: 8px 10px; }
   .vs-ui h2 { font-size: 20px; margin-bottom: 4px; }
@@ -41,6 +42,7 @@
   .vs-ui .topbar { left: var(--sl); }
   .vs-ui .board { left: var(--sl); display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
   .vs-ui :is(.rp, .mt, .lp) { position: static; width: 100%; transform: none; }
+  .vs-ui .about .say:not(:empty) + p { display: none; }
   .vs-ui .rp { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 6px 12px; }
   .vs-ui .rp h2 { order: -1; margin: 0; font-size: 30px; }
   .vs-ui .rp :is(.skills, .about, .traits) { grid-column: 1 / -1; }

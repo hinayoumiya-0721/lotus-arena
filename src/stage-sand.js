@@ -4,13 +4,13 @@ import * as THREE from 'three';
 const SUN = new THREE.Vector3(-0.46, 0.76, 0.46).normalize();
 const HAZE = new THREE.Color(0xe9d9bb);
 const FONT = '"Arial Black","Noto Sans TC","Microsoft JhengHei",sans-serif';
-const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const canvasTex = (w, h, draw, repeat) => {
+export const canvasTex = (w, h, draw, repeat) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 };
-const speck = (g, w, h, r, n, a, s = 2) => { for (let i = 0; i < n; i++) { g.fillStyle = r() < 0.5 ? `rgba(70,45,20,${r() * a})` : `rgba(255,250,235,${r() * a})`; const q = 0.6 + r() * s; g.fillRect(r() * w, r() * h, q, q); } };
+export const speck = (g, w, h, r, n, a, s = 2) => { for (let i = 0; i < n; i++) { g.fillStyle = r() < 0.5 ? `rgba(70,45,20,${r() * a})` : `rgba(255,250,235,${r() * a})`; const q = 0.6 + r() * s; g.fillRect(r() * w, r() * h, q, q); } };
 
 // ---------------------------------------------------------------- 貼圖：接近灰階，顏色由頂點色決定
 const blocksTex = () => canvasTex(512, 512, (g, w, h) => {          // 砂岩磚：一張是 2.4 公尺見方、六層
@@ -61,7 +61,7 @@ const gooseTex = () => canvasTex(512, 640, (g, w, h) => {
 
 // ---------------------------------------------------------------- 合併幾何：同材質的面全部收進同一個桶
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Color();
-class Bucket {
+export class Bucket {
   constructor(scale) { this.k = 1 / scale; this.p = []; this.n = []; this.u = []; this.c = []; this.m = null; }
   // 四個角（逆時針）；low 是下緣兩點的明暗，用來做牆腳陰影
   quad(q, color, shade = [1, 1, 1, 1], turn = false) {

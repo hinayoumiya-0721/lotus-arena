@@ -112,7 +112,7 @@
 .vs-ui .ab .cdt { z-index: 1; font-weight: 600; }
 .vs-ui .ab .flash { z-index: 1; background: linear-gradient(#fff, #ffe9b0); mix-blend-mode: screen; }
 .vs-ui .ab kbd { position: absolute; z-index: 2; left: 1px; bottom: 1px; min-width: 0; padding: 0 .32em; border: 0; border-radius: 0; color: #ffeec2; background: rgba(3, 8, 9, .72); font: 700 max(12px, calc(var(--u) * .84)) / 1.15 var(--fn); text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000; }
-.vs-ui .ab .sn { position: absolute; left: 50%; bottom: calc(100% + var(--u) * .95); transform: translateX(-50%); font-size: max(11px, calc(var(--u) * .74)); font-weight: 500; letter-spacing: .04em; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 5px #000; animation: vs-hintout 14s linear forwards; }
+.vs-ui .ab .sn { position: absolute; left: 50%; bottom: calc(100% + var(--u) * .95); transform: translateX(-50%); font-size: max(11px, calc(var(--u) * .74)); font-weight: 500; width: calc(100% + var(--u) * .7); line-height: 1.15; text-align: center; text-wrap: balance; text-shadow: 0 1px 2px #000, 0 0 5px #000; animation: vs-hintout 14s linear forwards; }
 .vs-ui .lb { position: relative; overflow: hidden; height: calc(var(--u) * 1.15); background: linear-gradient(#020506, #101b1d); box-shadow: 0 0 0 1px #020607, 0 0 0 2px rgba(214, 178, 104, .38); }
 .vs-ui .lb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 42%, transparent 46%, rgba(0, 0, 0, .3)); }
 .vs-ui .lb b { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; font: 600 max(11px, calc(var(--u) * .82)) / 1 var(--fn); letter-spacing: .04em; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
@@ -130,6 +130,8 @@
 .vs-ui .lo-main { position: relative; }
 .vs-ui[data-me=faker] .lo .rhy i { background: linear-gradient(180deg, #ffeab8, #e0a52c 50%, #8a4a12); }
 .vs-ui[data-me=faker] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #ffd766 50%, #e0182c); }
+.vs-ui[data-me=iron_warrior] .lo .rhy i { background: linear-gradient(180deg, #d6e8fb, #7fa3c8 50%, #33475e); }
+.vs-ui[data-me=iron_warrior] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #ffb45a 50%, #c2521a); }
 .vs-ui[data-me=slash_fighter] .lo .rhy i { background: linear-gradient(180deg, #ff7a8a, #d11530 50%, #3a000a); }
 .vs-ui[data-me=slash_fighter] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #ff556c 50%, #ff6a00); }
 .vs-ui[data-me=slash_fighter] .aimer .br { stroke: #ff3a54; }

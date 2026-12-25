@@ -137,23 +137,40 @@ export const CHARS = {
     cast: '吾乃惠惠！⋯⋯Explosion！', exhausted: '魔力耗盡⋯⋯',
     win: '今日一發，滿意！', lose: '今天的魔力⋯⋯用完了⋯⋯',
   },
+  iron_warrior: {
+    name: '鋼鐵戰士', role: '重裝鬥士', intro: '血量厚實的正面硬漢。架起雙拐頂著子彈往前走，蓄力撞飛打斷施法；殘血或崖邊就開狂怒，拆掉護盾全力換血。', face: FACES.iron_warrior,
+    skills: [
+      { icon: 'smash', name: '重擊三連斬', keys: ['1', '左鍵'], desc: '前兩下大範圍橫掃，可砸碎身前掩體；第三下踏步砸地，往前推出一道會把人震飛的直線震波。' },
+      { icon: 'bulwark', name: '鐵壁舉盾衝撞', keys: ['2', '右鍵', 'Shift'], desc: '按住舉盾：正面傷害減少 68%，也不怕輕微控場，但側面、背後擋不住，走路變慢。放開衝撞，蓄越久撞越遠，能打斷詠唱和狙擊瞄準。' },
+      { icon: 'rampage', name: '破陣狂怒', keys: ['3', 'E'], desc: '短突進抓住對手，一路拖行摔出去；接著狂怒 6.5 秒：跑得更快、連斬不停、附帶無視減傷的傷害，但自己受到的傷害也多 25%。' },
+      { icon: 'ironbody', name: '鋼鐵體魄', keys: ['被動'], desc: '生命值 145，僅次於奶蛙；沒開狂怒時，被擊退的距離也比較短。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'smash', name: '重擊三連斬', keys: ['1'] },
+      { slot: 'secondary', icon: 'bulwark', name: '舉盾衝撞', keys: ['2'] },
+      { slot: 'e', icon: 'rampage', name: '破陣狂怒', keys: ['3'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+    select: '', cast: '破陣！',
+    win: '盾在，人就在。', lose: '盾裂了⋯⋯下次再扛。',
+  },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
-export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'] };
-export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, cast: c.cast || '', exhausted: c.exhausted || '' }]));
+export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'] };
+export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, select: c.select || '', cast: c.cast || '', exhausted: c.exhausted || '' }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage'];
-export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_citadel', 'Dust2（烈日沙城）']];
+export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior'];
+export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_citadel', 'Dust2（烈日沙城）'], ['emerald_rift', '召喚峽谷（中路河道）']];
 export const TRAIN_MAPS = [['training', '訓練場'], ...MAPS];
 export const MODES = [['duel', '1v1 經典對決', '(BO3)'], ['ffa', '4 人大亂鬥', '(FFA)'], ['online', '線上對戰', '(Online 1v1)'], ['train', '訓練場']];
 export const DUMMIES = [['still', '站立'], ['walk', '走動'], ['jump', '跳躍'], ['fight', '還手']];
 // 選角的能力刻度（1～5）：距離、機動、爆發、好上手
 export const TRAITS = ['距離', '機動', '爆發', '好上手'];
-export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3] };
+export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4] };
 
 // 操控表：[按鍵, 說明]，依目前角色顯示；第三欄是地圖 ID，那一列只在該地圖出現
 export const MOVE_D = [['WASD', '移動'], ['滑鼠', '轉動視角']];
-export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['V', '切換第一／第三人稱'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
+export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['F', '引爆球果、摘蜜果、符文石打問號（靠近時）', 'emerald_rift'], ['V', '切換第一／第三人稱'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
 export const KEYS_DESKTOP = {
   nailong: [['左鍵、Shift', '大肚衝撞'], ['右鍵', '泰山壓頂'], ['空白鍵', '跳躍']],
   kangshen: [['左鍵', '大狙：按住蓄力，放開射擊；手槍：連點'], ['右鍵、Shift', '側向瞬移'], ['1／2／Q', '換大狙、手槍（滾輪也可以）'], ['R', '手槍換彈'], ['4、G', '閃光彈'], ['E', '招牌手勢，下一發狙擊增傷'], ['空白鍵', '跳躍']],
@@ -162,10 +179,11 @@ export const KEYS_DESKTOP = {
   donk: [['左鍵', '狂風連射：按住掃射，邊跑邊打最準'], ['右鍵、Shift', '滑步拉槍：朝移動方向滑出，可同時開火'], ['E、3', '貼臉瞬閃：爆開後自己進入狂熱'], ['R', '換彈'], ['G、4', 'LAN 咆哮：嘲諷'], ['空白鍵', '跳躍']],
   faker: [['左鍵、1', '奧術脈衝：按住連發'], ['右鍵、Shift、2', '極限閃現：朝移動方向瞬移，0.3 秒無敵'], ['E、3', '禁軍之牆：先「噓」，再推出光牆'], ['G、4', '噓：嘲諷'], ['空白鍵', '跳躍']],
   slash_fighter: [['左鍵、1', '解：高速細斬，雙倍破壞掩體'], ['右鍵、Shift、2', '捌：瞬步貼臉自動觸發三連重斬'], ['E、3', '伏魔御廚子 / 竈・開：展開斬擊領域並補射火焰箭'], ['空白鍵', '跳躍']],
+  iron_warrior: [['左鍵、1', '重擊三連斬：第三下推出震波；狂怒時變成快速連斬'], ['按住右鍵、Shift', '舉盾：正面減傷 68%，側面和背後擋不住'], ['放開', '衝撞：蓄越久撞越遠，可打斷詠唱與瞄準'], ['E、3', '破陣狂怒：拖行摔飛對手，之後狂怒 6.5 秒'], ['空白鍵', '跳躍']],
   arcane_mage: [['左鍵、1', '赤紅魔彈：弧線輕微追蹤，穿木門減傷至 65%'], ['右鍵、Shift、2', '撤步閃爍：短距瞬移並留下赤紅減速魔法陣'], ['E、3', '爆裂魔法 Explosion!!：詠唱 1.5 秒破掩體大爆發，隨後強制趴地硬直'], ['空白鍵', '跳躍']],
 };
 export const MOVE_T = [['左側搖桿', '移動'], ['右側滑動', '轉動視角']];
-export const TAIL_T = [['石門鈕', '轉動石門（靠近時出現）', 'lotus'], ['C4 鈕', '檢查 C4（靠近時出現）', 'sand_citadel'], ['視角鈕', '切換第一／第三人稱']];
+export const TAIL_T = [['石門鈕', '轉動石門（靠近時出現）', 'lotus'], ['C4 鈕', '檢查 C4（靠近時出現）', 'sand_citadel'], ['互動鈕', '引爆球果、摘蜜果、符文石打問號（靠近時出現）', 'emerald_rift'], ['視角鈕', '切換第一／第三人稱']];
 export const KEYS_TOUCH = {
   nailong: [['衝撞鈕', '大肚衝撞'], ['壓頂鈕', '泰山壓頂'], ['跳躍鈕', '跳躍']],
   kangshen: [['攻擊鈕', '大狙：按住瞄準，放開射擊；手槍：連點'], ['換槍鈕', '換大狙、手槍（打完自動換彈）'], ['閃光鈕', '閃光彈'], ['瞬移鈕', '側向瞬移'], ['手勢鈕', '招牌手勢，下一發狙擊增傷'], ['跳躍鈕', '跳躍']],
@@ -174,6 +192,7 @@ export const KEYS_TOUCH = {
   faker: [['脈衝鈕', '奧術脈衝：按住連發'], ['閃現鈕', '朝搖桿方向瞬移，0.3 秒無敵'], ['禁軍牆鈕', '先「噓」，再推出光牆'], ['噓鈕', '嘲諷'], ['跳躍鈕', '跳躍']],
   slash_fighter: [['解鈕', '高速斬擊波，雙倍破壞掩體'], ['捌鈕', '瞬步貼臉觸發三連重斬'], ['領域鈕', '展開伏魔御廚子並補射火焰箭'], ['跳躍鈕', '跳躍']],
   niko: [['攻擊鈕', 'AK：按住連射；沙鷹：點射（打完自動換彈）'], ['換槍鈕', '切換 AK、沙鷹'], ['急停鈕', '急停橫移，之後 0.8 秒精準'], ['跳躍鈕', '跳躍']],
+  iron_warrior: [['重擊鈕', '三連斬，第三下推出震波；按住連續出招'], ['舉盾鈕', '按住舉盾，正面減傷；放開衝撞'], ['狂怒鈕', '拖行摔飛對手，之後狂怒 6.5 秒'], ['跳躍鈕', '跳躍']],
   arcane_mage: [['魔彈鈕', '赤紅魔彈：弧線輕微追蹤'], ['閃爍鈕', '撤步閃爍：瞬移並留下赤紅減速法陣'], ['爆裂鈕', '詠唱 1.5 秒引爆爆裂魔法破掩體，隨後魔力耗盡硬直'], ['跳躍鈕', '跳躍']],
 };
 

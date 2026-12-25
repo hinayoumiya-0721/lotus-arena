@@ -29,6 +29,23 @@
 .vs-ui input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; background: var(--sand-hi); border: 0; transform: rotate(45deg); }
 .vs-ui input[type=range]::-moz-range-thumb { width: 18px; height: 18px; background: var(--sand-hi); border: 0; border-radius: 0; transform: rotate(45deg); }
 .vs-ui input[type=range]:focus-visible { outline: 2px solid var(--lotus); outline-offset: -4px; }
+/* 自訂按鍵 */
+.vs-ui .kh2 { display: flex; align-items: center; gap: .6em; margin-bottom: calc(var(--u) * .5); }
+.vs-ui .kh2 h3 { flex: 1; min-width: 0; margin: 0; }
+.vs-ui .pause .kh2 .btn { flex: none; min-height: 34px; padding: 0 .9em; font-size: max(12px, calc(var(--u) * .9)); }
+.vs-ui.is-touch .kh2 .btn, .vs-ui .kt, .vs-ui .keyed, .vs-ui .col-b:not(.editing) .kreset, .vs-ui .editing h3 b:first-child, .vs-ui .editing table { display: none; }
+.vs-ui .editing .keyed { display: block; }
+.vs-ui .editing .kt { display: inline; }
+.vs-ui .kreset:disabled { opacity: .45; cursor: default; }
+.vs-ui .kmsg { min-height: 2.7em; font-size: max(12px, calc(var(--u) * .9)); font-weight: 500; line-height: 1.35; }
+.vs-ui .keyed h4 { margin: calc(var(--u) * .45) 0 calc(var(--u) * .2); font-size: max(12px, calc(var(--u) * .88)); font-weight: 900; color: var(--terra); }
+.vs-ui .kg { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(var(--u) * 1.2); }
+.vs-ui .kr { display: flex; align-items: center; justify-content: space-between; gap: .5em; min-height: max(30px, calc(var(--u) * 2.05)); border-top: 1px solid rgba(163, 127, 79, .55); font-size: max(12px, calc(var(--u) * .9)); font-weight: 500; }
+.vs-ui .kr > span { min-width: 0; }
+.vs-ui .kb { flex: none; min-width: 4.6em; min-height: 26px; padding: 0 .6em; border: 0; background: var(--ink); color: var(--sand-hi); font: 700 max(12px, calc(var(--u) * .88)) / 1 var(--fn), sans-serif; cursor: pointer; }
+.vs-ui .kb:hover { background: var(--ink3); }
+.vs-ui .kb:focus-visible { outline: 2px solid var(--lotus); outline-offset: 2px; }
+.vs-ui .kb.wait { background: var(--lotus); color: var(--ink); }
 .vs-ui table { width: 100%; border-collapse: collapse; font-size: max(12px, calc(var(--u) * .92)); }
 .vs-ui tbody th { text-align: left; width: 1%; padding: calc(var(--u) * .24) .5em calc(var(--u) * .24) 0; }
 .vs-ui tbody td { font-weight: 500; padding: calc(var(--u) * .24) .5em; line-height: 1.3; }

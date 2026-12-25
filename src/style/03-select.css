@@ -46,6 +46,8 @@
 .vs-ui .about { min-height: calc(var(--u) * 7.4); margin-top: calc(var(--u) * 1); }
 .vs-ui .about h3 { display: flex; align-items: center; gap: .7em; margin-bottom: .35em; font-size: max(14px, calc(var(--u) * 1.18)); font-weight: 900; }
 .vs-ui .about p { font-size: max(12px, calc(var(--u) * .96)); font-weight: 400; line-height: 1.65; color: rgba(255, 255, 255, .88); }
+.vs-ui .about .say { margin: 0 0 .5em; padding-left: .7em; border-left: 3px solid var(--ch); font-weight: 700; color: #fff; }
+.vs-ui .about .say:empty { display: none; }
 .vs-ui .keys { display: inline-flex; gap: 3px; }
 .vs-ui .sel kbd { color: #fff; background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .3); border-radius: 2px; }
 
@@ -74,7 +76,7 @@
 .vs-ui .maps label { position: relative; min-width: 0; }
 .vs-ui .maps label > span { position: relative; display: block; height: calc(var(--u) * 4.3); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 .vs-ui .maps .i { position: absolute; inset: 0; filter: brightness(.55) saturate(.7); transition: filter .16s; }
-.vs-ui .maps b { position: absolute; left: 0; right: 0; bottom: 0; padding: .7em .5em .2em; font-size: max(12px, calc(var(--u) * .88)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .85)); }
+.vs-ui .maps b { position: absolute; left: 0; right: 0; bottom: 0; padding: .7em .3em .2em; font-size: max(11px, calc(var(--u) * .8)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .85)); }
 .vs-ui .maps label:hover .i { filter: brightness(.8); }
 .vs-ui .maps b small { display: block; font-size: .82em; font-weight: 500; line-height: 1.1; opacity: .85; }
 .vs-ui .maps input:checked + span { box-shadow: 0 0 0 2px #fff; }
@@ -89,9 +91,9 @@
 .vs-ui .sel .go kbd { color: inherit; border-color: currentColor; background: none; opacity: .7; font-size: max(11px, calc(var(--u) * .72)); letter-spacing: 0; }
 
 /* 下：角色列 */
-.vs-ui .lp { position: absolute; left: calc(50% - var(--u) * .4); bottom: calc(var(--u) * 1.9); transform: translateX(-50%); }
-.vs-ui .roster { display: flex; gap: calc(var(--u) * .45); padding-top: calc(var(--u) * 1); }
-.vs-ui .roster label { position: relative; width: calc(var(--u) * 5.2); height: calc(var(--u) * 8.2); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.vs-ui .lp { position: absolute; left: calc(50% - var(--u) * 3.6); bottom: calc(var(--u) * 1.9); transform: translateX(-50%); }
+.vs-ui .roster { display: flex; gap: calc(var(--u) * .36); padding-top: calc(var(--u) * 1); }
+.vs-ui .roster label { position: relative; width: calc(var(--u) * 4.68); height: calc(var(--u) * 8.2); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
 .vs-ui .roster label > span { position: absolute; inset: 0; overflow: hidden; transform: skewX(-7deg); background: var(--cl); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .4); }
 .vs-ui .roster u { position: absolute; inset: 0 -14%; transform: skewX(7deg); filter: brightness(.62) saturate(.7); transition: filter .16s; text-decoration: none; }
 .vs-ui .roster u .i { width: 100%; height: 100%; object-fit: cover; }

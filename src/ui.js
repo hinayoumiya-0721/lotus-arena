@@ -2,7 +2,8 @@
 import { fillFoes } from './rules.js';
 import { createMatchUI } from './ui-match.js';
 import { createLobbyUI } from './ui-lobby.js';
-import { TEMPLATE, OVER, kbds, SIDES } from './ui/template.js';
+import { TEMPLATE, OVER, kbd, kbds, SIDES } from './ui/template.js';
+import { bindOf, codeName, keyName, keyList, keyText, setBind, resetBinds, isDefault, onKeys, allowed } from './keys.js';
 import { CHAR_IDS, CHARS, MODES, TRAIN_MAPS, MAPS, STORE, DIFFS, DUMMIES, MOVE_T, KEYS_TOUCH, TAIL_T, MOVE_D, KEYS_DESKTOP, TAIL_D, esc, RATE, DEFAULT_TEXT, SKILL_KEYS } from './ui/content.js';
 import { getLang, setLang, onLang } from './i18n.js';
 import { idb, clamp01, fmtClock } from './ui/util.js';
@@ -179,7 +180,7 @@ export function createUI(rootEl, handlers = {}) {
     $('.kc').textContent = CHARS[c].name;
     const rows = touch ? [...MOVE_T, ...KEYS_TOUCH[c], ...TAIL_T] : [...MOVE_D, ...KEYS_DESKTOP[c], ...TAIL_D];
     if (root.dataset.train && !touch) rows.splice(-1, 0, ['X', '切換木樁動作'], ['C', '無限技能開關'], ['T', '重設位置與掩體']);
-    tbody.innerHTML = rows.filter((r) => !r[2] || r[2] === here).map(([k, a]) => `<tr><th scope="row"><kbd>${k}</kbd></th><td>${esc(ui.skillText(c, a))}</td></tr>`).join('');
+    tbody.innerHTML = rows.filter((r) => !r[2] || r[2] === here).map(([k, a]) => `<tr><th scope="row"><kbd>${touch ? k : keyList(k)}</kbd></th><td>${esc(touch ? ui.skillText(c, a) : keyText(ui.skillText(c, a)))}</td></tr>`).join('');
   };
   const openPanel = (mode) => {
     paused = true;
@@ -189,9 +190,40 @@ export function createUI(rootEl, handlers = {}) {
     root.dataset.panel = root.dataset.mode = mode;
     $('#vs-pause-t').textContent = mode === 'settings' ? '設定' : '暫停';
     showSettings();
+    editKeys(false);
     focusBtn(mode === 'settings' ? '[data-do=close]' : '[data-do=resume]');
   };
+  // ── 自訂按鍵：點一列，再按想用的鍵或滑鼠鍵 ──
+  const keyBox = $('.col-b'), kmsg = $('.kmsg'), KHINT = '點一個動作，再按想用的按鍵或滑鼠鍵。';
+  let waiting = null, eatClick = 0;      // waiting：等待新按鍵的動作
+  const paintKeys = () => {
+    for (const b of $$('.kb')) { const on = waiting === b.dataset.bind; b.classList.toggle('wait', on); b.textContent = on ? '請按鍵⋯' : codeName(bindOf(b.dataset.bind)); }
+    $('.kreset').disabled = isDefault();
+    for (const k of $$('kbd[data-k]')) k.textContent = keyName(k.dataset.k);
+    buildKeys(); if (screen === 'select') showSkill(skill);
+  };
+  const editKeys = (on) => { waiting = null; keyBox.classList.toggle('editing', on); $('[data-do=keys] span').textContent = on ? '看操控表' : '自訂按鍵'; kmsg.textContent = KHINT; paintKeys(); };
+  const take = (code) => {
+    const id = waiting, n = $(`.kb[data-bind=${id}]`).getAttribute('aria-label');
+    if (!allowed(code)) { kmsg.textContent = '這個鍵保留給瀏覽器或選單，請換一個。'; return; }
+    waiting = null; const other = setBind(id, code);
+    kmsg.textContent = other ? `「${n}」改成 ${codeName(code)}；「${other}」原本用這個鍵，已和它互換。` : `「${n}」改成 ${codeName(code)}。`;
+    paintKeys(); sound('ui_click');
+  };
+  onKeys(() => paintKeys());
+  addEventListener('keydown', (e) => {
+    if (!waiting) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return;
+    if (e.code === 'Escape') { waiting = null; shownAt = performance.now(); kmsg.textContent = KHINT; paintKeys(); } else take(e.code);
+  }, true);
+  addEventListener('mousedown', (e) => {
+    if (!waiting) return;
+    e.preventDefault(); e.stopImmediatePropagation(); eatClick = performance.now(); take('Mouse' + e.button);
+  }, true);
+  // 剛才那一下是用來設定按鍵的，不要又按到底下的按鈕，也不要觸發上一頁
+  for (const t of ['mouseup', 'click', 'auxclick', 'contextmenu']) addEventListener(t, (e) => { if (eatClick && performance.now() - eatClick < 700) { e.preventDefault(); e.stopImmediatePropagation(); if (t !== 'mouseup') eatClick = 0; } }, true);
   const closePanel = () => {
+    waiting = null;
     paused = false;
     for (const s of ['.sel', '.end']) $(s).inert = false;
     delete root.dataset.panel;
@@ -206,7 +238,8 @@ export function createUI(rootEl, handlers = {}) {
     const c = CHARS[pick[side]], s = c.skills[i - 1];
     $('.about h3 b').textContent = s ? s.name : '角色介紹';
     $('.about h3 span').innerHTML = s ? kbds(s.keys) : '';
-    $('.about p').textContent = ui.skillText(pick[side], s ? s.desc : c.intro);
+    $('.about .say').textContent = !s && c.select ? `「${c.select}」` : '';
+    $('.about p:not(.say)').textContent = keyText(ui.skillText(pick[side], s ? s.desc : c.intro));
     [...skillsEl.children].forEach((b, k) => { b.classList.toggle('peek', k === i); });
   };
   const setSkill = (i) => {
@@ -322,8 +355,12 @@ export function createUI(rootEl, handlers = {}) {
     ocopy: () => { sound('ui_click'); ui.lobby.copy(); },
     noticeok: () => { sound('ui_click'); ui.match.closeNotice(); },
     rot: () => { over.classList.add('rot-ok'); },
+    keys: () => { sound('ui_click'); editKeys(!keyBox.classList.contains('editing')); },
+    kreset: () => { sound('ui_click'); waiting = null; resetBinds(); kmsg.textContent = '已全部還原成預設按鍵。'; },
   };
   const onClick = (e) => {
+    const kb = e.target.closest?.('button.kb');
+    if (kb) { waiting = waiting === kb.dataset.bind ? null : kb.dataset.bind; kmsg.textContent = waiting ? `按下「${kb.getAttribute('aria-label')}」要用的鍵；Esc 取消。` : KHINT; paintKeys(); return; }
     const b = e.target.closest?.('button[data-do]');
     if (b && !b.disabled) actions[b.dataset.do]();
   };
@@ -418,25 +455,25 @@ export function createUI(rootEl, handlers = {}) {
     skinViews = {}; K = {}; kv = {}; feedRows.length = 0; F.me.el2 = null;
     skinEl.className = `skin ${kind || ''}`;
     if (!kind) { skinEl.innerHTML = ''; return; }
-    const by = Object.fromEntries(c.slots.map((s) => [s.slot, s])), key = (s) => `<kbd>${s.keys[0]}</kbd>`;
+    const by = Object.fromEntries(c.slots.map((s) => [s.slot, s])), key = (s) => kbd(s.keys[0]);
     if (kind === 'cs') {
       const [arms, util] = { niko: [['primary', 'e'], ['secondary']], donk: [['primary'], ['secondary', 'e', 'g']] }[meChar] || [['primary', 'pistol'], ['g', 'secondary', 'e']];
       skinEl.innerHTML = `<div class="cs-mid"><div class="cs-hp">${HP_ICON}<div><b>100</b><div class="ub"><i></i></div></div></div><div class="cs-em">${c.face}</div>
         <div class="cs-am"><div><b></b><span></span></div><div class="ub"><i></i></div></div>${STATES}</div>
         <div class="cs-arms">${arms.map((k) => `<div class="gun v-${k}"><div class="gi">${gunHTML(by[k].icon, GUNS[by[k].icon])}<span class="sn">${esc(by[k].name)}</span></div>${key(by[k])}<div class="rl"><div class="cd"></div><b class="cdt"></b><div class="flash"></div></div></div>`).join('')}
-        <div class="util">${util.map((k) => `<div class="ut v-${k}"><div class="ub2">${gunHTML(by[k].icon, ICONS[by[k].icon])}${BOX}</div><kbd>${k === 'secondary' ? 'Shift' : by[k].keys[0]}</kbd></div>`).join('')}</div></div>
+        <div class="util">${util.map((k) => `<div class="ut v-${k}"><div class="ub2">${gunHTML(by[k].icon, ICONS[by[k].icon])}${BOX}</div>${kbd(k === 'secondary' ? 'Shift' : by[k].keys[0])}</div>`).join('')}</div></div>
         <div class="cs-low"><div class="feed"></div><div class="cs-dmg"><small>造成傷害</small><b>0</b></div></div><div class="cs-place"></div>`;
       for (const k of [...arms, ...util]) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { hp: $('.cs-hp b', skinEl), hpBox: $('.cs-hp', skinEl), hpBar: $('.cs-hp i', skinEl), am: $('.cs-am b', skinEl), amBox: $('.cs-am', skinEl), mag: $('.cs-am span', skinEl), amBar: $('.cs-am i', skinEl), dmg: $('.cs-dmg b', skinEl), place: $('.cs-place', skinEl), guns: { sniper: $('.v-primary', skinEl), ak: $('.v-primary', skinEl), pistol: $('.v-pistol', skinEl), deagle: $('.v-e', skinEl) } };
       F.me.el2 = $('.cs-mid', skinEl);
     } else {
-      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am) ? [] : ['pas'];
-      const labels = am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
+      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', iw = meChar === 'iron_warrior', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am || iw) ? [] : ['pas'];
+      const labels = iw ? [['重擊', 'atk'], ['震波', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
       skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
         <div class="lo-face">${c.face}</div>
-        <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}<kbd>${by[k].keys[0]}</kbd><span class="sn">${esc(by[k].name)}</span></div>`).join('')}</div>
-          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
-        <div class="lo-items"><div class="ab v-pun">${am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}<kbd>左鍵</kbd></div><div class="ab">${ART.jump}<kbd>空白</kbd></div></div></div>`;
+        <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}${kbd(by[k].keys[0])}<span class="sn">${esc(by[k].name.replace(/(\S)\s+[\x20-\x7e]+$/, "$1"))}</span></div>`).join('')}</div>
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${iw ? '舉盾蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+        <div class="lo-items"><div class="ab v-pun">${iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
       for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
       F.me.el2 = $('.lo', skinEl);
@@ -458,6 +495,20 @@ export function createUI(rootEl, handlers = {}) {
       put('arm', me.weapon, (v) => { for (const g of new Set(Object.values(K.guns))) g?.classList.toggle('held', g === K.guns[v]); });
       put('dmg', Math.round(me.dealt || 0), (v) => { K.dmg.textContent = v; });
       put('map', s.map, (v) => { K.place.textContent = TRAIN_MAPS.find(([m]) => m === v)?.[1] || ''; });
+    } else if (me.def.guard) {      // 鋼鐵戰士：節奏條顯示舉盾蓄力；狂怒時改為剩餘時間
+      const d = me.def, rg = me.rage > 0, up = me.state === 'guard', cd = me.cd.secondary || 0;
+      put('atk', rg ? d.rage.damage + d.rage.pure : d.smash.damage, (v) => { K.atk.textContent = v; });
+      put('crit', d.quake.damage, (v) => { K.crit.textContent = v; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0 || up, (v) => K.spd.classList.toggle('few', v));
+      put('reg', up ? `${Math.round(d.guard.cut * 100)}%` : rg ? `-${Math.round((d.rage.taken - 1) * 100)}%` : '0%', (v) => { K.reg.textContent = v; });
+      put('regf', rg, (v) => K.reg.classList.toggle('few', v));
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      put('rhyT', rg ? '狂怒' : up ? '舉盾蓄力' : cd > 0 ? '盾衝冷卻' : '盾衝就緒', (v) => { $('b', K.rhy).textContent = v; });
+      put('rhy', Math.round(clamp01(rg ? me.rage / d.rage.time : up ? me.charge : 1 - cd / (me.cdMax?.secondary || 1)) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', rg || (up && me.charge >= 1), (v) => K.rhy.classList.toggle('hot', v));
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
     } else if (me.def.meteor) {      // 奧術法師：節奏條顯示詠唱／硬直／大招充能
       const d = me.def, ch = me.state === 'chant', ex = me.state === 'collapse', cd = me.cd.e || 0;
       put('atk', d.mbolt.damage, (v) => { K.atk.textContent = v; });
@@ -553,8 +604,12 @@ export function createUI(rootEl, handlers = {}) {
     flag('slow', d.slow > 0);
     flag('steady', d.steady > 0);
     flag('safe', d.safe > 0);
+    flag('hide', !!d.hide);
+    flag('lost', !!d.lost);
     flag('frenzy', d.frenzy > 0);
     flag('chant', d.state === 'chant');
+    flag('guard', d.state === 'guard');
+    flag('rage', d.rage > 0);
     flag('exhausted', d.state === 'collapse');
     if (d.state === 'collapse') { const ex = f.el.querySelector('.st.exhausted'); if (ex) ex.textContent = ui.quote(d.id, 'exhausted'); }
   };
@@ -601,7 +656,7 @@ export function createUI(rootEl, handlers = {}) {
       for (const id of CHAR_IDS) {
         const c = CHARS[id], d = DEFAULT_TEXT[id], m = mods[id] || {}, sk = m.skillNames || {}, q = m.quotes || {}, map = {};
         c.name = m.displayName || d.name;
-        c.win = q.win || d.win; c.lose = q.lose || d.lose; c.cast = q.cast || d.cast; c.exhausted = q.exhausted || d.exhausted;
+        c.win = q.win || d.win; c.lose = q.lose || d.lose; c.cast = q.cast || d.cast; c.select = q.select || d.select; c.exhausted = q.exhausted || d.exhausted;
         c.skills.forEach((s, i) => { const v = sk[SKILL_KEYS[id][i]]; s.name = v || d.skills[i]; if (v) map[d.skills[i]] = v; });
         c.slots.forEach((s, i) => { const v = sk[s.slot]; s.name = v || d.slots[i]; if (v) map[d.slots[i]] ??= v; });
         if (m.displayName) map[d.name] = m.displayName;
@@ -627,7 +682,7 @@ export function createUI(rootEl, handlers = {}) {
     charName: (id) => CHARS[id]?.name || '',
     // 句子裡的預設技能名換成 Mod 的名稱
     skillText: (id, s) => { const t = modText[id]; return t?.re ? s.replace(t.re, (k) => t.map[k]) : s; },
-    shortName: (id, key) => { const v = modText[id]?.names[key]; return v ? [...v].slice(0, 4).join('') : ''; },
+    shortName: (id, key) => { const v = modText[id]?.names[key]; return v ? [...v].slice(0, [...v].length === 5 ? 5 : 4).join('') : ''; },
 
     // 目前（或上次記住的）選擇，建立後即可讀
     get selection() { return chosen(); },
@@ -675,7 +730,7 @@ export function createUI(rootEl, handlers = {}) {
       }
       buildSkin(); applySkin();
       ui.match.setup({ mode: opt.mode || 'duel', meId: meChar, foeId: CHARS[foe] ? foe : pick.foe, foes: opt.foes, wins: opt.wins, goal: opt.goal });
-      for (const k of ['aim', 'buff', 'blind', 'shield', 'slow', 'steady', 'safe', 'frenzy']) { F.me[k] = false; F.me.el.classList.remove(`is-${k}`); }
+      for (const k of ['aim', 'buff', 'blind', 'shield', 'slow', 'steady', 'safe', 'frenzy', 'guard', 'rage', 'hide', 'lost']) { F.me[k] = false; F.me.el.classList.remove(`is-${k}`); }
       setFighterId(F.me, meChar);
       setFighterId(F.foe, CHARS[foe] ? foe : pick.foe);
       ui.setPrompt(null);
@@ -792,7 +847,7 @@ export function createUI(rootEl, handlers = {}) {
         const m = /^\s*按?\s*([A-Za-z])\s*[：:]?\s+?(.+)$|^\s*按?\s*([A-Za-z])(?=[^\x00-\x7f])(.+)$/.exec(str);
         const key = (m && (m[1] || m[3])) || 'F';
         const label = ((m && (m[2] || m[4])) || str).trim();
-        promptEl.firstElementChild.textContent = key.toUpperCase();
+        promptEl.firstElementChild.dataset.k = key.toUpperCase(); promptEl.firstElementChild.textContent = keyName(key.toUpperCase());
         promptEl.lastElementChild.textContent = label;
         ui.promptLabel = label;
       }

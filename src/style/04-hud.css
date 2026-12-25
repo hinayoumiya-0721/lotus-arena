@@ -33,6 +33,14 @@
 .vs-ui .st.steady { background: #2a7d45; }
 .vs-ui .st.frenzy { background: #2f6fc4; }
 .vs-ui .st.chant { background: #c93822; color: #ffe8a6; }
+.vs-ui .st.guard { background: #6f8fb0; }
+.vs-ui .st.rage { background: #d86a1c; color: #fff4dc; }
+.vs-ui .st.hide { background: #3f8f46; color: #f0ffe4; }
+.vs-ui .st.lost { background: #3a4a40; color: #dcead8; }
+.vs-ui .is-hide .st.hide, .vs-ui .is-lost .st.lost { display: block; }
+.vs-ui .is-lost .bar, .vs-ui .is-lost .hpn, .vs-ui .f3.lost .hb { visibility: hidden; }
+.vs-ui .is-lost .st:not(.lost) { display: none; }
+.vs-ui .is-guard .st.guard, .vs-ui .is-rage .st.rage { display: block; }
 .vs-ui .st.exhausted { background: #4a3a42; color: #f4dce0; }
 .vs-ui .is-shield .st.shield, .vs-ui .is-slow .st.slow, .vs-ui .is-steady .st.steady, .vs-ui .is-frenzy .st.frenzy, .vs-ui .is-chant .st.chant, .vs-ui .is-exhausted .st.exhausted { display: block; }
 .vs-ui .is-aim .st.aim, .vs-ui .is-buff .st.buff { display: block; }

@@ -1,6 +1,6 @@
 # 奶蛙大亂鬥
 
-在瀏覽器裡玩的 3D 對戰遊戲。八個角色、三張地圖，整個遊戲就是一個 `index.html`。
+在瀏覽器裡玩的 3D 對戰遊戲。九個角色、四張地圖，整個遊戲就是一個 `index.html`。
 
 介面支援繁體與簡體中文：瀏覽器是簡體就自動顯示簡體，選角畫面右上角可隨時切換。
 
@@ -11,9 +11,9 @@
 
 ## 開始玩
 
-**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 16 MB）
+**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 18 MB）
 
-也可以下載 [`index.html`](index.html)（約 35 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+也可以下載 [`index.html`](index.html)（約 38 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
 
 - **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難、修羅
 - **4 人大亂鬥**：每人 2 條命，先拿 3 擊殺或最後存活者獲勝
@@ -24,7 +24,9 @@
 
 ## 操作
 
-`WASD` 移動、滑鼠轉視角、空白鍵跳、左右鍵與 `E`／`G` 放技能、`F` 轉石門（Dust2 是檢查 C4）、`V` 切換第一／第三人稱、`Esc` 暫停。各角色的按鍵在暫停畫面有說明。手機有虛擬搖桿。
+`WASD` 移動、滑鼠轉視角、空白鍵跳、左右鍵與 `E`／`G` 放技能、`F` 互動（古城轉石門、Dust2 檢查 C4、召喚峽谷引爆球果與摘果實）、`V` 切換第一／第三人稱、`Esc` 暫停。各角色的按鍵在暫停畫面有說明。手機有虛擬搖桿。
+
+**自訂按鍵**：設定（右上角齒輪，或對戰中按 `Esc`）→「自訂按鍵」。點一個動作，再按想用的鍵或滑鼠鍵；撞到別的動作會自動互換，設定記在瀏覽器裡，可以全部還原。
 
 ## 自己改
 
@@ -45,6 +47,9 @@ node tools/combat-test2.mjs
 node tools/sand-test.mjs
 node tools/donk-test.mjs
 node tools/mage-test.mjs
+node tools/iron-test.mjs
+node tools/rift-test.mjs
+node tools/keys-test.mjs
 ```
 
 | 要改什麼 | 檔案 |
@@ -52,6 +57,7 @@ node tools/mage-test.mjs
 | 角色傷害、冷卻、血量 | `src/sim/defs.js` |
 | 電腦強弱 | `src/ai/tuning.js` |
 | 角色與技能文字 | `src/ui/content.js` |
+| 預設按鍵 | `src/keys.js` |
 | 外觀 Mod | `mods/說明.md` |
 
 完整對照表在 [HANDOFF.md](HANDOFF.md)。模型由 `blender/` 裡的 Python 腳本產生，專案只附輸出的 `.glb`。

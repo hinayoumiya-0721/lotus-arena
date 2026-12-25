@@ -7,6 +7,7 @@
 | 角色傷害、冷卻、血量、結界數值 | `src/sim/defs.js` |
 | 碰撞箱與命中部位 | `src/sim/hitbox.js` |
 | 技能與規則怎麼運作 | `src/sim.js`（`createMatch`） |
+| 按鍵對照與自訂鍵位 | `src/keys.js`；讀取輸入在 `src/input.js`，設定畫面在 `src/ui.js` 的 `editKeys` |
 | 電腦強弱（`SKILL`、`HANDICAP`） | `src/ai/tuning.js`；行為在 `src/ai.js` |
 | 角色介紹、技能名稱、按鍵說明 | `src/ui/content.js` |
 | 圖示／HTML 範本 | `src/ui/icons.js`、`src/ui/template.js`；介面運作在 `src/ui.js` |
@@ -23,7 +24,24 @@
 - 公開專案：https://github.com/hinayoumiya-0721/lotus-arena（使用者 2026-12-24 要求開源，MIT）。試玩網址 https://hinayoumiya-0721.github.io/lotus-arena/ 由 GitHub Pages 直接提供 `main` 的 `index.html`，推送後自動更新。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
-# 最新狀態（2026-12-25，第三張地圖 Dust2、第七個角色 donk）
+# 最新狀態（2026-12-25，鋼鐵戰士／卡桑帝 Mod、召喚峽谷、自訂鍵位）
+
+九角色、四地圖。以 v1.5.0 發布（分支 `feat/ksante-rift-keys`）。
+
+- **鋼鐵戰士（`iron_warrior`）**：本體只有中性角色；卡桑帝的外觀、名稱、台詞、配色只在 `mods/ksante/` 與 `mods/ksante_mod.json`（重新打包：`mods/ksante/pack_mod.py`）。技能在 `src/sim/iron.js`，數值在 `DEFS.iron_warrior`：重擊累積後放震波；按住舉盾擋正面約 ±70°，放開衝撞；狂怒姿態期間攻擊更快但受傷 ×1.25，結束後還原。特效 `src/fx-iron.js`。
+- **召喚峽谷（`emerald_rift`）**：碰撞由 `node tools/layout-rift.mjs` 產生 `src/layout-rift.json`，規則在 `src/sim/rift.js`（數值 `RIFT`），畫面 `src/stage-rift.js`，音效 `src/audio/sounds-rift.js`。
+  - 草叢：`match.hidden(觀看者, 對象)` 決定看不看得到，模型、血條、雷達都照它；出手、挨打、被貼近會現形 1.25 秒。電腦也受限制，看不到人就去最後看到的位置找。
+  - 爆裂球果、蜜糖果實：攻擊或互動鍵觸發，`resetPlants()` 每回合還原。被彈飛時 `f.fling` 讓水平速度撞崖也不會消失，才落得到高台。
+  - 河中央符文按互動鍵打出問號，冷卻 2 秒。
+- **自訂鍵位（`src/keys.js`）**：設定頁右欄「自訂按鍵」，只在電腦版顯示。撞鍵自動互換，存在 `localStorage` 的 `lotus-keys`；Esc、Ctrl、Alt、F1～F12 保留。介面文字照舊寫預設鍵名，由 `keyName`／`keyList`／`keyText` 換成目前的鍵；新的鍵帽請用 `template.js` 的 `kbd()`。選角畫面的 A／D／Q／M／T 與結算的 R 固定不變。
+- **連線**：`online.js` 的 `VERSION` 是 4，兩邊要用同一版檔案。快照多了植物、草叢現形、舉盾等欄位。
+- **順手修正**：Faker Mod 的 `bolt` 配色先前沒有作用；結算鏡頭會避開擋住贏家的牆；小視窗的技能名稱不再重疊。
+- **測試**：`iron-test`、`rift-test [rules|play]`、`keys-test`、`mage-test` 是新的；`match-test` 已涵蓋九角色四地圖。
+- **平衡**：峽谷的係數在 `HANDICAP.rift`，簡單／普通／困難共 108 組，抽樣 40 場落在 38–62% 的約 75 組（調整前 33 組）。簡單難度的遠程對決（康神對五條悟／Faker／惠惠、NiKo 對 Faker／惠惠）仍一面倒，因為再弱化會拖到四分鐘以上打不完；奶蛙對康神在簡單約 90%、普通約 80%（符合使用者要的下限）。其他三張地圖鋼鐵戰士多在 40–65%，但對惠惠只有 15–50%，要改就得動角色數值。修羅沒有調過。
+- **未驗證**：真手機、人耳聽音效、兩個不同網路之間的連線。
+
+---
+# 前一版（2026-12-25，第三張地圖 Dust2、第七個角色 donk）
 
 - **Dust2（`sand_citadel`）**：碰撞由 `node tools/layout-sand.mjs` 產生 `src/layout-sand.json`，畫面在 `src/stage-sand.js`。中門木門是可穿透的 `gate`（`sim.js` 的 `GATE_DAMAGE` 0.65，人過不去）；三個輕型木箱沿用可破壞掩體，`resetRound()` 時還原；A 點按 `F` 播 C4 音效。配樂沿用古城的 `battle`。
 - **donk 規則**：數值在 `src/sim/defs.js` 的 `DEFS.donk`。跑動中幾乎不散射且射速較快，站著反而不準（`ak.stand`），與 NiKo 相反；連續命中同一人遞增（`ramp`）；滑步是狀態 `slide`，途中可開火、可丟閃光；瞬閃 `flash.prox` 會在對手面前提早引爆，爆開後 `frenzy` 3 秒。

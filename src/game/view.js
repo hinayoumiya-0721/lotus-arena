@@ -14,6 +14,8 @@ import { draw } from './render.js';
 const eyeP = V(), tpP = V(), fwd = V(), right = V(), pivot = V(), UP = V(0, 1, 0), end = V();
 const intro = () => G.phase === PHASE.INTRO && G.phaseT < introTime() - 0.5;      // 角色特寫；最後半秒回到自己的視角
 export const vmVisible = () => G.match && !G.match.over && !intro() && !me().dead && me().id !== 'nailong' && G.blend < 0.25 && !(me().scoped && G.scopeT > 0.045) && !me().falling;
+// 對手躲在草叢裡，自己看不到（結束或陣亡觀戰時全部顯示）
+export const unseen = (m, p) => p.index !== G.me && !m.over && !me().dead && m.hidden(me(), p);
 export function present(dt, sdt, al) {
   const m = G.match, f = me();
   const tgt = G.view === 'tp' || m.over || f.dead ? 1 : 0, show = intro(), posing = show || (G.phase === PHASE.MATCH_END);
@@ -26,10 +28,12 @@ export function present(dt, sdt, al) {
     // 開場：擺出選角時的招牌姿勢
     if (show) { Object.assign(still, { state: p.id === 'kangshen' && G.phaseT > 0.15 ? 'gesture' : 'normal' }); a.update(sdt, still, p.view.x, p.view.y, p.view.z, p.yaw, { won: p.id === 'nailong', select: true }); return; }
     a.update(sdt, p, p.view.x, p.view.y, p.view.z, i === G.me && !m.over ? G.yaw : (a.yawS = a.yawS === undefined ? p.yaw : a.yawS + wrap(p.yaw - a.yawS) * Math.min(1, dt * 18)), { won: posing && m.winner === i });
+    if (stage.sync) { p.unseen = unseen(m, p); a.root.visible = !p.unseen; if (i === G.me) a.fade(p.brush >= 0 && !p.dead && !m.over); if (p.unseen) return; }      // 草叢：對手整個藏起來，自己變半透明
     footsteps(p, a, i, sdt);
     if (p.def.frenzy && !p.boss) live.auras[i]?.set(p.frenzy > 0 && !p.dead);      // 狂熱的光環跟著剩餘時間亮滅
   });
   updateCamera(dt, sdt, f);
+  stage.sync?.(m, f.dead ? -1 : f.brush, sdt);
   // 瞄準反光（只有一個小亮點，不畫光束）
   let anyLaser = -1;
   let li = 0; m.fighters.forEach((p, i) => {
@@ -84,7 +88,7 @@ function updateCamera(dt, sdt, f) {
   const cp = Math.cos(pitch), dx = fwd.x * cp, dy = Math.sin(pitch), dz = fwd.z * cp;
   if (intro()) { introCam(m); return; }
   if (m.over) {
-    if (end && !G.endCam) G.endYaw = G.phase === PHASE.MATCH_END ? wn.yaw + Math.PI - 0.35 : Math.atan2(pivot.x - camera.position.x, pivot.z - camera.position.z);
+    if (end && !G.endCam) G.endYaw = G.phase === PHASE.MATCH_END ? clearYaw(m.world, wn.yaw + Math.PI - 0.35, 4.3) : Math.atan2(pivot.x - camera.position.x, pivot.z - camera.position.z);
     const a = G.endYaw = (G.endYaw ?? yaw) + dt * (G.phase === PHASE.MATCH_END ? 0.12 : 0.3), r = (G.phase === PHASE.MATCH_END ? 3.9 : 3.5) * (camera.aspect < 1 ? 1.35 : 1);
     tpP.set(pivot.x - Math.sin(a) * r, pivot.y + 0.75, pivot.z - Math.cos(a) * r); clipCam(m.world, pivot, tpP);
     G.endCam = G.endCam || camera.position.clone(); G.endCam.lerp(tpP, 1 - Math.exp(-(G.phase === PHASE.MATCH_END ? 7 : 5) * dt));
@@ -116,6 +120,13 @@ function introCam(m) {
   const big = f.id === 'nailong' ? 1.12 : 1, tall = camera.aspect < 1 ? 1.5 : 1, e = 1 - (1 - t) ** 2, a = f.yaw + (k % 2 ? 1 : -1) * lerp(0.62, 0.3, e), r = lerp(3.5, 2.75, e) * big * tall;
   pivot.set(p.x, p.y + 0.72 * big, p.z); tpP.set(p.x + Math.sin(a) * r, p.y + 1.15, p.z + Math.cos(a) * r); clipCam(m.world, pivot, tpP);
   camera.position.copy(tpP); camera.up.set(0, 1, 0); camera.lookAt(pivot); camera.fov = 46; camera.updateProjectionMatrix(); G.fov = 75;
+}
+// 結算鏡頭：贏家正面被牆或掩體擋住時，往兩側找第一個沒有遮擋的角度（鏡頭會慢慢往增加的方向轉，兩端都要淨空）
+function clearYaw(world, yaw, r) {
+  const room = a => { D.set(-Math.sin(a) * r, 0.75, -Math.cos(a) * r).normalize(); return world.raycast(pivot.x, pivot.y, pivot.z, D.x, D.y, D.z, r)?.t ?? r; };
+  let best = yaw, far = 0;
+  for (const o of [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4, 3.1]) { const t = Math.min(room(yaw + o), room(yaw + o + 0.4)); if (t >= r) return yaw + o; if (t > far) { far = t; best = yaw + o; } }
+  return best;
 }
 function clipCam(world, from, to, pad = 0.25) {
   D.copy(to).sub(from); const L = D.length(); if (L < 1e-3) return; D.divideScalar(L);
