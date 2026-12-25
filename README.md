@@ -11,9 +11,9 @@
 
 ## 開始玩
 
-**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 18 MB）
+**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 28 MB）
 
-也可以下載 [`index.html`](index.html)（約 38 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+也可以下載 [`index.html`](index.html)（約 53 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
 
 - **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難、修羅
 - **2v2 組隊戰**：你帶一名電腦隊友對上兩名電腦，隊友之間不會互相傷害，三戰兩勝
