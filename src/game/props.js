@@ -23,7 +23,7 @@ export function drawNades(dt) {
   }
   for (const [id, m] of nadeMeshes) if (!seen.has(id)) { stage.scene.remove(m); nadeMeshes.delete(id); }
 }
-export function drawMagic(m) {
+export function drawMagic(m, dt = 1 / 60) {
   // 鋼鐵戰士：舉盾光牆、狂怒時刀刃飄火花
   let bn = 0; m.fighters.forEach((f, i) => {
     if (!f.def.guard) return;
@@ -68,6 +68,7 @@ export function drawMagic(m) {
   for (let i = 0; i < orbFx.length; i++) { const b = orbs[i]; orbFx[i].set(!!b, b?.pos, b?.vel); }
   for (let i = 0; i < wellFx.length; i++) { const w = m.wells[i]; wellFx[i].set(!!w, w?.pos, w ? 1 - w.t / m.fighters[w.owner].def.well.time : 0); }
   let n = 0; m.fighters.forEach((f, i) => { if (f.def.shield) shieldFx[n++].set(f.shield > 0, P.set(f.view.x, f.view.y + 0.95, f.view.z), 1, i === G.me && G.blend < 0.4); });
+  fx.syncUika?.(m, dt);
 }
 const PART_COL = { head: [1, 0.12, 0.16], body: [1, 0.78, 0.1], limb: [0.2, 0.65, 1] };
 const EDGE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];   // 八個角的十二條邊

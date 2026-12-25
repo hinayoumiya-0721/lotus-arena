@@ -51,7 +51,7 @@ export function present(dt, sdt, al) {
   if (G.doorDust) { const d = G.doorDust, w = m.world.doors[d.id]; d.t -= sdt; d.n -= sdt; if (d.n <= 0) { d.n = 0.12; const s = Math.random() < 0.5 ? -1 : 1, r = 2 * Math.random(); fx.dust(P.set(w.x + Math.sin(w.angle) * r * s, 0.05, w.z + Math.cos(w.angle) * r * s), { count: 2, radius: 0.2, up: 0.3 }); } if (d.t <= 0) { G.doorDust = null; fx.dust(P.set(w.x, 0.1, w.z), { count: 18, radius: 2, up: 0.5 }); } }
   fx.update(sdt, camera); stage.update(sdt, m.world, camera);
   audio.setListener(camera.position, Math.atan2(camera.getWorldDirection(D).x, D.z));
-  drawNades(sdt); drawMagic(m); drawBoxes(m, f); radar(dt, m, f);
+  drawNades(sdt); drawMagic(m, sdt); drawBoxes(m, f); radar(dt, m, f);
   hud(f);
   if (f.id !== 'nailong') live.vm.update(sdt, f, camera, G.look);
   draw(vmVisible());
@@ -105,7 +105,7 @@ function updateCamera(dt, sdt, f) {
   camera.position.addScaledVector(fx.shakeOffset, 0.6 + 0.4 * b);
   let fov = lerp(78, 64, b);
   if (f.scoped) fov = b > 0.5 ? lerp(50, 40, f.charge) : G.scopeT > 0.02 ? lerp(34, 24, f.charge) : 48;
-  if (f.state === 'charge' || f.state === 'dash') fov += 13; else if (f.state === 'slide') fov += 9;
+  if (f.state === 'charge' || f.state === 'dash') fov += 13; else if (f.state === 'slide' || f.uSlide > 0) fov += 9;
   if (camera.aspect < 1) fov = Math.min(100, fov * 1.25);
   G.fov = damp(G.fov, fov, f.scoped ? 38 : 22, dt); camera.fov = G.fov; camera.updateProjectionMatrix();
 }

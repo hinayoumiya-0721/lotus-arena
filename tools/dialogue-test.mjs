@@ -15,7 +15,7 @@ const said = q => q && (q.text || q.key);
 
 test('每個已實裝角色四種台詞都有字、不超過 60 字', () => { for (const id of Object.keys(DEFS)) for (const k of ['select', 'cast', 'win', 'lose']) { const s = linesOf(id)[k]; assert.ok(s, `${id}.${k}`); assert.ok([...s].length <= 60); } return `${Object.keys(DEFS).length} 位`; });
 test('康神勝利台詞一字不差', () => assert.equal(B.kangshen.win, '康神開播了 真假的'));
-test('旋律歌者本體保持中性', () => { assert.doesNotMatch(JSON.stringify(B.melody_support), /發財|忘情水|劉德華|大潤發/); });
+test('劉德華已設為旋律歌者原裝預設', () => { assert.deepEqual(B.melody_support, B.andylau); });
 test('不認得的角色：不報錯、不說話', () => {
   for (const id of ['nobody', 'constructor', '__proto__', undefined]) assert.equal(linesOf(id).win, '');
   for (const type of ['log', 'slide', 'death', 'hurt', 'charm', 'constructor']) { lineFor({ type, f: 0, by: 1 }, ctx(['nobody', 'constructor'])); lineFor({ type, f: 9, by: 9 }, ctx(['niko', 'faker'])); lineFor({ type, f: -1 }, ctx(['niko', 'faker'])); }

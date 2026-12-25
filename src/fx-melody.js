@@ -69,7 +69,7 @@ const BEAT_FRAG = /* glsl */`
     gl_FragColor = vec4(mix(uA, uB, full * 0.7) * a, a * 0.45);
   }
 `;
-const C_NOTE = 0x2fc6e8, C_GOLD = 0xe8f6ff, C_AEGIS = 0x5fd8f0, C_WAVE = 0x3fb8ff, C_CHARM = 0xff7ab8;
+const C_NOTE = 0xff3b30, C_GOLD = 0xffd25a, C_AEGIS = 0xffc23d, C_WAVE = 0xff4a2e, C_CHARM = 0xff5c8a;
 
 function noteGeometry() {
   const box = (w, h, d, x, y, z, rz = 0) => { const g = new THREE.BoxGeometry(w, h, d); g.rotateZ(rz); g.translate(x, y, z); return g.toNonIndexed(); };

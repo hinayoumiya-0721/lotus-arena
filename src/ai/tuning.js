@@ -79,6 +79,13 @@ export const SKILL = {
     hard: { react: 0.18, lead: 0.9, noise: 0.02, noiseMove: 0.026, turn: 6.4, respond: 0.9, recover: 0.95, pause: 11, sound: 1.4, tol: 1.0, aimDelay: 0.15, near: 6.0, flee: 9.5, regain: 14.5, edgeFear: 0.65, range: 15, avert: 0.65, blinkP: 0.9, meteorP: 1.1 },
     shura: { react: 0.12, lead: 0.96, noise: 0.011, noiseMove: 0.015, turn: 8.0, respond: 0.96, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.04, near: 6.5, flee: 9.5, regain: 15, edgeFear: 0.75, range: 15, avert: 0.85, blinkP: 0.96, meteorP: 1.65 },
   },
+  // 三角初華：外圈甜區風箏型（控距 4.8m、疊跑速拉打、危險時架路障蹲滑、夢塵/讀條/崖邊丟滾木接打醒爆發）
+  misumi_uika: {
+    easy: { react: 0.56, lead: 0.22, noise: 0.095, noiseMove: 0.11, turn: 2.4, respond: 0.2, recover: 0.38, pause: 2.2, sound: 4.5, tol: 1.6, aimDelay: 0.55, near: 3.0, flee: 3.6, regain: 5.5, edgeFear: 0.25, range: 4.9, avert: 0.05, barrierP: 0.22, logP: 0.35 },
+    normal: { react: 0.32, lead: 0.58, noise: 0.042, noiseMove: 0.055, turn: 4.3, respond: 0.55, recover: 0.75, pause: 4.2, sound: 2.6, tol: 1.25, aimDelay: 0.25, near: 3.2, flee: 3.8, regain: 5.8, edgeFear: 0.48, range: 4.8, avert: 0.28, barrierP: 0.58, logP: 0.85 },
+    hard: { react: 0.18, lead: 0.9, noise: 0.02, noiseMove: 0.026, turn: 6.8, respond: 0.92, recover: 0.95, pause: 10, sound: 1.4, tol: 1.0, aimDelay: 0.08, near: 3.4, flee: 4.0, regain: 5.8, edgeFear: 0.68, range: 4.8, avert: 0.65, barrierP: 0.9, logP: 1.4 },
+    shura: { react: 0.12, lead: 0.96, noise: 0.011, noiseMove: 0.015, turn: 8.4, respond: 0.97, recover: 0.98, pause: 15, sound: 0.9, tol: 0.85, aimDelay: 0.03, near: 3.5, flee: 4.1, regain: 5.9, edgeFear: 0.75, range: 4.8, avert: 0.85, barrierP: 1.3, logP: 2.0 },
+  },
 };
 /* 對戰係數：遠程角色面對某個對手時，失準與出手間隔的倍率（越大越弱、越慢；1 = 照 SKILL 原值）。
    HANDICAP[地圖類型][難度][自己][對手]；沒列到的組合是 1；edge 有懸崖（蓮華古城）、flat 沒有懸崖（新宿）。由 tools/ai-sim.mjs 反覆對戰調出，讓同難度勝率接近五五波 */

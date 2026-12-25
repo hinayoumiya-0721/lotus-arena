@@ -1,7 +1,7 @@
 // 線上大廳：建房、加入、同步選角與準備、倒數。戰鬥中的封包轉交主程式
 import { createNet, cleanCode, CODE_LEN } from './net.js';
 
-const VERSION = 6, COUNT = 3;
+const VERSION = 7, COUNT = 3;
 // host: { chars, maps, paint(state), preload(chars, map), start({ role, chars, map }), message(m), lost(文字), inPlay(), toast(文字) }
 export function createOnline(host) {
   const okChar = c => host.chars.includes(c), okMap = m => host.maps.includes(m);

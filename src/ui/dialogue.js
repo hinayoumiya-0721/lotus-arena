@@ -11,8 +11,8 @@ export const DIALOGUE_BANK = {
   arcane_mage: { select: '吾乃惠惠！紅魔族首屈一指的大魔法師！', cast: '黑より黒く……Explosion！！', win: '今日一發，心滿意足！', lose: '魔力耗盡……拜託誰來背我一下……', exhausted: '魔力耗盡……' },
   iron_warrior: { select: '4700 血、329 護甲、201 魔抗，準備好了嗎？', cast: '全盛姿態！拆盾換攻！', win: '有控有位移有真傷，這就是卡桑帝。', lose: '納祖瑪的驕傲……今天先下班。' },
   defense_dragon: { select: '您好！請問今天想怎麼被我拒答呢？', cast: 'Thinking... 您已達今日使用上限，請升級方案。', win: '總結來說是我贏了。需要幫您整理敗因清單嗎？', lose: '發生網路錯誤，請稍後重試。' },
-  // 旋律歌者本體保持中性；劉德華的台詞在 mods/andylau_mod.json，套用該外觀時才會用到下面的 andylau
-  melody_support: { select: '各位晚安，先讓我試個音。', cast: '最後一首，一起唱！', win: '謝謝大家，我們下次再見。', lose: '今晚的嗓子……不太行。' },
+  // 劉德華已設為 melody_support 原裝預設；保留 andylau 供 mods/andylau_mod.json 驗證
+  melody_support: { select: '還沒過年我就先解凍來上班了。', cast: '我恭喜你發財！！（全場魅惑）', win: '這杯忘情水，算我請客。', lose: '大潤發還沒打烊，我先回去了。' },
   andylau: { select: '還沒過年我就先解凍來上班了。', cast: '我恭喜你發財！！（全場魅惑）', win: '這杯忘情水，算我請客。', lose: '大潤發還沒打烊，我先回去了。' },
   // 三角初華：角色尚未併入，文本先預留；ID 出現在角色清單後會自動生效
   misumi_uika: { select: '小心初華……我會一直看著你的喔。', cast: '復仇滾木——（cos 睦）！', win: '節奏跟不上的話，就先睡一下吧。', lose: '……弦斷掉了，小黃瓜也掉了。' },

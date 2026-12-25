@@ -81,7 +81,7 @@ export const DEFS = {
   },
   // 音律輔助法師：左右鍵累積層數，滿 2 層後下一招變強化版；護罩吸傷加速；大招魅惑（邏輯在 sim/melody.js）
   melody_support: {
-    name: '旋律歌者', hp: 100, r: 0.36, h: 1.8, eye: 1.66, speed: 6.2, jump: 8.6, weight: 1, encore: 2,
+    name: '劉德華', hp: 100, r: 0.36, h: 1.8, eye: 1.66, speed: 6.2, jump: 8.6, weight: 1, encore: 2,
     cd: { primary: 0.62, secondary: 8, e: 24 },
     note: { windup: 0.1, speed: 42, r: 0.2, life: 0.72, damage: 13, push: 1.5, parts: { head: 1.25, body: 1, limb: 0.85 },
       blast: { radius: 2.7, damage: 10, cover: 0.55, push: 3, slow: 0.35 } },      // cover：隔著牆被震到時的傷害倍率
@@ -104,6 +104,16 @@ export const DEFS = {
     rune: { radius: 2.8, life: 3.4, slow: 0.55 },
     meteor: { chant: 1.5, lockAt: 0.85, range: 26, radius: 8.5, maxDmg: 78, minDmg: 32, push: 18, up: 9.5, stun: 0.65, collapse: 3.2, interruptPush: 7.5, interruptCd: 8 },
   },
+  // 三角初華：高機動脆皮外圈風箏法核（莉莉亞跑速＋蹲滑路障＋復仇滾木 cos 睦）
+  misumi_uika: {
+    name: '三角初華', hp: 88, speed: 6.4, jump: 7.4, r: 0.42, h: 1.66, eye: 1.50, weight: 0.9,
+    cd: { primary: 0.62, secondary: 4.5, e: 8.2, g: 0 },
+    pace: { max: 4, bonus: 0.09, hold: 3.5 },
+    dust: { duration: 3.5, tickEvery: 0.5, tickDmg: 1.5 },
+    guitar: { windup: 0.11, range: 6.3, inner: 3.1, halfAngle: 1.08, innerDmg: 10, outerDmg: 21, push: 3.2, outerPush: 5.2, up: 1.4, coverDmg: 1 },
+    barrier: { hp: 45, life: 7.0, max: 2, dist: 2.15, halfW: 1.12, halfD: 0.24, height: 1.18, slideTrigger: 1.05, slideDur: 0.34, boostDur: 1.1, boostMult: 1.24, slideSpeed: 10.6 },
+    log: { windup: 0.16, time: 0.38, speed: 16.5, range: 24, radius: 0.72, halfW: 1.05, damage: 16, push: 13.5, up: 4.8, sleep: 1.35, wakeBonus: 16, wakeMinDmg: 14 },
+  },
 };
 export const SLOW = 0.4;                                        // 資訊過載減速時的速度倍率
 export const moveBlur = f => Math.min(1, Math.hypot(f.vel.x, f.vel.z) / f.def.speed + (f.onGround ? 0 : 0.6));   // 移動、騰空造成的失準 0~1
@@ -118,11 +128,16 @@ export const runBlend = f => f.state === 'slide' ? 1 : Math.min(1, Math.hypot(f.
 // 滑步時視線壓低多少（公尺）；頭尾平滑，射線起點與鏡頭共用
 export function duckOf(f) {
   if (f.state === 'collapse') return 1.05;
+  if (f.uSlide > 0 && f.def.barrier) {
+    const d = f.def.barrier.slideDur, p = 1 - Math.max(0, Math.min(1, f.uSlide / d));
+    const k = Math.max(0, Math.min(1, p / 0.22, (1 - p) / 0.28));
+    return 0.58 * k * k * (3 - 2 * k);
+  }
   const s = f.def.slide; if (!s || f.state !== 'slide') return 0;
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35 };   // 施放中仍可緩步移動的狀態與速度倍率
 
 export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 

@@ -96,6 +96,61 @@ export function onEvent(e) {
     case 'fugaHit': fx.fugaBlast(V(e.pos.x, e.pos.y, e.pos.z), e.radius); audio.play('fuga_blast', { pos: e.pos }); fx.shake(0.85 * clamp(1.3 - dist2me(e.pos) / 18, 0, 1)); break;
     // 奧術法師／惠惠
     case 'rune': fx.blinkBurst(V(e.pos.x, e.pos.y, e.pos.z), f.dir); audio.play('mage_blink', { pos: e.pos }); break;
+    // 三角初華
+    case 'strumStart': { const n = e.step ? 'strum2' : 'strum'; a.once(n, 0.38); if (mine) live.vm.once('fp_' + n, 0.38); break; }
+    case 'strum':
+      fx.uikaStrum(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.step, e.outerHit);
+      audio.play(e.outerHit ? 'uika_strum_out' : 'uika_strum_in', { pos: e.pos });
+      if (mine) { G.kick += e.outerHit ? 0.025 : 0.012; if (e.outerHit) fx.shake(0.22); } else heard(e.f, 0.9);
+      break;
+    case 'barrier':
+      a.once('barrier', 0.4); if (mine) live.vm.once('fp_barrier', 0.4);
+      fx.uikaBarrierPlace(V(e.pos.x, e.pos.y, e.pos.z), e.yaw);
+      audio.play('uika_barrier', { pos: e.pos });
+      if (mine || dist2me(e.pos) < 12) ui.toast('「小心初華！」');
+      break;
+    case 'barrierHit':
+      fx.uikaBarrierHit(e.id, V(e.pos.x, e.pos.y, e.pos.z));
+      audio.play('uika_barrier_hit', { pos: e.pos });
+      break;
+    case 'barrierEnd':
+      fx.uikaBarrierBreak(V(e.pos.x, e.pos.y, e.pos.z), e.broken);
+      if (e.broken) audio.play('uika_barrier_break', { pos: e.pos });
+      break;
+    case 'uikaSlide':
+      a.once('slide', 0.34); if (mine) live.vm.once('fp_slide', 0.34);
+      fx.uikaSlideFx(V(e.pos.x, e.pos.y, e.pos.z), e.dir);
+      audio.play('uika_slide', { pos: e.pos });
+      break;
+    case 'logStart':
+      a.once('log', 0.38); if (mine) live.vm.once('fp_log', 0.38);
+      break;
+    case 'log':
+      audio.play('uika_log_cast', { pos: e.pos });
+      if (mine) G.kick += 0.03; else heard(e.f, 1.4);
+      break;
+    case 'logHit':
+      fx.uikaLogHit(V(e.pos.x, e.pos.y, e.pos.z));
+      audio.play('uika_log_hit', { pos: e.pos });
+      if (near) { fx.shake(0.5); G.hitstop = 0.045; }
+      break;
+    case 'logEnd':
+      fx.uikaLogEnd(V(e.pos.x, e.pos.y, e.pos.z));
+      audio.play('crate_break', { pos: e.pos, gain: 0.85 });
+      break;
+    case 'sleep':
+      fx.uikaSleep(V(e.pos.x, e.pos.y, e.pos.z));
+      audio.play('uika_sleep', { pos: e.pos });
+      if (mine) ui.toast('失神昏睡 Zzz…');
+      break;
+    case 'wakeup':
+      fx.uikaWakeup(V(e.pos.x, e.pos.y, e.pos.z), e.burst);
+      if (e.burst) {
+        audio.play('uika_wakeup', { pos: e.pos });
+        if (near) { fx.shake(0.45); G.hitstop = 0.055; }
+        if (byMe) ui.toast('打醒爆發！');
+      }
+      break;
     case 'chantStart': audio.play('chant_build', { pos }); heard(e.f, 2.0); break;
     case 'interrupted': if (f.id === 'arcane_mage') { audio.play('chant_break', { pos }); ui.toast('詠唱被打斷！'); } else if (f.id === 'kangshen') { audio.play('chant_break', { pos, gain: 0.7 }); if (mine || G.match.fighters.length === 2) ui.toast(mine ? '瞄準被打斷！' : `${ui.charName(f.id)}的瞄準被打斷！`); } break;
     // 旋律歌者
@@ -178,7 +233,7 @@ export function onEvent(e) {
     case 'sprout': audio.play('leaf_grow', { pos: e.pos }); break;
     case 'ping': stage.ping?.(f); if (mine && G.blend < 0.5) ui.toast('？'); audio.play('ping_what', { pos: mine ? undefined : pos }); break;
     case 'bomb': stage.beep?.(); audio.play('c4_beep', { pos: e.pos }); break;
-    case 'dash': if (f.id === 'faker') fx.goldFlash(V(pos.x, pos.y, pos.z), e.dir, mine && G.blend < 0.5); audio.play({ jiyue: 'blink', faker: 'gold_flash', arcane_mage: 'mage_blink' }[f.id] || 'dash', { pos, gain: f.id === 'niko' ? 0.6 : 1 }); if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods[f.id]?.vfxColors?.afterimage || { jiyue: 0x3fe0cc, niko: 0x54d878, faker: 0xffb52e, slash_fighter: 0xff1e3c, arcane_mage: 0xff2a3c }[f.id] || 0xff3344, life: 0.45, count: 4 }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), { x: e.dir.x, y: 0, z: e.dir.z }); fx.dust(pos, { count: 8, radius: 0.4, up: 0.4 }); break;
+    case 'dash': if (f.id === 'faker') fx.goldFlash(V(pos.x, pos.y, pos.z), e.dir, mine && G.blend < 0.5); audio.play({ jiyue: 'blink', faker: 'gold_flash', arcane_mage: 'mage_blink', misumi_uika: 'uika_slide' }[f.id] || 'dash', { pos, gain: f.id === 'niko' ? 0.6 : 1 }); if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods[f.id]?.vfxColors?.afterimage || { jiyue: 0x3fe0cc, niko: 0x54d878, faker: 0xffb52e, slash_fighter: 0xff1e3c, arcane_mage: 0xff2a3c, misumi_uika: 0xc864ff }[f.id] || 0xff3344, life: 0.45, count: 4 }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), { x: e.dir.x, y: 0, z: e.dir.z }); fx.dust(pos, { count: 8, radius: 0.4, up: 0.4 }); break;
     case 'gesture': audio.play('gesture', { pos }); later(0.38, () => { if (f.state !== 'gesture') return; if (mine && G.blend < 0.5) { camera.getWorldDirection(D); fx.gestureFlash(V().copy(camera.position).addScaledVector(D, 1.6), camera); } else fx.gestureFlash(V(f.pos.x + Math.sin(f.yaw) * 0.7, f.pos.y + 1.35, f.pos.z + Math.cos(f.yaw) * 0.7), camera); }); break;
     case 'buff': live.auras[e.f]?.set(true); if (mine) ui.toast(ui.skillText('kangshen', '招牌手勢：下一槍傷害提升')); break;
     case 'buffEnd': if (!f.boss) live.auras[e.f]?.set(false); break;
@@ -204,7 +259,7 @@ export function onEvent(e) {
         const dx = e.from.x - pos.x, dz = e.from.z - pos.z, s = Math.sin(G.yaw), c = Math.cos(G.yaw);
         ui.damageTaken({ angle: Math.atan2(-dx * c + dz * s, dx * s + dz * c), amount: e.amount }); fx.shake(clamp(e.amount / 45, 0.25, 0.8));
         if (f.hp > 0 && f.hp / f.maxHp < 0.3) audio.play('low_hp');
-      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'chord', 'encore', 'finale', 'tail', 'pulse'].includes(e.kind) ? undefined : e.part, crit: e.crit });
+      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'chord', 'encore', 'finale', 'tail', 'pulse', 'guitarInner', 'guitarOuter', 'log', 'dust'].includes(e.kind) ? undefined : e.part, crit: e.crit });
       break;
     }
     case 'edge': {
