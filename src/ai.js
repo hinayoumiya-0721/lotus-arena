@@ -776,6 +776,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     // 拒答盾：雷射鎖定、爆裂魔法快落下、被連射，或有人衝到臉上
     if (me.cd.secondary <= 0) {
       const danger = (laser && p.charge > 0.5 ? 2.2 : 0) + (chant && chantT > 0.55 && Math.hypot(cast.x - me.pos.x, cast.z - me.pos.z) < foe.def.meteor.radius + 0.6 ? 5 : 0) + (tideT > 0.15 && d < 14 ? 2.2 : 0) + (bulletT < 0.4 && bulletN > 1 ? 1.6 : 0) + Math.min(1.2, guardHeat * 0.8)
+        + (visible && foe.def.guitar ? (p.state === CODE.log ? 2.2 : 0) + (d > foe.def.guitar.inner && d < foe.def.guitar.range + 0.3 ? 0.8 : 0) : 0)      // 初華：推滾木或站在外圈甜區
         + (RUSH.has(p.state) && d < 8 ? 1.8 : 0) + (visible && d < def.refuse.tail.range + foe.r - 0.2 ? 1.5 + (sinceDash < 0.8 ? 1 : 0) : 0);
       if (danger > 0.5 && !(shielded() && d < 3) && rng() < (sk.policyP / Math.max(1, ez * 0.6)) * danger * dt) { it.shiftPressed = true; guardHeat = 0; mover.stop(); return; }
     }

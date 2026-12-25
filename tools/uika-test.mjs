@@ -50,6 +50,12 @@ ok('內建角色且血量 85~90', DEFS.misumi_uika && DEFS.misumi_uika.hp === 88
   ok('高處往上看掃不到下面的人', drop(0.55) === 0, drop(0.55));
   ok('平地微微低頭仍打得到', drop(-0.25, 0) === 18 && drop(0.2, 0) === 18, `${drop(-0.25, 0)} ${drop(0.2, 0)}`);
 
+  ok('平地看天空或看地板都掃不到', drop(-1, 0) === 0 && drop(1, 0) === 0, `${drop(-1, 0)} ${drop(1, 0)}`);
+  // 對準身體中段：各種高低差與距離都掃得到
+  const aim = (y, d) => { const q = setup('iron_warrior', d), hp = q.f.hp; q.a.pitch = Math.atan2(0.95 - q.u.def.eye - y, d); q.a.primaryPressed = true; for (let i = 0; i < 12; i++) { q.u.pos.y = y; q.u.vel.y = 0; q.step(1); } return hp - q.f.hp; };
+  const missed = [0, 1, 2, 3, 4].flatMap(y => [2, 3.5, 4.6, 5.6].filter(d => !(aim(y, d) > 0)).map(d => `高${y}距${d}`));
+  ok('對準敵人時高低差 4 公尺內都掃得到', !missed.length, missed.join(' '));
+
   // 連續外圈命中疊滿 4 層封頂
   for (let i = 0; i < 6; i++) {
     sOut.u.cd.primary = 0;

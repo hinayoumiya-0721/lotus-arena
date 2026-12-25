@@ -100,7 +100,10 @@ export function onEvent(e) {
     // 三角初華
     case 'strumStart': { const n = e.step ? 'strum2' : 'strum'; a.once(n, 0.38); if (mine) live.vm.once('fp_' + n, 0.38); break; }
     case 'strum':
-      fx.uikaStrum(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.step, e.outerHit, e.pitch);
+      fx.uikaStrum(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.step, e.outerHit, e.pitch, o => {
+        const m = G.match, p = m && m.fighters[e.f]; if (!p || p.dead || m.over) return false;
+        o.x = p.view.x; o.y = p.view.y + 1.02; o.z = p.view.z; o.yaw = mine ? G.yaw : p.yaw; o.pitch = clamp(mine ? G.pitch : p.pitch, -1.1, 1.1); return true;
+      });
       audio.play(e.outerHit ? 'uika_strum_out' : 'uika_strum_in', { pos: e.pos });
       if (mine) { G.kick += e.outerHit ? 0.025 : 0.012; if (e.outerHit) fx.shake(0.22); } else heard(e.f, 0.9);
       break;

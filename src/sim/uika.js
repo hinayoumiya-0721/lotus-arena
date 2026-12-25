@@ -1,5 +1,6 @@
 // 三角初華（misumi_uika）：外圈失真掃弦、焦躁舞步、夢塵灼燒、小心初華路障＋自動蹲滑穿障、復仇滾木（cos 睦）昏睡打醒。
 // 不更動 world.boxes，路障以 OBB 保存在 match.barriers，避免破壞導航與掩體同步。
+import { refusing } from './dragon.js';
 import { DEFS, wrap } from './defs.js';
 
 export function createUika({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, ally }) {
@@ -98,9 +99,9 @@ export function createUika({ match, world, fighters, emit, setState, hurt, smash
     const g = f.def.guitar, fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
     const step = f.strumStep++ % 2;
     let innerHit = false, outerHit = false;
-    // 掃弦的平面跟著上下視角傾斜；平視時的上下範圍照舊保留，所以微微低頭不會變得更難打
+    // 掃弦的平面跟著上下視角傾斜，只打得到平面上下 band 以內的人：微微抬頭低頭沒差，看天空或地板就掃不到
     const slope = Math.tan(Math.max(-1.1, Math.min(1.1, f.pitch))), lift = d => Math.max(-g.tilt, Math.min(g.tilt, slope * d));
-    const level = (y, d, band) => { const dy = y - f.pos.y, t = lift(d); return dy >= Math.min(0, t) - band && dy <= Math.max(0, t) + band; };
+    const level = (y, d, band) => { return Math.abs(y - f.pos.y - lift(d)) <= band; };
     const reach = q => world.clear(f.pos.x, f.pos.y + 1.05, f.pos.z, q.pos.x, q.pos.y + 1.05, q.pos.z)
       || (Math.abs(q.pos.y - f.pos.y) > 0.6 && world.clear(f.pos.x, f.pos.y + f.def.eye, f.pos.z, q.pos.x, q.pos.y + q.h * 0.85, q.pos.z));      // 高低差：從眼睛看得到就掃得到
     // 掃過敵方路障
@@ -129,7 +130,7 @@ export function createUika({ match, world, fighters, emit, setState, hurt, smash
       const open = foe.shield <= 0 && foe.ghost <= 0 && foe.safe <= 0;
       if (sweet) {
         outerHit = true;
-        if (open) { addPace(f); applyDust(foe, f); }
+        if (open) { addPace(f); if (!refusing(foe, f, 'guitarOuter')) applyDust(foe, f); }      // 防禦龍正面舉盾：不會沾上夢塵
       } else innerHit = true;
       hurt(foe, dmg, f, sweet ? 'guitarOuter' : 'guitarInner',
         { x: (dx / d) * push, z: (dz / d) * push, y: sweet ? g.up : 0.4, stun: 0 },
@@ -281,14 +282,14 @@ export function createUika({ match, world, fighters, emit, setState, hurt, smash
         if (!world.clear(lg.pos.x, lg.pos.y + 0.6, lg.pos.z, foe.pos.x, foe.pos.y + 0.9, foe.pos.z)) continue;
         lg.struck.push(foe.index);
         const open = foe.shield <= 0 && foe.ghost <= 0 && foe.safe <= 0;
-        const hadDust = foe.dust > 0;
+        const hadDust = foe.dust > 0, held = refusing(foe, f, 'log');      // held：防禦龍正面舉盾，不沾夢塵、不位移、不昏睡
         const at = { x: foe.pos.x - d.x * foe.r, y: foe.pos.y + 0.9, z: foe.pos.z - d.z * foe.r };
         emit('logHit', f, { id: lg.id, on: foe.index, pos: at, dir: { ...d }, open });
-        if (open) { addPace(f); applyDust(foe, f); }
+        if (open) { addPace(f); if (!held) applyDust(foe, f); }
         hurt(foe, s.damage * (f.boss ? 1.1 : 1), f, 'log', { x: d.x * s.push, z: d.z * s.push, y: s.up, stun: 0 }, 'body', at);
-        if (open) foe.shoved = 0.7;
+        if (open && !held) foe.shoved = 0.7;
         // 若目標處於「夢塵」狀態（含剛被滾木附著），陷入失神／昏睡
-        if (open && !foe.dead && (hadDust || foe.dust > 0) && foe.tough <= 0 && foe.state !== 'charge' && foe.state !== 'ram' && foe.state !== 'haul' && foe.state !== 'roar') {
+        if (open && !held && !foe.dead && (hadDust || foe.dust > 0) && foe.tough <= 0 && foe.state !== 'charge' && foe.state !== 'ram' && foe.state !== 'haul' && foe.state !== 'roar') {
           if (foe.state === 'chant' || foe.state === 'gesture') emit('interrupted', foe);
           if (foe.state === 'chant') foe.cd.e = Math.min(foe.cd.e, foe.def.meteor.interruptCd);
           foe.scoped = false; foe.charge = 0;
