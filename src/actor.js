@@ -294,7 +294,9 @@ export class ViewModel {
     this.sun = new THREE.DirectionalLight(0xffe2b0, 2.6); this.scene.add(this.sun, this.sun.target);
   }
   once(name, t) { this.one = name; this.oneT = t; this.fresh = true; }
+  recoil() { this.hip = 1; }      // 腰射：槍留在右下後座一下，不舉到眼前擋住準星
   update(dt, f, cam, look) {
+    this.hip = Math.max(0, (this.hip || 0) - dt / 0.3); const hk = this.hip * this.hip;
     if (this.one) { this.oneT -= dt; if (this.oneT <= 0) this.one = null; }
     const moving = Math.hypot(f.vel.x, f.vel.z) > 1 && f.onGround;
     const alt = (this.id === 'kangshen' || this.id === 'niko') && holdsAlt(f), changed = alt !== this.pistol; this.pistol = alt;
@@ -327,11 +329,11 @@ export class ViewModel {
     this.sway.y += (Math.max(-0.05, Math.min(0.05, look.y * 0.9)) - this.sway.y) * Math.min(1, dt * 10);
     this.camera.quaternion.copy(cam.quaternion);
     this.camera.aspect = cam.aspect; this.camera.fov = cam.aspect < 1 ? 92 : cam.aspect < 1.5 ? 74 : 68; this.camera.updateProjectionMatrix();
-    _e.set(this.sway.y + (f.onGround ? 0 : Math.max(-0.06, Math.min(0.06, f.vel.y * 0.006))), Math.PI + this.sway.x, this.tilt || 0, 'YXZ');
+    _e.set(this.sway.y + (f.onGround ? 0 : Math.max(-0.06, Math.min(0.06, f.vel.y * 0.006))) - 0.1 * hk, Math.PI + this.sway.x, this.tilt || 0, 'YXZ');
     this.pivot.quaternion.copy(cam.quaternion).multiply(_q.setFromEuler(_e));
     // 持槍時往右下讓開，準星附近保持淨空；開鏡與手勢時回到正中
     const lowT = n === 'fp_aim' || n === 'fp_shoot' || n === 'fp_gesture' || alt || this.id !== 'kangshen' ? 0 : 1; this.low = (this.low ?? 1) + (lowT - (this.low ?? 1)) * Math.min(1, dt * 16);
-    this.camera.position.set(-0.035 * this.low, 0.045 * this.low, 0).applyQuaternion(cam.quaternion);
+    this.camera.position.set(-0.035 * this.low, 0.045 * this.low, -0.07 * hk).applyQuaternion(cam.quaternion);
     // 換槍：先放下再舉起
     const sw = f.swapT > 0 ? Math.sin(Math.PI * Math.min(1, f.swapT / f.def.swap)) : 0;
     this.pivot.position.copy(_v.copy(this.eye).multiplyScalar(-1).add(_v2.set(0, -0.34 * sw, 0)).applyQuaternion(this.pivot.quaternion));

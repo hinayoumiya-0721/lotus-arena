@@ -40,7 +40,7 @@ export function onEvent(e) {
       fx.muzzle(m, e.dir, e.buffed); fx.tracer(m, to, e.buffed); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
       for (const h of Object.values(e.holes || {})) fx.impact(V(h.x, h.y, h.z), { x: h.nx, y: h.ny, z: h.nz });      // 穿牆：進出兩面都噴碎屑
       audio.play(e.buffed ? 'shot_buffed' : 'shot', { pos, gain: 0.7 + 0.3 * e.power }); later(0.32, () => audio.play('bolt', { pos, gain: mine ? 0.8 : 0.4 }));
-      a.once('shoot', 0.45); if (mine) { live.vm.once('fp_shoot', 0.35); G.kick += 0.05 + 0.05 * e.power; } fx.shake(mine ? 0.35 : 0.12);
+      a.once('shoot', 0.45); if (mine) { if (e.hip) live.vm.recoil(); else live.vm.once('fp_shoot', 0.35); G.kick += 0.05 + 0.05 * e.power; } fx.shake(mine ? 0.35 : 0.12);
       break;
     }
     case 'pistol': {

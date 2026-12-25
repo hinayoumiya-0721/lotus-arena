@@ -36,11 +36,11 @@ ok('階段順序', canGo('SELECT', 'INTRO') && canGo('INTRO', 'FIGHT') && canGo(
 }
 {
   const flat = { bounds: { minX: -40, maxX: 40, minZ: -40, maxZ: 40 }, killY: -14, cylinders: [], doors: [], spawns: [{ x: 0, y: 0, z: 0, yaw: 0 }, { x: 0, y: 0, z: 12, yaw: Math.PI }] }, floor = { kind: 'floor', x: 0, y: -0.5, z: 0, sx: 80, sy: 1, sz: 80 };
-  const shot = (thick, hold = 60, kind = 'wall', extra = {}) => { const m = createMatch({ ...flat, ...extra, boxes: thick ? [floor, { kind, x: 0, y: 1.5, z: 6, sx: 6, sy: 3, sz: thick, ...(kind === 'breakable' ? { brk: 0 } : {}) }] : [floor] }, ['kangshen', 'niko']); m.frozen = false; const ev = []; const a = { pitch: Math.atan2(1.1 - 1.66, 12) };
+  const shot = (thick, hold = 60, kind = 'wall', extra = {}) => { const m = createMatch({ ...flat, ...extra, boxes: thick ? [floor, { kind, x: 0, y: 1.5, z: 6, sx: 6, sy: 3, sz: thick, ...(kind === 'breakable' ? { brk: 0 } : {}) }] : [floor] }, ['kangshen', 'niko']); m.frozen = false; m.fighters[0].bot = !!extra.bot; const ev = []; const a = { pitch: Math.atan2(1.1 - 1.66, 12) };
     for (let i = 0; i < hold + 10; i++) { m.step([{ ...emptyIntent(), ...a, primary: i < hold, primaryPressed: i === 0, primaryReleased: i === hold }, { ...emptyIntent(), yaw: Math.PI }], DT); ev.push(...m.drain()); } return { dmg: 100 - m.fighters[1].hp, ev, boxes: m.world.boxes.length }; };
-  const open = shot(0).dmg, thin = shot(0.4), mid = shot(1.5), fat = shot(3), weak = shot(1.5, 12), veil = shot(0.4, 60, 'veil'), brk = shot(1.5, 60, 'breakable');
+  const open = shot(0).dmg, thin = shot(0.4), mid = shot(1.5), fat = shot(3), weak = shot(1.5, 12, 'wall', { bot: true }), tap = shot(1.5, 4), veil = shot(0.4, 60, 'veil'), brk = shot(1.5, 60, 'breakable');
   ok('大狙穿牆：越厚傷害越低，太厚擋住', open > thin.dmg && thin.dmg > mid.dmg && mid.dmg > 0 && fat.dmg === 0, `無牆 ${open}、0.4 m ${thin.dmg}、1.5 m ${mid.dmg}、3 m ${fat.dmg}`);
-  ok('蓄力不足穿不過厚牆、結界不能穿', weak.dmg === 0 && veil.dmg === 0); ok('穿過可破壞掩體時會打碎它', brk.dmg > 0 && brk.boxes === 1); ok('穿牆事件帶進出兩面', Object.keys(thin.ev.find(e => e.type === 'shot').holes).length === 2 && thin.ev.some(e => e.type === 'hurt' && e.through));
+  ok('電腦蓄力不足穿不過厚牆、結界不能穿', weak.dmg === 0 && veil.dmg === 0); ok('真人腰射的穿牆與開鏡相同', tap.dmg === mid.dmg, `${tap.dmg} ${mid.dmg}`); ok('穿過可破壞掩體時會打碎它', brk.dmg > 0 && brk.boxes === 1); ok('穿牆事件帶進出兩面', Object.keys(thin.ev.find(e => e.type === 'shot').holes).length === 2 && thin.ev.some(e => e.type === 'hurt' && e.through));
   const pil = shot(0, 60, '', { cylinders: [{ kind: 'pillar', x: 0, z: 6, r: 0.6, y0: 0, y1: 4 }] }).dmg, door = shot(0, 60, '', { doors: [{ id: 0, x: 0, y: 1.9, z: 6, r: 2.5, t: 0.5, floorY: 0 }] }); ok('柱子可穿', pil > 0 && pil < open, pil); ok('石門側面太厚不可穿', door.dmg === 0, door.dmg);
 }
 
