@@ -1,8 +1,8 @@
 // 場上物件：閃光彈、法術、碰撞箱線框
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
-import { gltfs, G, nadeMeshes, ui } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, boxLines } from './maps.js';
+import { gltfs, G, nadeMeshes, ui, live } from './core.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, fx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -24,6 +24,14 @@ export function drawNades(dt) {
   for (const [id, m] of nadeMeshes) if (!seen.has(id)) { stage.scene.remove(m); nadeMeshes.delete(id); }
 }
 export function drawMagic(m) {
+  // 鋼鐵戰士：舉盾光牆、狂怒時刀刃飄火花
+  let bn = 0; m.fighters.forEach((f, i) => {
+    if (!f.def.guard) return;
+    const mine = i === G.me && G.blend < 0.5;
+    if (bn < bulwarkFx.length) bulwarkFx[bn++].set((f.state === 'guard' || f.state === 'ram') && !f.dead, f.view, f.yaw, f.charge, mine);
+    if (f.rage > 0 && !f.dead && !mine && Math.random() < 0.5) fx.bladeEmber(live.actors[i].boneWorld(Math.random() < 0.5 ? 'tip_L' : 'tip_R', P));
+  });
+  while (bn < bulwarkFx.length) bulwarkFx[bn++].set(false);
   const orbs = m.orbs.filter(b => !b.kind), bolts = m.orbs.filter(b => b.kind === 'bolt'), slashes = m.orbs.filter(b => b.kind === 'slash'), fugas = m.orbs.filter(b => b.kind === 'fuga'), mbolts = m.orbs.filter(b => b.kind === 'mbolt');
   for (let i = 0; i < boltFx.length; i++) { const b = bolts[i]; boltFx[i].set(!!b, b?.pos, b?.vel); }
   for (let i = 0; i < slashFx.length; i++) { const b = slashes[i]; slashFx[i].set(!!b, b?.pos, b?.vel, b?.tilt || 0); }
@@ -48,7 +56,7 @@ export function makeBoxLines() {
 }
 export function drawBoxes(m, me) {
   m.fighters.forEach((f, i) => {
-    const l = boxLines[i]; l.visible = ui.settings.boxes && !f.gone && !f.dead && !(f === me && G.blend < 0.5); if (!l.visible) return;
+    const l = boxLines[i]; l.visible = ui.settings.boxes && !f.gone && !f.dead && !f.unseen && !(f === me && G.blend < 0.5); if (!l.visible) return;
     const p = l.geometry.attributes.position, c = l.geometry.attributes.color; let k = 0;
     for (const b of hitboxes(f)) for (const e of EDGE) { p.setXYZ(k, b[1 + (e & 1)], b[3 + ((e >> 1) & 1)], b[5 + ((e >> 2) & 1)]); c.setXYZ(k++, ...PART_COL[b[0]]); }
     l.geometry.setDrawRange(0, k); p.needsUpdate = c.needsUpdate = true;

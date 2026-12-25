@@ -11,8 +11,9 @@ export const FFA_SPAWNS = {
   lotus: [[-18.5, 0], [18.5, 0], [-5, 11], [5, -11]],
   shinjuku: [[-18.5, 0], [18.5, 0], [-3, -10], [3, 10]],
   sand_citadel: [[-18.5, 9.5], [19, -12], [-18.5, -12], [18.5, 9.5]],
+  emerald_rift: [[-18.5, 0, 0.4], [18.5, 0, 0.4], [16.6, -13, 0.4], [-16.6, 13, 0.4]],      // 第三個數字：地面高度
 };
-export const ffaLayout = (layout, id) => ({ ...layout, spawns: FFA_SPAWNS[id].map(([x, z]) => ({ x, y: 0, z, yaw: Math.atan2(-x, -z) })) });
+export const ffaLayout = (layout, id) => ({ ...layout, spawns: FFA_SPAWNS[id].map(([x, z, y = 0]) => ({ x, y, z, yaw: Math.atan2(-x, -z) })) });
 
 // 一場對戰的比分與累計數據；wins：先拿幾回合獲勝
 export function createSeries(n, wins = WINS) {

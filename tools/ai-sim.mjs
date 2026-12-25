@@ -1,6 +1,6 @@
 // 無畫面對戰統計。
 //   node tools/ai-sim.mjs --a nailong:hard --b niko:hard --map shinjuku --n 40 --seed 1     （同角色內戰也可以；左右側每場交替）
-//   node tools/ai-sim.mjs --suite matrix --n 200 [--maps lotus,shinjuku] [--levels easy,normal,hard] [--chars a,b,…] [--jobs 4]   六種組合總表（--mirror 加上內戰）
+//   node tools/ai-sim.mjs --suite matrix --n 200 [--maps lotus,shinjuku] [--levels easy,normal,hard] [--chars a,b,…] [--jobs 4]   六種組合總表（--mirror 加上內戰、--only <角色> 只跑有它的組合）
 //   node tools/ai-sim.mjs --suite pairs|scripts --n 40      奶蛙對康神的難度交叉／腳本玩家（蓮華古城）
 //   --set nailong.charge.damage=24    執行期覆寫 DEFS，不改 sim.js
 //   --ai kangshen.normal.noise=0.05   執行期覆寫 ai.js 的 SKILL；對戰係數用 --ai flat.hard.niko.nailong=2（HANDICAP）
@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createMatch, emptyIntent, DEFS, DT } from '../src/sim.js';
 
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '鋼鐵戰士' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'], emerald_rift: ['layout-rift.json', '召喚峽谷'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
 const args = { a: 'nailong:normal', b: 'kangshen:normal', map: 'lotus', n: '20', seed: '1', jobs: '4', set: [], ai: [] };
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '');
@@ -79,8 +79,8 @@ function createScript(match, index, name, rng) {
 function applySets(list, root) {
   for (const s of list) {
     const [p, v] = s.split('='), keys = p.split('.'), last = keys.pop();
-    let o = root; for (const k of keys) o = keys[0] === 'sand' ? o[k] ??= {} : o?.[k];      // sand 只列微調過的組合，可以新增
-    if (!o || !(last in o || keys[0] === 'sand') || Number.isNaN(+v)) throw new Error('無效的覆寫：' + s);
+    let o = root; for (const k of keys) o = /^(sand|rift)$/.test(keys[0]) ? o[k] ??= {} : o?.[k];      // sand 只列微調過的組合，可以新增
+    if (!o || !(last in o || /^(sand|rift)$/.test(keys[0])) || Number.isNaN(+v)) throw new Error('無效的覆寫：' + s);
     o[last] = +v;
   }
 }
@@ -95,8 +95,9 @@ const MOVES = {
   donk: [['連射', 'spray', 'spray'], ['滑步', 'slide'], ['瞬閃', 'throw'], ['狂熱', 'frenzy'], ['換彈', 'reload']],
   slash_fighter: [['解', 'slash', 'slash'], ['捌', 'cleaveHit', 'cleave'], ['領域', 'shrine', 'shrine'], ['竈・開', 'fuga', 'fuga'], ['瞬步', 'dash']],
   arcane_mage: [['魔彈', 'cast', 'mbolt'], ['閃爍', 'rune'], ['爆裂', 'explosion', 'meteor'], ['趴地', 'collapse']],
+  iron_warrior: [['重擊', 'swing', 'smash'], ['震波', 'quake', 'quake'], ['連斬', 'smash', 'chop'], ['舉盾', 'guard'], ['衝撞', 'ram', 'ram'], ['狂怒', 'haul', 'haul']],
 };
-const COUNT = new Set(['shot', 'charge', 'slamUp', 'dash', 'buff', 'door', 'bonk', 'jump', 'pistol', 'throw', 'cast', 'beam', 'punch', 'well', 'ak', 'deagle', 'slap', 'reload', 'swap', 'break', 'tideHit', 'wall', 'evaded', 'taunt', 'slash', 'cleaveHit', 'shrine', 'fuga', 'spray', 'slide', 'frenzy', 'rune', 'explosion', 'collapse', 'interrupted']);
+const COUNT = new Set(['shot', 'charge', 'slamUp', 'dash', 'buff', 'door', 'bonk', 'jump', 'pistol', 'throw', 'cast', 'beam', 'punch', 'well', 'ak', 'deagle', 'slap', 'reload', 'swap', 'break', 'tideHit', 'wall', 'evaded', 'taunt', 'slash', 'cleaveHit', 'shrine', 'fuga', 'spray', 'slide', 'frenzy', 'rune', 'explosion', 'collapse', 'interrupted', 'cone', 'fruit', 'swing', 'smash', 'quake', 'guard', 'ram', 'haul']);
 
 // 統計以 A／B 兩個位置為準（同角色內戰也分得開）；side[i] = 場上第 i 位屬於 A(0) 或 B(1)
 function playMatch(layout, ids, ctrl, createAI, seed, st) {
@@ -150,7 +151,7 @@ async function runBatch() {
   if (!MAPS[args.map]) throw new Error('沒有這張地圖：' + args.map);
   const layout = JSON.parse(readFileSync(new URL('../src/' + MAPS[args.map][0], import.meta.url), 'utf8'));
   const ai = ctrl.some(c => LEVELS.includes(c)) ? await import('../src/ai.js') : null;
-  if (ai) { applySets(args.ai.filter(s => !/^(edge|flat|sand)\./.test(s)), ai.SKILL); applySets(args.ai.filter(s => /^(edge|flat|sand)\./.test(s)), ai.HANDICAP); }
+  if (ai) { applySets(args.ai.filter(s => !/^(edge|flat|sand|rift)\./.test(s)), ai.SKILL); applySets(args.ai.filter(s => /^(edge|flat|sand|rift)\./.test(s)), ai.HANDICAP); }
   const st = { ids, ctrl, map: args.map, wins: [0, 0], none: 0, left: 0, times: [], noEngage: [], c: [{}, {}], steps: [0, 0], stuck: [0, 0], breaks: 0, nan: 0, think: 0, thinks: 0, thinkMax: 0, spikes: 0 };
   for (let k = 0; k < +args.n; k++) playMatch(layout, ids, ctrl, ai && ai.createAI, +args.seed + k, st);
   return st;
@@ -187,7 +188,7 @@ async function pool(jobs, each) {
 
 if (args.suite === 'matrix') {
   const chars = (args.chars || 'nailong,kangshen,jiyue,niko,faker').split(','), maps = (args.maps || 'lotus,shinjuku').split(','), levels = (args.levels || 'easy,normal,hard').split(','), jobs = [];
-  for (let i = 0; i < chars.length; i++) for (let j = args.mirror ? i : i + 1; j < chars.length; j++) for (const m of maps) for (const l of levels) jobs.push([`${chars[i]}:${l}`, `${chars[j]}:${l}`, m]);
+  for (let i = 0; i < chars.length; i++) for (let j = args.mirror ? i : i + 1; j < chars.length; j++) if (!args.only || chars[i] === args.only || chars[j] === args.only) for (const m of maps) for (const l of levels) jobs.push([`${chars[i]}:${l}`, `${chars[j]}:${l}`, m]);
   const res = await pool(jobs, args.brief ? null : report);
   console.log(`\n每格 ${args.n} 場：前者勝率／平均秒數；* 超出 38–62%`);
   const seen = new Set();

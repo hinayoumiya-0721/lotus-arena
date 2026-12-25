@@ -6,7 +6,7 @@ import { createTicker } from '../net.js';
 import { Actor } from '../actor.js';
 import { createAI } from '../ai.js';
 import { audio, G, live, nadeMeshes, ui, LAYOUTS, vms, gltfs, input, foes, me, online } from './core.js';
-import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, lasers, boxLines, fx, useMap } from './maps.js';
+import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, lasers, boxLines, fx, useMap } from './maps.js';
 import { mapKey, ensureGlb, makeArt } from './assets.js';
 import { menuGlow, menuActors } from './menu.js';
 import { newStat, dummyThink } from './practice.js';
@@ -17,12 +17,12 @@ let starting = false;
 export function clearMatch() {
   audio.setPaused(false);
   if (!stage) return;
-  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx]) w.set(false); if (G.match && stage.setBroken) for (let i = 0; i < 4; i++) stage.setBroken(i, false);
+  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx, ...bulwarkFx]) w.set(false); if (G.match && stage.setBroken) for (let i = 0; i < 4; i++) stage.setBroken(i, false);
   for (const a of live.actors) { stage.scene.remove(a.root); a.dispose(); }
   for (const a of live.auras) a?.dispose();
   live.actors = []; live.auras = []; for (const l of lasers) l.set(false); live.laserSnd?.stop(0.05); live.laserSnd = null;
   for (const m of nadeMeshes.values()) stage.scene.remove(m); nadeMeshes.clear(); for (const l of boxLines) l.visible = false;
-  fx.reset?.(); ui.setBlind(0); ui.setScope(false, 0); ui.setPrompt(null); G.match = null;
+  fx.reset?.(); stage.reset?.(); ui.setBlind(0); ui.setScope(false, 0); ui.setPrompt(null); G.match = null;
 }
 export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 'kangshen' : 'nailong', mapId = G.map || 'lotus', train = null, opt = {}) {
   // opt：{ foes: 大亂鬥的三名對手 } 或 { role: 'host'｜'guest' }（線上）；都沒有就是單機 BO3
@@ -72,7 +72,7 @@ function resetView() {
 // 新回合：規則、場上物件、掩體、石門、特效全部還原
 export function newRound() {
   for (const id of new Set(G.match.world.layout.boxes.map(b => b.brk ?? -1))) if (id >= 0) stage.setBroken?.(id, false);
-  G.match.resetRound(); fx.reset(); live.laserSnd?.stop(0.05); live.laserSnd = null;
+  G.match.resetRound(); fx.reset(); stage.reset?.(); live.laserSnd?.stop(0.05); live.laserSnd = null;
   live.auras.forEach((a, i) => a?.set(!!G.match.fighters[i]?.boss));
   for (const a of live.actors) { a.root.visible = true; a.oneShot = null; a.yawS = undefined; }
   resetView(); makeBrains(); live.remote = newInput(); live.outbox = newInput(); live.replica?.clear();

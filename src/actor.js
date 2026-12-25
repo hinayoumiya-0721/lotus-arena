@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const LOWER = /^(root|hips|thigh|shin|foot)/;
-const ONCE = new Set(['bump', 'slam_up', 'slam_land', 'hit', 'lose', 'shoot', 'dash', 'gesture', 'fp_shoot', 'fp_dash', 'fp_gesture', 'pshoot', 'preload', 'throw', 'fp_pshoot', 'fp_reload', 'fp_preload', 'fp_throw', 'cast', 'punch', 'punch2', 'well', 'fp_punch', 'fp_punch2', 'fp_well', 'tide', 'deagle', 'slap', 'reload', 'fp_cast', 'fp_tide', 'fp_deagle', 'fp_slap', 'taunt', 'wall', 'fp_taunt', 'fp_wall', 'slash', 'slash2', 'cleave', 'shrine', 'fp_slash', 'fp_slash2', 'fp_cleave', 'fp_shrine', 'slide', 'fp_slide', 'chant', 'collapse', 'fp_chant', 'fp_collapse']);
-const CUT = { nailong: 1.33, kangshen: 1.40, jiyue: 1.40, niko: 1.43, faker: 1.42, slash_fighter: 1.40, donk: 1.43, arcane_mage: 1.24 };
+const ONCE = new Set(['bump', 'slam_up', 'slam_land', 'hit', 'lose', 'shoot', 'dash', 'gesture', 'fp_shoot', 'fp_dash', 'fp_gesture', 'pshoot', 'preload', 'throw', 'fp_pshoot', 'fp_reload', 'fp_preload', 'fp_throw', 'cast', 'punch', 'punch2', 'well', 'fp_punch', 'fp_punch2', 'fp_well', 'tide', 'deagle', 'slap', 'reload', 'fp_cast', 'fp_tide', 'fp_deagle', 'fp_slap', 'taunt', 'wall', 'fp_taunt', 'fp_wall', 'slash', 'slash2', 'cleave', 'shrine', 'fp_slash', 'fp_slash2', 'fp_cleave', 'fp_shrine', 'slide', 'fp_slide', 'chant', 'collapse', 'fp_chant', 'fp_collapse', ...['swing', 'swing2', 'quake', 'ram', 'drag', 'roar', 'chop', 'chop2'].flatMap(n => [n, 'fp_' + n])]);
+const CUT = { nailong: 1.33, kangshen: 1.40, jiyue: 1.40, niko: 1.43, faker: 1.42, slash_fighter: 1.40, donk: 1.43, arcane_mage: 1.24, iron_warrior: 1.47 };
 // 依角色與狀態決定哪些可切換的網格要顯示
 function shown(part, f, ctx, alt) {
   switch (part) {
@@ -14,6 +14,7 @@ function shown(part, f, ctx, alt) {
     case 'D_Flash': return f.throwT > 0; case 'D_Calm': return !roars(f, ctx); case 'D_Roar': return roars(f, ctx);
     case 'S_Mark': return f.state === 'shrine' || !!ctx.won;
     case 'A_Eyepatch': return f.state !== 'chant';
+    case 'I_Shield': return !(f.rage > 0); case 'I_Blade': return f.rage > 0;      // 狂怒：拆盾換刃
     default: return null;
   }
 }
@@ -61,6 +62,8 @@ class Layer {
   }
 }
 
+const IRON = { ram: 'ram', quake: 'quake', haul: 'drag', roar: 'roar' };      // 鋼鐵戰士：狀態 → 全身動作
+
 class Spring {
   constructor(k, c) { this.x = 0; this.v = 0; this.k = k; this.c = c; }
   step(dt, target = 0) {
@@ -95,9 +98,10 @@ export class Actor {
       if (o.isMesh) {
         o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
         o.material = o.material.clone();
-        o.userData.part = /^([KJNFSDA]_\w+?|Body|Face)(_\d+)?$/.exec(o.name)?.[1] || /^([KJNFSDA]_\w+?|Body|Face)(_\d+)?$/.exec(o.parent?.name || '')?.[1] || o.name;
+        o.userData.part = /^([KJNFSDAI]_\w+?|Body|Face)(_\d+)?$/.exec(o.name)?.[1] || /^([KJNFSDAI]_\w+?|Body|Face)(_\d+)?$/.exec(o.parent?.name || '')?.[1] || o.name;
         if (o.material.map) { o.material.map.generateMipmaps = false; o.material.map.minFilter = THREE.LinearFilter; }
-        o.userData.ghost = /[KJNFSDA]_(Head|Arms|Gun|Pistol|Flash|Mark|AK|Deagle|Calm|Roar|Staff|Orb|Eyepatch)/.test(o.userData.part);
+        o.userData.ghost = /[KJNFSDAI]_(Head|Arms|Gun|Pistol|Flash|Mark|AK|Deagle|Calm|Roar|Staff|Orb|Eyepatch|Tonfa|Shield|Blade)/.test(o.userData.part);
+        if (o.userData.part.startsWith('I_') && o.material.emissive) o.userData.glow = o.material.emissive.clone();      // 刀刃自己會發光，受擊閃白之後要還原
         if (!o.userData.ghost) headCut(o.material, this.uCut, o.userData.part === 'Face');
         this.meshes.push(o);
       }
@@ -147,6 +151,11 @@ export class Actor {
     for (const m of this.meshes) m.receiveShadow = !on;
     for (const m of this.meshes) if (m.userData.ghost) { m.material.colorWrite = !on; m.material.depthWrite = !on; }
   }
+  // 躲在草叢裡時自己變半透明
+  fade(on) {
+    if (on === !!this.faded) return; this.faded = on;
+    for (const { material: m, userData: u } of this.meshes) { u.solid ??= { t: m.transparent, o: m.opacity }; m.transparent = on || u.solid.t; m.opacity = on ? u.solid.o * 0.68 : u.solid.o; m.needsUpdate = true; }
+  }
   // 垂直擠壓（負=壓扁）、前後擠壓
   jolt(up, fwd = 0) { this.sy.v += up; this.sf.v += fwd; }
 
@@ -189,13 +198,14 @@ export class Actor {
     else if (f.state === 'dash') { lo = up = 'dash'; fade = 0.04; r = 1.6; }
     else if (f.state === 'collapse') { lo = up = 'collapse'; fade = 0.06; }
     else if (f.state === 'chant') { lo = up = 'chant'; fade = 0.08; }
+    else if (IRON[f.state]) { lo = up = IRON[f.state]; fade = 0.05; }
     else if (f.state === 'stun') { lo = up = 'hit'; fade = 0.05; }
     else if (sliding) { lo = up = 'slide'; fade = 0.05; if (this.oneShot && this.oneShot !== 'taunt') { up = this.oneShot; restart = this.oneNew; } }
     else {
       lo = !f.onGround && f.air > 0.09 ? 'jump' : moving ? base : 'idle';
       if (lo === base) r = rate;
       up = lo;
-      if (f.state === 'gesture' || f.state === 'tide' || f.state === 'slap' || f.state === 'wall' || f.state === 'cleave' || f.state === 'shrine') up = f.state;
+      if (f.state === 'gesture' || f.state === 'tide' || f.state === 'slap' || f.state === 'wall' || f.state === 'cleave' || f.state === 'shrine' || f.state === 'guard') up = f.state;
       else if (this.oneShot) { up = this.oneShot; if (nl && !moving) lo = up; if (!nl && !moving && f.onGround) lo = up; restart = this.oneNew; }
       else if (f.reload > 0) { up = alt && hasClip('preload') ? 'preload' : 'reload'; restart = this.upper.name !== up; }
       else if (alt && hasClip('pistol')) up = 'pistol';
@@ -240,6 +250,7 @@ export class Actor {
     // 受擊泛白
     this.flash = Math.max(0, this.flash - dt * 6);
     for (const m of this.meshes) if (m.material.emissive) m.material.emissive.setScalar(this.flash * 0.55);
+    for (const m of this.meshes) if (m.userData.glow) m.material.emissive.add(m.userData.glow);
   }
   boneWorld(name, out) { const b = this.bones[name]; if (!b) return out.copy(this.root.position); this.root.updateMatrixWorld(true); return out.setFromMatrixPosition(b.matrixWorld); }
 }
@@ -255,7 +266,7 @@ export class ViewModel {
     this.model = cloneSkinned(gltf.scene);
     this.pivot.add(this.model);
     this.bones = {};
-    this.model.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; const n = o.name + ' ' + (o.parent?.name || ''); const p = /[KJNFSDA]_(Arms|Gun|Pistol|Flash|AK|Deagle|Mark|Staff|Orb)/.exec(n)?.[0]; o.visible = !!p; if (p) (this.parts ??= []).push([p, o]); } });
+    this.model.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.frustumCulled = false; const n = o.name + ' ' + (o.parent?.name || ''); const p = /[KJNFSDAI]_(Arms|Gun|Pistol|Flash|AK|Deagle|Mark|Staff|Orb|Tonfa|Shield|Blade)/.exec(n)?.[0]; o.visible = !!p; if (p) (this.parts ??= []).push([p, o]); } });
     this.pistol = false;
     this.eye = new THREE.Vector3(0, 1.66, 0.1);
     this.model.updateMatrixWorld(true);
@@ -287,7 +298,7 @@ export class ViewModel {
       else n = moving ? 'fp_run' : 'fp_idle';
     } else if (this.id === 'donk') n = this.one || (f.state === 'slide' ? 'fp_slide' : f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     else {
-      n = f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
+      n = IRON[f.state] ? 'fp_' + IRON[f.state] : f.state === 'guard' ? 'fp_guard' : f.state === 'tide' ? 'fp_tide' : f.state === 'wall' ? 'fp_wall' : f.state === 'cleave' ? 'fp_cleave' : f.state === 'shrine' ? 'fp_shrine' : f.state === 'chant' ? 'fp_chant' : f.state === 'collapse' ? 'fp_collapse' : f.state === 'dash' ? 'fp_dash' : this.one || (f.reload > 0 ? 'fp_reload' : moving ? 'fp_run' : 'fp_idle');
     }
     this.layer.play(n, changed ? 0 : n === 'fp_aim' ? 0.04 : 0.07, 1, (this.fresh && n === this.one) || ((n === 'fp_reload' || n === 'fp_preload') && this.layer.name !== n)); this.fresh = false;
     this.layer.tick(dt); this.mixer.update(dt);

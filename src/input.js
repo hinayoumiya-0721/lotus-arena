@@ -1,5 +1,6 @@
 // 輸入層：鍵盤＋滑鼠（指標鎖定，不可用時改為拖曳視角）與觸控（浮動搖桿、按鈕、滑動視角）。
 import { icon } from './ui.js';
+import { actionOf, keyText } from './keys.js';
 
 const MOUSE_K = 0.0022;    // 鎖定時每像素弧度（再乘靈敏度）
 const DRAG_K = 0.0042;     // 未鎖定、按住拖曳時
@@ -9,7 +10,7 @@ const TAP_PX = 7;          // 位移小於此值算點擊
 const STICK_R = 54;        // 搖桿半徑（px）
 const DEAD = 0.14;
 
-const HANDLED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyF', 'KeyV', 'KeyQ', 'KeyG', 'KeyR', 'KeyH', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad4', 'Space', 'ShiftLeft', 'ShiftRight', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const FIXED = new Set(['Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);      // 固定用途的鍵；其餘看 keys.js 的對照表
 
 // 各角色的觸控鈕：[圖示, 標籤]；沒列出的鈕會隱藏。hold＝按住有意義（蓄力、連射），拖曳模式下一按就算
 const TOUCH = {
@@ -20,6 +21,7 @@ const TOUCH = {
   slash_fighter: { hold: true, primary: ['dismantle', '解'], secondary: ['cleave', '捌'], e: ['shrine', '領域'] },
   donk: { hold: true, primary: ['spray', '連射'], secondary: ['slide', '滑步'], e: ['pop', '瞬閃'], g: ['roar', '咆哮'] },
   niko: { hold: true, primary: ['ak', 'AK'], secondary: ['strafe', '急停'], swap: ['deagle', '換槍'] },
+  iron_warrior: { hold: true, hold2: true, primary: ['smash', '重擊'], secondary: ['bulwark', '舉盾'], e: ['rampage', '狂怒'] },
   arcane_mage: { hold: true, primary: ['mbolt', '魔彈'], secondary: ['blink', '閃爍'], e: ['meteor', '爆裂'] },
 };
 
@@ -48,7 +50,9 @@ export function createInput(canvas, ui, touchRootEl) {
   let lastTouch = -1e9;
   let lookX = 0, lookY = 0;
   let hintOn = false;
-  const held = Object.create(null);       // e.code → bool
+  let second = false;                     // 右鍵／技能鈕按住中（舉盾用）
+  const held = Object.create(null);       // 沒綁動作的方向鍵：e.code → bool
+  const downs = Object.create(null);      // 按住中的鍵或滑鼠鍵 → 動作
   // 按住類：down 為實際狀態；press／release 為待回報的邊緣；shown 表示「按下」已回報
   const mkHold = () => ({ down: false, press: false, release: false, shown: false });
   const primary = mkHold(), jump = mkHold();
@@ -59,12 +63,25 @@ export function createInput(canvas, ui, touchRootEl) {
 
   const press = (h) => { if (!h.down) { h.down = true; h.press = true; } };
   const release = (h) => { if (h.down) { h.down = false; h.release = true; } };
+  const holding = (id) => { for (const k in downs) if (downs[k] === id) return true; return false; };
+  // 動作按下、放開：鍵盤和滑鼠共用
+  const EDGE = { dash: 'shift', alt: 'secondary', e: 'e', use: 'f', view: 'v', g: 'g', r: 'r', boxes: 'h', swap: 'swap' };
+  const actDown = (code, id) => {
+    downs[code] = id;
+    if (id === 'jump') press(jump); else if (id === 'fire') press(primary); else if (id[0] === 's' && id.length === 2) edge.slot = +id[1]; else if (EDGE[id]) edge[EDGE[id]] = true;
+  };
+  const actUp = (code) => {
+    const id = downs[code]; delete downs[code];
+    if (id === 'jump' && !holding('jump')) release(jump); else if (id === 'fire' && !holding('fire')) release(primary);
+    return id;
+  };
   const cancel = (h) => { h.down = h.press = h.release = h.shown = false; };
 
   // 全部放開且不回報 primaryReleased：主程式據此取消蓄力而不是開槍
   const clearAll = () => {
     for (const k in held) held[k] = false;
-    cancel(primary); cancel(jump);
+    for (const k in downs) delete downs[k];
+    cancel(primary); cancel(jump); second = false;
     edge.secondary = edge.shift = edge.e = edge.f = edge.v = edge.esc = edge.g = edge.r = edge.h = edge.swap = false; edge.slot = 0;
     lookX = lookY = 0;
     for (const d of drag) d.on = false;
@@ -97,7 +114,7 @@ export function createInput(canvas, ui, touchRootEl) {
     clearTimeout(retryT);
     lock = 'drag';
     hardFail = hardFail || hard;
-    if (!toldDrag && !touchMode) { toldDrag = true; ui.toast?.('這裡無法鎖定滑鼠：按住拖曳轉視角，點一下左鍵攻擊'); }
+    if (!toldDrag && !touchMode) { toldDrag = true; ui.toast?.(keyText('這裡無法鎖定滑鼠：按住拖曳轉視角，點一下左鍵攻擊')); }
   };
   const fail = (id, err) => {
     if (id !== reqId || id === failedId || !want || lock !== 'pending' || isLocked()) return;
@@ -168,9 +185,10 @@ export function createInput(canvas, ui, touchRootEl) {
 
   addEventListener('mousedown', (e) => {
     if (!active || fromTouch(e)) return;
+    const code = 'Mouse' + e.button, id = actionOf(code);
     if (lock === 'locked') {
       e.preventDefault();
-      if (e.button === 0) press(primary); else if (e.button === 2) edge.secondary = true;
+      if (id) actDown(code, id);
       return;
     }
     if (!onField(e.target)) return;
@@ -185,7 +203,7 @@ export function createInput(canvas, ui, touchRootEl) {
       if (lock === 'drag') retryQuietly();
       else { if (lock !== 'pending') tries = 0; request(); }
     }
-    if (!d.swallow && e.button === 0 && TOUCH[char].hold) { d.live = true; press(primary); }
+    if (!d.swallow && ((id === 'fire' && TOUCH[char].hold) || (id === 'alt' && TOUCH[char].hold2))) { d.live = true; actDown(code, id); }
   });
   addEventListener('mousemove', (e) => {
     if (!active) return;
@@ -206,15 +224,13 @@ export function createInput(canvas, ui, touchRootEl) {
   });
   addEventListener('mouseup', (e) => {
     if (active && e.button > 2) e.preventDefault();   // 滑鼠側鍵不要觸發上一頁
-    if (e.button === 0 && lock === 'locked') { release(primary); return; }
+    const code = 'Mouse' + e.button, was = actUp(code);
+    if (was && lock === 'locked') return;
     const d = drag[e.button];
     if (!d?.on) return;
     d.on = false;
     if (!active) return;
-    if (d.live) release(primary);
-    else if (!d.swallow && d.moved <= TAP_PX) {
-      if (e.button === 0) { press(primary); release(primary); } else edge.secondary = true;
-    }
+    if (!d.live && !d.swallow && d.moved <= TAP_PX) { const id = actionOf(code); if (id) { actDown(code, id); actUp(code); } }
   });
   // 混合裝置：滑鼠真的動了就換回滑鼠版面
   let mouseTravel = 0;
@@ -237,28 +253,19 @@ export function createInput(canvas, ui, touchRootEl) {
   // ── 鍵盤 ──
   addEventListener('keydown', (e) => {
     // macOS 按住 Cmd 時收不到其他鍵的放開
-    if (e.code === 'MetaLeft' || e.code === 'MetaRight') { for (const k in held) held[k] = false; release(jump); return; }
-    if (!active || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || !HANDLED.has(e.code)) return;
+    if (e.code === 'MetaLeft' || e.code === 'MetaRight') { for (const k in held) held[k] = false; for (const k in downs) if (!k.startsWith('Mouse')) actUp(k); return; }
+    if (!active || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+    const id = actionOf(e.code);
+    if (!id && !FIXED.has(e.code)) return;
     e.preventDefault();
-    if (e.repeat || held[e.code]) return;
+    if (e.repeat || held[e.code] || downs[e.code]) return;
+    if (id) { actDown(e.code, id); return; }
     held[e.code] = true;
-    switch (e.code) {
-      case 'Space': press(jump); break;
-      case 'ShiftLeft': case 'ShiftRight': edge.shift = true; break;
-      case 'KeyE': edge.e = true; break;
-      case 'KeyF': edge.f = true; break;
-      case 'KeyV': edge.v = true; break;
-      case 'KeyG': edge.g = true; break;
-      case 'KeyR': edge.r = true; break;
-      case 'KeyH': edge.h = true; break;
-      case 'KeyQ': edge.swap = true; break;
-      case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Numpad1': case 'Numpad2': case 'Numpad3': case 'Numpad4': edge.slot = +e.code.at(-1); break;
-      case 'Escape': edge.esc = true; break;
-    }
+    if (e.code === 'Escape') edge.esc = true;
   });
   addEventListener('keyup', (e) => {
     held[e.code] = false;
-    if (e.code === 'Space') { release(jump); if (active) e.preventDefault(); }
+    if (actUp(e.code) && active) e.preventDefault();
   });
 
   // ── 失焦 ──
@@ -285,7 +292,7 @@ export function createInput(canvas, ui, touchRootEl) {
       btnEl[act].classList.add('down');
       if (act === 'primary') press(primary);
       else if (act === 'jump') press(jump);
-      else if (act === 'secondary') edge.secondary = true;
+      else if (act === 'secondary') edge.secondary = second = true;
       else if (act === 'e') edge.e = true;
       else if (act === 'f') edge.f = true;
       else if (act === 'g') edge.g = true;
@@ -333,6 +340,7 @@ export function createInput(canvas, ui, touchRootEl) {
       btnEl[p.act].classList.remove('down');
       if (p.act === 'primary') { if (cancelled) cancel(primary); else release(primary); }
       else if (p.act === 'jump') release(jump);
+      else if (p.act === 'secondary') second = false;
     }
     if (e.pointerId === stick.id) { stick.id = -1; stick.x = stick.y = 0; showStick(false); }
   };
@@ -374,7 +382,7 @@ export function createInput(canvas, ui, touchRootEl) {
   };
 
   // ── 每幀輪詢（回傳同一個物件，不配置記憶體）──
-  const out = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, primary: false, primaryPressed: false, primaryReleased: false, secondaryPressed: false, shiftPressed: false, jump: false, ePressed: false, fPressed: false, vPressed: false, escPressed: false, gPressed: false, rPressed: false, hPressed: false, swapPressed: false, slot: 0 };
+  const out = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, primary: false, primaryPressed: false, primaryReleased: false, secondary: false, secondaryPressed: false, shiftPressed: false, jump: false, ePressed: false, fPressed: false, vPressed: false, escPressed: false, gPressed: false, rPressed: false, hPressed: false, swapPressed: false, slot: 0 };
   let lastPoll = 0;
   // 兩幀之間的快速點擊會先回報「按下」，下一次輪詢才回報「放開」，兩者都不會漏。1＝按下、2＝放開
   const readHold = (h) => {
@@ -393,8 +401,8 @@ export function createInput(canvas, ui, touchRootEl) {
       const dt = Math.min(0.1, (now - lastPoll) / 1000);
       lastPoll = now;
 
-      let mx = (held.KeyD ? 1 : 0) - (held.KeyA ? 1 : 0) + stick.x;
-      let my = (held.KeyW ? 1 : 0) - (held.KeyS ? 1 : 0) + stick.y;
+      let mx = (holding('right') ? 1 : 0) - (holding('left') ? 1 : 0) + stick.x;
+      let my = (holding('fwd') ? 1 : 0) - (holding('back') ? 1 : 0) + stick.y;
       const l = Math.hypot(mx, my);
       if (l > 1) { mx /= l; my /= l; }
       out.moveX = mx; out.moveY = my;
@@ -418,7 +426,7 @@ export function createInput(canvas, ui, touchRootEl) {
       const j = readHold(jump);
       out.jump = j === 1 || (j === 0 && jump.down);
 
-      out.secondaryPressed = edge.secondary; out.shiftPressed = edge.shift;
+      out.secondary = second || holding('alt') || holding('dash'); out.secondaryPressed = edge.secondary; out.shiftPressed = edge.shift;
       out.ePressed = edge.e; out.fPressed = edge.f; out.vPressed = edge.v; out.escPressed = edge.esc;
       edge.secondary = edge.shift = edge.e = edge.f = edge.v = edge.esc = false;
       out.gPressed = edge.g; out.rPressed = edge.r; out.hPressed = edge.h; out.swapPressed = edge.swap; out.slot = edge.slot;

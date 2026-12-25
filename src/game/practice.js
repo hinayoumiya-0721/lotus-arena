@@ -3,6 +3,7 @@ import { createAI } from '../ai.js';
 import { emptyIntent } from '../sim.js';
 import { G, foe, me, audio, ui } from './core.js';
 import { stage } from './maps.js';
+import { actionOf } from '../keys.js';
 
 // ---------------------------------------------------------------- 訓練場
 export const newStat = () => ({ last: 0, sum: 0, n: 0, best: 0, t0: 0, t1: -9 });
@@ -17,6 +18,7 @@ export function resetTraining() {
   const m = G.match; m.orbs.length = m.nades.length = m.wells.length = m.walls.length = m.runes.length = 0;
   for (const id of m.world.mendCovers()) stage.setBroken?.(id, false);
   for (const f of m.fighters) m.respawn(f);
+  m.resetPlants(); stage.reset?.();
   m.world.reset(); G.train.stat = newStat(); G.train.brain = null; G.buf = {}; G.dealt = 0; audio.play('ui_click');
 }
 export function trainHit(amount) {
@@ -29,7 +31,8 @@ export function trainHud() {
 }
 addEventListener('keydown', e => {
   if (!G.train || G.mode !== 'play' || G.paused || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
-  if (e.code === 'KeyT') resetTraining();
-  else if (e.code === 'KeyX') { const k = Object.keys(DUMMY), n = k[(k.indexOf(G.train.dummy) + 1) % k.length]; ui.setTrain({ dummy: n }); audio.play('ui_click'); }
-  else if (e.code === 'KeyC') { ui.setTrain({ noCd: !G.train.noCd }); audio.play('ui_click'); }
+  const act = actionOf(e.code);
+  if (act === 'treset') resetTraining();
+  else if (act === 'tdummy') { const k = Object.keys(DUMMY), n = k[(k.indexOf(G.train.dummy) + 1) % k.length]; ui.setTrain({ dummy: n }); audio.play('ui_click'); }
+  else if (act === 'tcd') { ui.setTrain({ noCd: !G.train.noCd }); audio.play('ui_click'); }
 });
