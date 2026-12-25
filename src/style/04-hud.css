@@ -43,6 +43,10 @@
 .vs-ui .st.encore { background: linear-gradient(90deg, #ffe08a, #ffb52e); color: #4a2606; }
 .vs-ui .st.aegis { background: #2d86a4; color: #eafcff; }
 .vs-ui .st.charm { background: #e0508e; color: #fff; }
+.vs-ui .st.muted { background: #5b5e68; color: #fff; }
+.vs-ui .st.refuse { background: #c9b2ff; color: #2a1c55; }
+.vs-ui .st.think { background: #7a5fd0; color: #fff; }
+.vs-ui .is-muted .st.muted, .vs-ui .is-refuse .st.refuse, .vs-ui .is-think .st.think { display: block; }
 .vs-ui .is-encore .st.encore, .vs-ui .is-aegis .st.aegis, .vs-ui .is-charm .st.charm { display: block; }
 .vs-ui .is-guard .st.guard, .vs-ui .is-rage .st.rage { display: block; }
 .vs-ui .st.exhausted { background: #4a3a42; color: #f4dce0; }

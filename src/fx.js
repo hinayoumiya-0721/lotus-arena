@@ -12,6 +12,7 @@ import { slashFX } from './fx-slash.js';
 import { mageFX } from './fx-mage.js';
 import { ironFX } from './fx-iron.js';
 import { melodyFX } from './fx-melody.js';
+import { dragonFX } from './fx-dragon.js';
 import { makeAtlas, makeCrackTexture } from './fx/textures.js';
 import { SPACE, ORB_VERT, ORB_FRAG, SHIELD_VERT, SHIELD_FRAG, TIDE_VERT, TIDE_FRAG, MOON_VERT, MOON_FRAG, WELL_VERT, WELL_FRAG, POLY_VERT, POLY_FRAG } from './fx/shaders-magic.js';
 import { NOOP, TAU, PAL, rnd, T, BILLBOARD, clamp, smooth, STRETCH, PLANE, tinted, MODCOL, TINT } from './fx/palette.js';
@@ -446,7 +447,7 @@ export function createFX(scene) {
 
       fx._fakerTick(dt);
       fx._slashTick(dt);
-      fx._mageTick(dt); fx._ironTick(dt); fx._melodyTick(dt);
+      fx._mageTick(dt); fx._ironTick(dt); fx._melodyTick(dt); fx._dragonTick(dt);
       chips.update(dt, 15, t);
       petals.update(dt, 4, t);
 
@@ -925,7 +926,7 @@ export function createFX(scene) {
     },
 
     reset() {
-      P.clear(); B.clear(); S.clear(); chips.clear(); petals.clear(); fx._fakerReset(); fx._slashReset(); fx._mageReset(); fx._ironReset(); fx._melodyReset();
+      P.clear(); B.clear(); S.clear(); chips.clear(); petals.clear(); fx._fakerReset(); fx._slashReset(); fx._mageReset(); fx._ironReset(); fx._melodyReset(); fx._dragonReset();
       pDeath = bDeath = sDeath = 0; pNext = RESERVED; bNext = MAX_LASERS; sNext = 0;
       uTime.value = 1; holes.length = 0;
       trauma = 0; fx.shakeOffset.set(0, 0, 0); fx.shakeRoll = 0;
@@ -957,6 +958,7 @@ export function createFX(scene) {
   Object.assign(fx, slashFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, basis, v1, v2, v3, camPos, qn, floorAt }));
   Object.assign(fx, ironFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, puff, spark, poly, rnd, clamp, qn, floorAt }));
   Object.assign(fx, melodyFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, poly, rnd, clamp, qn, floorAt, camPos }));
+  Object.assign(fx, dragonFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, poly, rnd, clamp, qn, floorAt, camPos }));
   Object.assign(fx, mageFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, basis, v1, v2, v3, camPos, qn, floorAt }));
 
   // 依角色套用外部配色。沒有主人的特效由 fx.owner 指明是誰放的
@@ -974,6 +976,7 @@ export function createFX(scene) {
     fx._mageColors(map.arcane_mage);
     fx._ironColors(map.iron_warrior);
     fx._melodyColors(map.melody_support);
+    fx._dragonColors(map.defense_dragon);
     const j = map.jiyue || {}, set = (u, k, v, m = 1) => { if (v) u[k].value.set(v).multiplyScalar(m); else u[k].value.setRGB(...SPACE[k]); };
     const two = (list, pull, push, ink) => { for (const s of list) { set(s.u, 'PULL', pull, 0.28); set(s.u, 'PULL_HI', pull); set(s.u, 'PUSH', push, 0.65); set(s.u, 'PUSH_HI', push); set(s.u, 'INK', ink); } };
     two(orbs, null, j.push); two(shields, j.shield); two(tides, j.field); two(moons, j.beam, j.beam, j.beamCore); two(wells, j.pull);

@@ -1,6 +1,6 @@
 # 次元決戰
 
-在瀏覽器裡玩的 3D 對戰遊戲。十個角色、四張地圖，整個遊戲就是一個 `index.html`。
+在瀏覽器裡玩的 3D 對戰遊戲。十一個角色、四張地圖，整個遊戲就是一個 `index.html`。
 
 介面支援繁體與簡體中文：瀏覽器是簡體就自動顯示簡體，選角畫面右上角可隨時切換。
 
@@ -11,9 +11,9 @@
 
 ## 開始玩
 
-**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 28 MB）
+**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 29 MB）
 
-也可以下載 [`index.html`](index.html)（約 53 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+也可以下載 [`index.html`](index.html)（約 56 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
 
 - **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難、修羅
 - **2v2 組隊戰**：你帶一名電腦隊友對上兩名電腦，隊友之間不會互相傷害，三戰兩勝
@@ -54,6 +54,7 @@ node tools/iron-test.mjs
 node tools/rift-test.mjs
 node tools/keys-test.mjs
 node tools/melody-test.mjs
+node tools/dragon-test.mjs
 ```
 
 | 要改什麼 | 檔案 |

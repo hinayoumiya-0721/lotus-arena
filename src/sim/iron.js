@@ -6,11 +6,11 @@ const PUSHED = { meteor: 1, fuga: 1, well: 1 };      // 爆炸類：來向看爆
 const FIELD = { shrine: 1 };                         // 範圍領域的切割擋不住
 
 // 傷害是不是從盾的正面來
-export function facing(f, from, kind, push) {
+export function facing(f, from, kind, push, cone = f.def.guard.cone) {
   let x = from.pos.x - f.pos.x, z = from.pos.z - f.pos.z;
   if (PUSHED[kind] && push && Math.hypot(push.x, push.z) > 0.01) { x = -push.x; z = -push.z; }
   const l = Math.hypot(x, z); if (l < 0.05) return true;
-  return (x * Math.sin(f.yaw) + z * Math.cos(f.yaw)) / l > f.def.guard.cone;
+  return (x * Math.sin(f.yaw) + z * Math.cos(f.yaw)) / l > cone;
 }
 export const guarding = f => f.state === 'guard' || f.state === 'ram';
 export const blocks = (f, from, kind, push) => !!f.def.guard && guarding(f) && from !== f && !FIELD[kind] && facing(f, from, kind, push);
@@ -160,6 +160,7 @@ export function createIron({ match, world, fighters, emit, setState, hurt, smash
       if (f.mark < 0) {
         for (const foe of foesOf(f)) {
           if (foe.dead || !open(foe) || foe.state === 'dash' || !touching(f, foe, 0.55)) continue;
+          if (foe.def.armor && ((foe.state === 'think' && foe.phase === 0) || (foe.state === 'refuse' && facing(foe, f, 'haul', null, foe.def.refuse.cone)))) { roar(f); return; }      // 防禦龍的盾或讀條：抓不動
           const dx = foe.pos.x - f.pos.x, dz = foe.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1; if ((dx * f.dir.x + dz * f.dir.z) / d < 0.1) continue;
           f.mark = foe.index; f.t = 0; emit('grab', f, { on: foe.index, pos: { x: foe.pos.x, y: foe.pos.y + 1, z: foe.pos.z } });
           if (foe.state === 'chant' || foe.state === 'gesture' || foe.scoped) emit('interrupted', foe);
