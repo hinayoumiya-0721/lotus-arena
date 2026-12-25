@@ -154,6 +154,38 @@ export const CHARS = {
     select: '4700 血、329 護甲、201 魔抗，有控有位移有真傷⋯⋯這就是卡桑帝。', cast: '全盛姿態！',
     win: '4700 血、329 護甲、201 魔抗，有控有位移有真傷⋯⋯這就是卡桑帝。', lose: '盾裂了⋯⋯下次再扛。',
   },
+  melody_support: {
+    name: '劉德華', role: '舞台控場者', intro: '紅金舞台西裝的天王歌神。每放兩招就累積出一次強化，用忘情音波騷擾、用巨星護盾拉開距離，再以《恭喜發財》魅惑對手反打。', face: FACES.melody_support,
+    skills: [
+      { icon: 'note', name: '忘情音波', keys: ['1', '左鍵'], desc: '朝準星射出一發快速的音符，可以穿過木門（傷害剩 65%）。強化版會在命中或落點炸開一圈和弦震波，打得到躲在掩體後的人，並短暫減速。' },
+      { icon: 'aegis', name: '巨星護盾', keys: ['2', '右鍵', 'Shift'], desc: '套上 2.5 秒音波護罩，吸收 26 點傷害，跑速增加 27%。強化版另外回復 9 點生命，並推開貼身的人。' },
+      { icon: 'finale', name: '安可！《恭喜發財》', keys: ['3', 'E'], desc: '往前推出寬大的扇形音浪，會撞碎可破壞的掩體，每命中一人就推得更遠。命中的人被魅惑 1.2～1.6 秒：不能出招，只能慢慢走向你。' },
+      { icon: 'trio', name: '天王返場', keys: ['被動'], desc: '每放一次忘情音波或巨星護盾就累積 1 層。滿 2 層時麥克風和腳下會發光，下一招自動變成強化版並清空層數。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'note', name: '忘情音波', keys: ['1'] },
+      { slot: 'secondary', icon: 'aegis', name: '巨星護盾', keys: ['2'] },
+      { slot: 'e', icon: 'finale', name: '安可！《恭喜發財》', keys: ['3'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+    cast: '我恭喜你發財！', win: '這杯忘情水，算我請客。', lose: '今晚的嗓子⋯⋯不太行。',
+  },
+  defense_dragon: {
+    name: 'GPT娘', role: '防禦龍・重裝法坦', intro: '用護欄打防守反擊的龍娘。邊吐字邊穩穩推進，看準大招舉盾拒答、龍尾掃開貼身的人，再用一句「額度已滿」鎖住全場技能。', face: FACES.defense_dragon,
+    skills: [
+      { icon: 'token', name: '串流吐字', keys: ['1', '左鍵'], desc: '連續射出 3 發筆直的能量針，可以穿過木門（傷害剩 65%）。連續命中同一個人會累積上下文，最多 6 層，每層讓能量針快 5%。' },
+      { icon: 'policy', name: '政策拒答盾', keys: ['2', '右鍵', 'Shift'], desc: '在身前展開 1.3 秒對話框護盾，正面的遠程與直射攻擊減傷 85%，也不會被擊退或打斷；側面和背後擋不住。同時甩動龍尾，打傷並掃飛身邊的人。擋下重招或夠多傷害時回復 6～8 點生命。' },
+      { icon: 'quota', name: '額度已滿領域', keys: ['3', 'E'], desc: '讀條 0.9 秒，期間減傷 50% 而且不會被打斷。完成後向四周放出衝擊脈衝，震碎掩體、打斷蓄力，並讓範圍內的對手沉默 2 秒：不能用右鍵技能和 E。' },
+      { icon: 'guardrail', name: '安全護欄', keys: ['被動'], desc: '最大生命 145，受到的所有攻擊固定減傷 15%。在空中按住跳躍會展開龍翼，慢慢滑翔下來。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'token', name: '串流吐字', keys: ['1'] },
+      { slot: 'secondary', icon: 'policy', name: '政策拒答盾', keys: ['2'] },
+      { slot: 'e', icon: 'quota', name: '額滿領域', keys: ['3'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+    cast: '思考中⋯⋯您已達到今日使用上限，請升級方案。', win: '總結來說，這局防禦成功。需要我為您整理敗因清單嗎？', lose: '發生網路錯誤，請稍後重試。',
+  },
   misumi_uika: {
     name: '三角初華', role: '外圈風箏法核', intro: '高機動脆皮吉他手。外圈掃弦疊加焦躁舞步跑速並附加夢塵，架起小心初華路障擋彈且唯有自己能自動蹲滑穿障加速，再推復仇滾木（cos 睦）昏睡打醒收頭。', face: FACES.misumi_uika,
     skills: [
@@ -173,21 +205,21 @@ export const CHARS = {
   },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
-export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'] };
+export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'] };
 export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, select: c.select || '', cast: c.cast || '', exhausted: c.exhausted || '' }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'misumi_uika'];
+export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika'];
 export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_citadel', 'Dust2（烈日沙城）'], ['emerald_rift', '召喚峽谷（中路河道）']];
 export const TRAIN_MAPS = [['training', '訓練場'], ...MAPS];
 export const MODES = [['duel', '1v1 經典對決', '(BO3)'], ['duo', '2v2 組隊戰', '(BO3)'], ['ffa', '4 人大亂鬥', '(FFA)'], ['online', '線上對戰', '(Online 1v1)'], ['train', '訓練場']];
 export const DUMMIES = [['still', '站立'], ['walk', '走動'], ['jump', '跳躍'], ['fight', '還手']];
 // 選角的能力刻度（1～5）：距離、機動、爆發、好上手
 export const TRAITS = ['距離', '機動', '爆發', '好上手'];
-export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], misumi_uika: [3, 5, 5, 3] };
+export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], melody_support: [4, 4, 3, 4], defense_dragon: [4, 2, 3, 4], misumi_uika: [3, 5, 5, 3] };
 
 // 操控表：[按鍵, 說明]，依目前角色顯示；第三欄是地圖 ID，那一列只在該地圖出現
 export const MOVE_D = [['WASD', '移動'], ['滑鼠', '轉動視角']];
-export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['F', '引爆球果、摘蜜果、符文石打問號（靠近時）', 'emerald_rift'], ['V', '切換第一／第三人稱'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
+export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['F', '引爆球果、摘蜜果、符文石打問號（靠近時）', 'emerald_rift'], ['V', '切換第一／第三人稱'], ['M', '下一首歌'], ['N', '上一首歌'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
 export const KEYS_DESKTOP = {
   nailong: [['左鍵、Shift', '大肚衝撞'], ['右鍵', '泰山壓頂'], ['空白鍵', '跳躍']],
   kangshen: [['左鍵', '大狙：按住蓄力，放開射擊；手槍：連點'], ['右鍵、Shift', '側向瞬移'], ['1／2／Q', '換大狙、手槍（滾輪也可以）'], ['R', '手槍換彈'], ['4、G', '閃光彈'], ['E', '招牌手勢，下一發狙擊增傷'], ['空白鍵', '跳躍']],
@@ -197,6 +229,8 @@ export const KEYS_DESKTOP = {
   faker: [['左鍵、1', '奧術脈衝：按住連發'], ['右鍵、Shift、2', '極限閃現：朝移動方向瞬移，0.3 秒無敵'], ['E、3', '禁軍之牆：先「噓」，再推出光牆'], ['G、4', '噓：嘲諷'], ['空白鍵', '跳躍']],
   slash_fighter: [['左鍵、1', '解：高速細斬，雙倍破壞掩體'], ['右鍵、Shift、2', '捌：瞬步貼臉自動觸發三連重斬'], ['E、3', '伏魔御廚子 / 竈・開：展開斬擊領域並補射火焰箭'], ['空白鍵', '跳躍']],
   iron_warrior: [['左鍵、1', '恩托浮打擊：第三下推出震波；全盛姿態時變成快速連斬'], ['按住右鍵、Shift', '開闢之路：舉盾正面減傷 68%，側面和背後擋不住'], ['放開', '衝撞：蓄越久撞越遠，可打斷詠唱與瞄準'], ['E、3', '全盛姿態 All Out：拖行摔飛對手，之後進入全盛姿態 6.5 秒'], ['空白鍵', '跳躍']],
+  melody_support: [['左鍵、1', '忘情音波：強化版會炸開和弦震波'], ['右鍵、Shift、2', '巨星護盾：吸收傷害並加速；強化版回血、推開貼身的人'], ['E、3', '安可！《恭喜發財》：扇形音浪，命中後魅惑對手'], ['滿 2 層', '下一招自動變成強化版'], ['空白鍵', '跳躍']],
+  defense_dragon: [['左鍵、1', '串流吐字：連射 3 發能量針，連續命中會越飛越快'], ['右鍵、Shift、2', '政策拒答盾：正面減傷 85%，同時用龍尾掃開身邊的人'], ['E、3', '額度已滿領域：讀條 0.9 秒後放出脈衝，沉默周圍對手 2 秒'], ['空白鍵', '跳躍；在空中按住會展翼滑翔']],
   arcane_mage: [['左鍵、1', '赤紅魔彈：弧線輕微追蹤，穿木門減傷至 65%'], ['右鍵、Shift、2', '撤步閃爍：短距瞬移並留下赤紅減速魔法陣'], ['E、3', '爆裂魔法 Explosion!!：詠唱 1.5 秒破掩體大爆發，隨後強制趴地硬直'], ['空白鍵', '跳躍']],
   misumi_uika: [['左鍵、1', '外圈掃弦：外圈甜區高傷、疊跑速並上夢塵'], ['右鍵、Shift、2', '小心初華路障：擋人擋彈；靠近自家路障自動蹲滑穿透加速'], ['E、3', '復仇滾木（cos 睦）：擊退破障、昏睡打醒爆發'], ['空白鍵', '跳躍']],
 };
@@ -211,6 +245,8 @@ export const KEYS_TOUCH = {
   slash_fighter: [['解鈕', '高速斬擊波，雙倍破壞掩體'], ['捌鈕', '瞬步貼臉觸發三連重斬'], ['領域鈕', '展開伏魔御廚子並補射火焰箭'], ['跳躍鈕', '跳躍']],
   niko: [['攻擊鈕', 'AK：按住連射；沙鷹：點射（打完自動換彈）'], ['換槍鈕', '切換 AK、沙鷹'], ['急停鈕', '急停橫移，之後 0.8 秒精準'], ['跳躍鈕', '跳躍']],
   iron_warrior: [['打擊鈕', '恩托浮打擊，第三下推出震波；按住連續出招'], ['開闢鈕', '開闢之路：按住舉盾正面減傷；放開衝撞'], ['全盛鈕', '全盛姿態 All Out：拖行摔飛對手，之後 6.5 秒強化'], ['跳躍鈕', '跳躍']],
+  melody_support: [['音波鈕', '忘情音波：按住連發；強化版會炸開和弦震波'], ['護盾鈕', '巨星護盾：吸收傷害並加速；強化版回血、推開貼身的人'], ['恭喜發財鈕', '扇形音浪，命中後魅惑對手'], ['按鈕發光', '已滿 2 層，下一招自動變成強化版'], ['跳躍鈕', '跳躍']],
+  defense_dragon: [['吐字鈕', '串流吐字：按住連續射出能量針'], ['拒答盾鈕', '正面減傷 85%，同時用龍尾掃開身邊的人'], ['思考鈕', '讀條 0.9 秒後放出脈衝，沉默周圍對手 2 秒'], ['跳躍鈕', '跳躍；在空中按住會展翼滑翔']],
   arcane_mage: [['魔彈鈕', '赤紅魔彈：弧線輕微追蹤'], ['閃爍鈕', '撤步閃爍：瞬移並留下赤紅減速法陣'], ['爆裂鈕', '詠唱 1.5 秒引爆爆裂魔法破掩體，隨後魔力耗盡硬直'], ['跳躍鈕', '跳躍']],
   misumi_uika: [['掃弦鈕', '外圈掃弦：外圈甜區高傷、疊跑速並上夢塵'], ['路障鈕', '小心初華路障：擋人擋彈；靠近自家路障自動蹲滑穿透加速'], ['滾木鈕', '復仇滾木（cos 睦）：擊退破障、昏睡打醒爆發'], ['跳躍鈕', '跳躍']],
 };

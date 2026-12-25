@@ -8,6 +8,8 @@ import slashGlb from '../../assets/slash_fighter.glb';
 import donkGlb from '../../assets/donk.glb';
 import arcaneGlb from '../../assets/arcane_mage.glb';
 import ironGlb from '../../assets/iron_warrior.glb';
+import melodyGlb from '../../assets/melody_support.glb';
+import dragonGlb from '../../assets/defense_dragon.glb';
 import uikaGlb from '../../assets/misumi_uika.glb';
 import arenaGlb from '../../assets/arena.glb';
 import shinjukuGlb from '../../assets/shinjuku.glb';
@@ -21,7 +23,7 @@ import { baseRatio, resScale, resize } from './display.js';
 import { frame } from './loop.js';
 import { stage } from './maps.js';
 
-const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, donk: donkGlb, arcane_mage: arcaneGlb, iron_warrior: ironGlb, misumi_uika: uikaGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
+const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, donk: donkGlb, arcane_mage: arcaneGlb, iron_warrior: ironGlb, melody_support: melodyGlb, defense_dragon: dragonGlb, misumi_uika: uikaGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
 export const glbJobs = {}, mapKey = id => id === 'shinjuku' ? 'shinjuku' : id === 'training' || id === 'sand_citadel' || id === 'emerald_rift' ? 'training' : 'arena';
 
 export function ensureGlb(id) {
@@ -32,9 +34,9 @@ export function ensureGlb(id) {
   if (!raw) return Promise.reject(new Error('Unknown asset: ' + id));
   glbJobs[id] = parse(raw).then(g => {
     gltfs[id] = g;
-    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1, iron_warrior: 1, misumi_uika: 1 }) baseGltf[id] = g;
+    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1, iron_warrior: 1, melody_support: 1, defense_dragon: 1, misumi_uika: 1 }) baseGltf[id] = g;
     if ((id === 'kangshen' || id === 'donk') && !nadeGeo) buildNade(id);
-    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter' || id === 'donk' || id === 'arcane_mage' || id === 'iron_warrior' || id === 'misumi_uika') && !vms[id]) buildView(id);
+    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter' || id === 'donk' || id === 'arcane_mage' || id === 'iron_warrior' || id === 'melody_support' || id === 'defense_dragon' || id === 'misumi_uika') && !vms[id]) buildView(id);
     if (id === 'kangshen' && !live.vm) live.vm = vms.kangshen;
     return g;
   }).finally(() => { delete glbJobs[id]; });
@@ -53,7 +55,7 @@ export function makeArt(ids) {
   renderer.setPixelRatio(baseRatio * resScale); resize();
 }
 export function warmRest() {
-  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'misumi_uika', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
+  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
   const next = () => {
     const id = queue.shift();
     if (!id) { if (G.mode === 'select') { makeArt(Object.keys(baseGltf)); frame(0); } return; }   // 全部載入後，選角頭像一起換成算圖
@@ -77,6 +79,8 @@ function buildView(id) {
 }
 const BASE_COLORS = {
   iron_warrior: { blade: '#38e0d0', impact: '#ffe0a0', shock: '#e8b04a', guard: '#6fe6da', afterimage: '#4fd8cc' },
+  melody_support: { note: '#ff3b30', gold: '#ffd25a', aegis: '#ffc23d', finale: '#ff4a2e', charm: '#ff5c8a', afterimage: '#ffc23d' },
+  defense_dragon: { token: '#c9b2ff', core: '#f6f2ff', shield: '#b79aff', domain: '#a07cff' },
   jiyue: { pull: '#0088ff', push: '#ff2233', beam: '#9933ff', beamCore: '#14062b', field: '#0a0520', shield: '#66ccff', crit: '#ff1144', heal: '#44aaff', afterimage: '#0088ff' },
   slash_fighter: { slash: '#ff1e3c', cleave: '#1a0005', domain: '#4a000e', fire: '#ff6a00', afterimage: '#ff1e3c' },
   arcane_mage: { bolt: '#ff4418', blink: '#ff2244', circle: '#ff2a1a', explosion: '#ff6600', gold: '#ffd24c', afterimage: '#ff2a3c' },

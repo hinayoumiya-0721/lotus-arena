@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
 import { gltfs, G, nadeMeshes, ui, live } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, fx, boxLines } from './maps.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, fx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -32,6 +32,28 @@ export function drawMagic(m, dt = 1 / 60) {
     if (f.rage > 0 && !f.dead && !mine && Math.random() < 0.5) fx.bladeEmber(live.actors[i].boneWorld(Math.random() < 0.5 ? 'tip_L' : 'tip_R', P));
   });
   while (bn < bulwarkFx.length) bulwarkFx[bn++].set(false);
+  // 旋律歌者：音符、護罩、音浪、節奏圈；魅惑標記任何人頭上都可能出現
+  const notes = m.orbs.filter(b => b.kind === 'note' || b.kind === 'chord');
+  for (let i = 0; i < noteFx.length; i++) { const b = notes[i]; noteFx[i].set(!!b, b?.pos, b?.vel, b?.kind === 'chord'); }
+  for (let i = 0; i < waveFx.length; i++) { const w = m.waves?.[i]; waveFx[i].set(!!w, w?.pos, w?.yaw, w?.go, w?.range, w?.big); }
+  for (let i = 0; i < charmFx.length; i++) {
+    const f = m.fighters[i], out = !f || f.dead || f.gone, mine = i === G.me && G.blend < 0.5, sing = !out && !!f.def.note;
+    charmFx[i].set(!out && f.state === 'charm' && !mine, f?.view, f?.h);
+    aegisFx[i].set(sing && f.aegis > 0, f?.view, sing ? f.ward / f.def.aegis.absorb : 1, mine);
+    beatFx[i].set(sing && !f.unseen && f.pos.y > -3, f?.view, f?.encore);
+  }
+  // 防禦龍：能量針、對話框護盾、領域陣；沉默提示框任何人頭上都可能出現
+  const tokens = m.orbs.filter(b => b.kind === 'token');
+  for (let i = 0; i < tokenFx.length; i++) { const b = tokens[i]; tokenFx[i].set(!!b, b?.pos, b?.vel); }
+  let pn = 0; m.fighters.forEach((f, i) => {
+    const mine = i === G.me && G.blend < 0.5, up = !f.dead && !f.gone && f.pos.y > -3;
+    muteFx[i]?.set(up && f.mute > 0 && !mine && !f.unseen, f.view, f.h, f.mute);
+    if (!f.def.refuse || pn >= policyFx.length) return;
+    policyFx[pn].set(up && f.state === 'refuse', f.view, f.yaw, f.pitch, f.def.eye, mine);
+    domainFx[pn++].set(up && f.state === 'think' && f.t < f.def.think.at + 0.12, f.view, f.h, f.def.think.radius + (f.boss ? 1.5 : 0), f.t / f.def.think.at, mine);
+  });
+  while (pn < policyFx.length) { policyFx[pn].set(false); domainFx[pn++].set(false); }
+  for (let i = m.fighters.length; i < muteFx.length; i++) muteFx[i].set(false);
   const orbs = m.orbs.filter(b => !b.kind), bolts = m.orbs.filter(b => b.kind === 'bolt'), slashes = m.orbs.filter(b => b.kind === 'slash'), fugas = m.orbs.filter(b => b.kind === 'fuga'), mbolts = m.orbs.filter(b => b.kind === 'mbolt');
   for (let i = 0; i < boltFx.length; i++) { const b = bolts[i]; boltFx[i].set(!!b, b?.pos, b?.vel); }
   for (let i = 0; i < slashFx.length; i++) { const b = slashes[i]; slashFx[i].set(!!b, b?.pos, b?.vel, b?.tilt || 0); }

@@ -1,17 +1,18 @@
 // 戰鬥事件 → 特效、音效與介面回饋
 import { forward } from '../sim.js';
 import { V, G, camera, live, me, audio, clamp, ui } from './core.js';
-import { fx, stage, bulwarkFx } from './maps.js';
+import { fx, stage, bulwarkFx, aegisFx, policyFx } from './maps.js';
 import { later } from './loop.js';
 import { mods } from './assets.js';
 import { trainHit } from './practice.js';
+import { REFUSE_TEXT } from '../fx-dragon.js';
 
 // ---------------------------------------------------------------- 事件
 export const P = V(), Q = V(), D = V();
 function muzzlePos(i, out) {
   if (i === G.me && G.blend < 0.5) { camera.getWorldDirection(D); return out.copy(camera.position).addScaledVector(D, 0.9).add(P.set(0, -0.16, 0)); }
   const p = G.match.fighters[i];
-  return live.actors[i].boneWorld(p.id === 'jiyue' || p.id === 'faker' || p.id === 'slash_fighter' || p.id === 'arcane_mage' || p.id === 'iron_warrior' ? 'palm' : p.weapon === 'deagle' ? 'muzzleD' : p.weapon === 'pistol' ? 'muzzleP' : 'muzzle', out);
+  return live.actors[i].boneWorld(p.id === 'jiyue' || p.id === 'faker' || p.id === 'slash_fighter' || p.id === 'arcane_mage' || p.id === 'iron_warrior' || p.id === 'melody_support' || p.id === 'defense_dragon' ? 'palm' : p.weapon === 'deagle' ? 'muzzleD' : p.weapon === 'pistol' ? 'muzzleP' : 'muzzle', out);
 }
 // 對手開槍或施法時，小地圖短暫標出位置
 const heard = (i, s) => { if (G.spots[i]) G.spots[i].shot = s; };
@@ -52,9 +53,9 @@ export function onEvent(e) {
     case 'flashbang': fx.flashbang(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('flashbang', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 14, 0, 1)); break;
     case 'blinded': if (mine) audio.play('ringing', { gain: clamp(e.time / 2, 0.3, 1) }); else if (byMe) ui.toast(`閃光命中：${ui.charName(f.id)}失明 ${e.time.toFixed(1)} 秒`); break;
     // 眼罩老師
-    case 'castStart': a.once('cast', 0.45); if (mine) live.vm.once('fp_cast', 0.45); break;
-    case 'cast': { const m = muzzlePos(e.f, Q).clone(); if (e.kind === 'mbolt') { fx.mboltCast(m, e.dir); audio.play('mbolt_cast', { pos }); if (mine) G.kick += 0.015; else heard(e.f, 1.2); break; } if (e.kind === 'bolt') { fx.boltCast(m, e.dir); audio.play('arc_cast', { pos }); if (mine) G.kick += 0.012; else heard(e.f, 1.2); break; } fx.orbCast(m, e.dir); audio.play('orb_cast', { pos }); if (mine) G.kick += 0.02; else heard(e.f, 1.2); break; }
-    case 'orbHit': if (e.kind === 'mbolt') { fx.mboltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('mbolt_hit', { pos: e.pos }); break; } if (e.kind === 'bolt') { fx.boltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('arc_hit', { pos: e.pos }); break; } if (e.kind === 'slash') { fx.slashHit(V(e.pos.x, e.pos.y, e.pos.z), null, e.n); audio.play('slash_hit', { pos: e.pos }); break; } fx.orbBurst(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('orb_hit', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 12, 0, 1)); break;
+    case 'castStart': { const t = f.def.note || f.def.token ? 0.36 : 0.45; a.once('cast', t); if (mine) live.vm.once('fp_cast', t); break; }
+    case 'cast': { const m = muzzlePos(e.f, Q).clone(); if (e.kind === 'token') { fx.tokenCast(m, e.dir); audio.play('token_cast', { pos, rate: 1 + 0.06 * e.n }); if (mine) G.kick += 0.006; else heard(e.f, 1.2); break; } if (e.kind === 'note' || e.kind === 'chord') { const big = e.kind === 'chord'; fx.noteCast(m, e.dir, big); audio.play('note_cast', { pos, rate: big ? 0.8 : 1 }); if (mine) G.kick += big ? 0.02 : 0.012; else heard(e.f, 1.2); break; } if (e.kind === 'mbolt') { fx.mboltCast(m, e.dir); audio.play('mbolt_cast', { pos }); if (mine) G.kick += 0.015; else heard(e.f, 1.2); break; } if (e.kind === 'bolt') { fx.boltCast(m, e.dir); audio.play('arc_cast', { pos }); if (mine) G.kick += 0.012; else heard(e.f, 1.2); break; } fx.orbCast(m, e.dir); audio.play('orb_cast', { pos }); if (mine) G.kick += 0.02; else heard(e.f, 1.2); break; }
+    case 'orbHit': if (e.kind === 'token') { fx.tokenHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('token_hit', { pos: e.pos }); break; } if (e.kind === 'note') { fx.noteHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('note_hit', { pos: e.pos }); break; } if (e.kind === 'chord') { fx.chordBurst(V(e.pos.x, e.pos.y, e.pos.z), f.def.note.blast.radius); audio.play('chord_burst', { pos: e.pos }); fx.shake(0.32 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break; } if (e.kind === 'mbolt') { fx.mboltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('mbolt_hit', { pos: e.pos }); break; } if (e.kind === 'bolt') { fx.boltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('arc_hit', { pos: e.pos }); break; } if (e.kind === 'slash') { fx.slashHit(V(e.pos.x, e.pos.y, e.pos.z), null, e.n); audio.play('slash_hit', { pos: e.pos }); break; } fx.orbBurst(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('orb_hit', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 12, 0, 1)); break;
     case 'shield': if (e.on) audio.play('shield_on', { pos }); break;
     case 'blocked': {
       const c = V(pos.x, pos.y + 1, pos.z), n = V(e.pos.x, e.pos.y, e.pos.z).sub(c); if (n.lengthSq() < 0.01) n.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); n.normalize();
@@ -151,6 +152,27 @@ export function onEvent(e) {
       break;
     case 'chantStart': audio.play('chant_build', { pos }); heard(e.f, 2.0); ui.toast(ui.quote(f.id, 'cast')); break;
     case 'interrupted': if (f.id === 'arcane_mage') { audio.play('chant_break', { pos }); ui.toast('詠唱被打斷！'); } else if (f.id === 'kangshen') { audio.play('chant_break', { pos, gain: 0.7 }); if (mine || G.match.fighters.length === 2) ui.toast(mine ? '瞄準被打斷！' : `${ui.charName(f.id)}的瞄準被打斷！`); } break;
+    // 旋律歌者
+    case 'encore': if (e.on) { if (!(mine && G.blend < 0.5)) fx.encoreReady(V(pos.x, pos.y, pos.z)); if (mine) audio.play('encore_ready'); } break;
+    case 'aegis':
+      if (e.on) { a.once('aegis', 0.55); if (mine) live.vm.once('fp_aegis', 0.55); fx.aegisOpen(V(e.pos.x, e.pos.y, e.pos.z), e.big, f.def.aegis.radius); audio.play('aegis_on', { pos }); if (e.big) audio.play('chord_burst', { pos, gain: 0.55, rate: 1.25 }); }
+      else if (e.broke) { fx.aegisBreak(V(pos.x, pos.y, pos.z)); audio.play('aegis_break', { pos }); if (mine) ui.toast('護罩被打破了'); }
+      break;
+    case 'wardHit': fx.wardHit(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('ward_hit', { pos }); aegisFx[e.f]?.flash(); if (byMe) ui.hitMarker({ amount: 0 }); break;
+    case 'finaleStart': if (!mine) heard(e.f, 1.6); audio.play('finale', { pos }); if (near || dist2me(pos) < 16) ui.toast(ui.quote(f.id, 'cast')); break;
+    case 'finale': fx.finaleOpen(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.big); fx.shake(mine ? 0.5 : 0.45 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); if (mine) G.kick += 0.03; break;
+    case 'finaleEnd': break;
+    case 'charm': fx.charmPop(V(pos.x, pos.y, pos.z), f.h); audio.play('charm_on', { pos: mine ? undefined : pos }); if (mine) { ui.toast(`被魅惑了：${e.time.toFixed(1)} 秒內不能出招`); ui.setScope(false, 0); } else if (byMe) ui.toast(`魅惑命中：${ui.charName(f.id)} ${e.time.toFixed(1)} 秒`); break;
+    case 'charmEnd': break;
+    // GPT娘・防禦龍
+    case 'refuse': fx.refuseOpen(V(e.pos.x, e.pos.y, e.pos.z), e.yaw); audio.play('policy_on', { pos }); if (!mine) heard(e.f, 1); break;
+    case 'refuseEnd': break;
+    case 'tail': fx.tailSweep(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, f.def.refuse.tail.range, e.hit); audio.play('tail_sweep', { pos }); if (e.hit) { audio.play('belly_hit', { pos, gain: 0.7, rate: 0.85 }); if (near) { fx.shake(0.5); G.hitstop = 0.05; } } else if (mine) fx.shake(0.12); break;
+    case 'refused': { const p = V(e.pos.x, e.pos.y, e.pos.z); if (!(mine && G.blend < 0.5)) fx.refused(p); audio.play('policy_heal', { pos }); if (mine || byMe || G.match.fighters.length === 2) ui.toast(`${REFUSE_TEXT}${mine && e.amount ? `（＋${e.amount}）` : ''}`); break; }
+    case 'think': if (!mine) heard(e.f, 2); audio.play('think', { pos }); if (near || dist2me(pos) < 16) ui.toast(ui.quote(f.id, 'cast')); break;
+    case 'pulse': fx.domainPulse(V(e.pos.x, e.pos.y, e.pos.z), e.radius); audio.play('quota_pulse', { pos: e.pos }); fx.shake(mine ? 0.6 : 0.7 * clamp(1.3 - dist2me(e.pos) / 16, 0, 1)); if (mine) G.kick += 0.02; break;
+    case 'muted': fx.mutePop(V(pos.x, pos.y, pos.z), f.h); audio.play('muted', { pos: mine ? undefined : pos }); if (mine) { ui.toast(`已達使用上限：${e.time.toFixed(1)} 秒內不能用右鍵技能和 E`); ui.setScope(false, 0); } else if (byMe) ui.toast(`沉默命中：${ui.charName(f.id)} ${e.time.toFixed(1)} 秒`); break;
+    case 'unmuted': if (mine) audio.play('encore_ready', { gain: 0.6 }); break;
     // 鋼鐵戰士
     case 'swing': { const n = e.rage ? (e.step ? 'chop2' : 'chop') : e.step === 2 ? null : e.step ? 'swing2' : 'swing'; if (n) { a.once(n, e.rage ? 0.3 : 0.5); if (mine) live.vm.once('fp_' + n, e.rage ? 0.3 : 0.5); } audio.play('iron_swing', { pos, rate: e.rage ? 1.3 : e.step === 2 ? 0.8 : 1, gain: 0.8 }); break; }
     case 'smash': {
@@ -219,7 +241,11 @@ export function onEvent(e) {
       if (byMe) { G.dealt += e.amount; if (G.train) trainHit(e.amount); }
       if (mine || byMe) ui.feed({ by: G.match.fighters[e.by].id, mine: byMe, kind: e.kind, amount: e.amount, head: e.part === 'head', through: e.through });
       a.flash = e.block ? 0.35 : 1;
-      if (e.block) {      // 被盾擋下：火花噴在盾面，聲音換成金屬悶響
+      if (e.kind === 'token' && Math.random() < 0.09 && !(mine && G.blend < 0.5)) fx.goodQuestion(V(pos.x, pos.y, pos.z), f.h);      // 純裝飾，只在自己的畫面上
+      if (e.block && f.def.refuse) {      // 拒答盾：對話框亮一下
+        const x = Math.sin(f.yaw), z = Math.cos(f.yaw); fx.policyBlock(V(pos.x + x * 1.25, pos.y + 1.15, pos.z + z * 1.25), { x, z }); audio.play('policy_hit', { pos });
+        policyFx[G.match.fighters.filter(q => q.def.refuse).indexOf(f)]?.flash(); if (byMe && !mine) ui.toast('正面被對話框擋住，繞到側面或背後');
+      } else if (e.block) {      // 被盾擋下：火花噴在盾面，聲音換成金屬悶響
         const x = Math.sin(f.yaw), z = Math.cos(f.yaw); fx.guardBlock(V(pos.x + x * 0.95, pos.y + 1.1, pos.z + z * 0.95), { x, z }); audio.play('iron_block', { pos });
         const w = bulwarkFx[G.match.fighters.filter(q => q.def.guard).indexOf(f)]; w?.flash(); if (byMe && !mine) ui.toast('正面被盾擋住，繞到側面或背後');
       } else audio.play(nl ? 'hit_n' : 'hit_k', { pos });
@@ -232,7 +258,7 @@ export function onEvent(e) {
         const dx = e.from.x - pos.x, dz = e.from.z - pos.z, s = Math.sin(G.yaw), c = Math.cos(G.yaw);
         ui.damageTaken({ angle: Math.atan2(-dx * c + dz * s, dx * s + dz * c), amount: e.amount }); fx.shake(clamp(e.amount / 45, 0.25, 0.8));
         if (f.hp > 0 && f.hp / f.maxHp < 0.3) audio.play('low_hp');
-      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'guitarInner', 'guitarOuter', 'log', 'dust'].includes(e.kind) ? undefined : e.part, crit: e.crit });
+      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'chord', 'encore', 'finale', 'tail', 'pulse', 'guitarInner', 'guitarOuter', 'log', 'dust'].includes(e.kind) ? undefined : e.part, crit: e.crit });
       break;
     }
     case 'edge': {

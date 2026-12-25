@@ -6,10 +6,11 @@ import { createTicker } from '../net.js';
 import { Actor } from '../actor.js';
 import { createAI } from '../ai.js';
 import { audio, G, live, nadeMeshes, ui, LAYOUTS, vms, gltfs, input, foes, mates, others, me, online } from './core.js';
-import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, lasers, boxLines, fx, useMap } from './maps.js';
+import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, lasers, boxLines, fx, useMap } from './maps.js';
 import { mapKey, ensureGlb, makeArt } from './assets.js';
 import { menuGlow, menuActors } from './menu.js';
 import { newStat, dummyThink } from './practice.js';
+import { playMapSong } from './songs.js';
 import { runHidden, later } from './loop.js';
 
 // ---------------------------------------------------------------- 對戰
@@ -17,7 +18,7 @@ let starting = false;
 export function clearMatch() {
   audio.setPaused(false);
   if (!stage) return;
-  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx, ...bulwarkFx]) w.set(false); if (G.match && stage.setBroken) for (let i = 0; i < 4; i++) stage.setBroken(i, false);
+  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx, ...bulwarkFx, ...noteFx, ...waveFx, ...charmFx, ...aegisFx, ...beatFx, ...tokenFx, ...policyFx, ...domainFx, ...muteFx]) w.set(false); if (G.match && stage.setBroken) for (let i = 0; i < 4; i++) stage.setBroken(i, false);
   for (const a of live.actors) { stage.scene.remove(a.root); a.dispose(); }
   for (const a of live.auras) a?.dispose();
   live.actors = []; live.auras = []; for (const l of lasers) l.set(false); live.laserSnd?.stop(0.05); live.laserSnd = null;
@@ -52,7 +53,7 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   live.auras = live.actors.map((a, i) => { const au = ids[i] === 'kangshen' || ids[i] === 'donk' || G.match.fighters[i].boss ? fx.aura(a.root, ids[i] === 'donk' && !G.match.fighters[i].boss ? 0x5fb4ff : undefined) : null; if (au && G.match.fighters[i].boss) au.set(true); return au; });
   input.setCharacter(char); input.setActive(true); input.lock();
   ui.showPause(false); ui.showHUD(char, foeId, G.train, { mode: G.rule, foes: others().map(f => ({ id: f.id, ally: G.match.ally(f, me()) })), wins: WINS, goal: FFA.kills, online: !!G.role, boss: !!bossIdx?.length });
-  audio.music(train ? 'menu' : mapId === 'shinjuku' ? 'shinjuku' : 'battle');
+  playMapSong();
   setPhase(PHASE.SELECT); setPhase(train ? PHASE.FIGHT : PHASE.INTRO);
 }
 

@@ -10,4 +10,8 @@ await test('保留鍵不能用', () => { for (const c of ['Escape', 'ControlLeft
 await test('存檔後重新載入還在；另外指定數字鍵盤會蓋過預設別名', async () => { K.setBind('view', 'Numpad3'); const B = await load('b'); assert.equal(B.actionOf('KeyP'), 'jump'); assert.equal(B.actionOf('Numpad3'), 'view'); assert.equal(B.actionOf('Digit3'), 's3'); });
 await test('文字跟著換', () => { assert.equal(K.keyName('空白鍵'), 'P'); assert.equal(K.keyName('空白'), 'P'); assert.equal(K.keyList('2、右鍵、Shift'), '2、右鍵、Shift'); K.setBind('alt', 'Mouse3'); K.setBind('fwd', 'ArrowUp'); assert.equal(K.keyList('按住右鍵、Shift'), '按住側鍵1、Shift'); assert.equal(K.keyList('WASD'), '↑ASD'); assert.equal(K.keyList('Esc'), 'Esc'); assert.equal(K.keyText('按 1 不論遠近，AK 照舊，再按左鍵'), '按 1 不論遠近，AK 照舊，再按左鍵'); });
 await test('壞掉的存檔回到預設；全部還原會清掉存檔', async () => { K.resetBinds(); assert.ok(K.isDefault()); assert.ok(!mem.has('lotus-keys')); for (const [i, bad] of ['{', '[]', '{"fwd":"KeyW"}', JSON.stringify(Object.fromEntries(K.ACTIONS.map(([id]) => [id, 'KeyA'])))].entries()) { mem.set('lotus-keys', bad); assert.ok((await load('c' + i)).isDefault(), bad); } });
+await test('舊存檔沒有切歌鍵：保留原本改過的鍵，補上切歌鍵；M 被用掉就換別的', async () => {
+  const old = Object.fromEntries(K.ACTIONS.filter(([id]) => id !== 'song' && id !== 'songb').map(([id, , c]) => [id, c])); old.jump = 'KeyM'; mem.set('lotus-keys', JSON.stringify(old));
+  const O = await load('old'); assert.equal(O.actionOf('KeyM'), 'jump'); assert.equal(O.actionOf('KeyN'), 'songb'); const c = O.bindOf('song'); assert.ok(c && O.actionOf(c) === 'song' && c !== 'KeyM'); mem.delete('lotus-keys');
+});
 console.log(process.exitCode ? '有項目失敗' : `全部通過（${n} 項）`);

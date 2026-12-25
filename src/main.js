@@ -6,13 +6,14 @@ import { createInput } from './input.js';
 import { PHASE } from './rules.js';
 import { loadMods } from './mods.js';
 import * as THREE from 'three';
-import { setUI, uiRoot, G, audio, online, defaultShinjukuBgm, ui, setOnline, setInput, canvas, input, renderer, camera, DEBUG, live, intents, gltfs } from './game/core.js';
+import { setUI, uiRoot, G, audio, online, ui, setOnline, setInput, canvas, input, renderer, camera, DEBUG, live, intents, gltfs } from './game/core.js';
 import { menuPose, toMenu, placeMenuCamera } from './game/menu.js';
 import { startMatch } from './game/match.js';
 import { resume, pause, frame, loop } from './game/loop.js';
 import { resetTraining } from './game/practice.js';
 import { loadModFile, resetMods, ensureGlb, mapKey, applyMods, warmRest, mods } from './game/assets.js';
 import { applySettings, resize } from './game/display.js';
+import { addSong, stepSong, songInfo, endPreview } from './game/songs.js';
 import { onNet } from './game/online-match.js';
 import { stage, fx, lasers, useMap } from './game/maps.js';
 
@@ -25,7 +26,7 @@ async function boot() {
     onRestart: () => { audio.unlock(); if (G.train) { resume(); resetTraining(); } else if (G.role) online.again(); else startMatch(G.char, G.difficulty, G.foe, G.map, null, G.opt); },
     onMenu: () => { if (G.role) online.backToRoom(); toMenu(); },
     onLobby: (act, v) => { audio.unlock(); ({ create: online.create, join: online.join, leave: online.leave, pick: online.pick, map: online.setMap, ready: online.ready })[act](v); },
-    onMusicFile: b => audio.setCustomMusic(b || defaultShinjukuBgm),
+    onMusicFile: (b, name, now, old) => addSong(b, name, now, old), onSong: dir => { audio.unlock(); return stepSong(dir); }, songInfo: () => songInfo(), onSettingsClosed: () => endPreview(),
     onModFile: f => loadModFile(f), onModReset: () => resetMods(),
     onResume: () => resume(),
     onTrain: t => { if (G.train) { Object.assign(G.train, t); G.match.training.noCd = G.train.noCd; if (t.difficulty) G.train.brain = null; } },

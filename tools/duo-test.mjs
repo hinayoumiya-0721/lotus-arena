@@ -5,7 +5,7 @@ import { createAI } from '../src/ai.js';
 import { createSeries, duoLayout, DUO, DUO_SPAWNS } from '../src/rules.js';
 const load = n => JSON.parse(readFileSync(new URL(`../src/${n}.json`, import.meta.url)));
 const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku'), sand_citadel: load('layout-sand'), emerald_rift: load('layout-rift') };
-const IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior'];
+const IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon'];
 const part = process.argv[2] || 'all', on = p => part === 'all' || part === p;
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '通過' : '失敗') + '  ' + n + (x !== '' ? '  ' + x : '')); };
 const rng = s => () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6d2b79f5 | 0), ((s ^ s >>> 14) >>> 0) / 4294967296);
@@ -44,7 +44,7 @@ if (on('rules')) {
     for (let i = 0; i < 300; i++) { const it = idle(q); const hold = i < 110, p = i === 5; Object.assign(it[0], { primary: key === 'primary' && hold && i >= 5, primaryPressed: key === 'primary' && i % 30 === 5, primaryReleased: key === 'primary' && i === 110, secondary: key === 'secondary' && hold, secondaryPressed: key === 'secondary' && p, [`${key}Pressed`]: p || (key === 'primary' && i % 30 === 5) }); q.step(it, DT);
       for (const e of q.drain()) { if (e.type === 'hurt' && e.f === 1 && e.by === 0) hits.push(`${id}:${key}`); if (e.type === 'blinded' && e.f === 1) blinds.push(`${id}:${key}`); } }
   }
-  ok('九角色的招式都不會傷到或閃到隊友', !hits.length && !blinds.length, [...new Set([...hits, ...blinds])].join(' '));
+  ok('所有角色的招式都不會傷到或閃到隊友', !hits.length && !blinds.length, [...new Set([...hits, ...blinds])].join(' '));
   const g = make(['niko', 'faker', 'donk', 'jiyue'], { ...FLAT, spawns: [{ x: 0, y: 0, z: -6, yaw: 0 }, { x: 0, y: 0, z: -3, yaw: 0 }, { x: 0, y: 0, z: 0, yaw: Math.PI }, FLAT.spawns[3]] });
   for (let i = 0; i < 60; i++) { const it = idle(g); Object.assign(it[0], { primary: true, primaryPressed: i === 0, pitch: Math.atan2(-0.45, 6) }); g.step(it, DT); } ok('子彈會穿過隊友打到後面的對手', g.fighters[1].hp === g.fighters[1].maxHp && g.fighters[2].hp < g.fighters[2].maxHp);
   const r = make(['niko', 'faker', 'donk', 'jiyue'], duoLayout(MAPS.emerald_rift, 'emerald_rift')), br = MAPS.emerald_rift.brushes[0], put = f => { f.pos.x = (br.x0 + br.x1) / 2; f.pos.z = (br.z0 + br.z1) / 2; };

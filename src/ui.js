@@ -119,43 +119,32 @@ export function createUI(rootEl, handlers = {}) {
     else if (e.target.name === 'vs-mode') choose({ mode: e.target.value });
     else if (e.target.name === 'vs-char') { skill = 0; choose({ [side]: e.target.value }); }
     else if (e.target.name === 'vs-map') choose({ [mapKey()]: e.target.value });
-    else if (e.target.name === 'vs-music') { if (e.target.value === 'off') useMusic(false); else if (music.blob) useMusic(true); else pickFile.click(); }
     else return;
     save();
     sound('ui_click');
   });
 
-  // ── 新宿音樂：內建或自選音檔 ──
-  const music = { on: false, blob: null, name: '' };
+  // ── 音樂：每張地圖各自選歌，也可以加入自己的音檔 ──
   const pickFile = $('.mpick');
+  let ownSong = false;
   function showMusic() {
-    $$('input[name=vs-music]').forEach((r) => { r.checked = (r.value === 'on') === music.on; });
-    $('.mfile').hidden = !music.on;
-    $('.mfile span').textContent = music.name;
+    const s = handlers.songInfo?.(); if (!s) return;
+    $('.song b').textContent = s.name;
+    $('.song small').textContent = `${TRAIN_MAPS.find(([m]) => m === s.key)?.[1] || ''}・${s.n} / ${s.total}`;
+    $('.mfile .btn span').textContent = ownSong ? '換一個自己的音檔' : '加入自己的音檔';
   }
-  const useMusic = async (on) => {
-    music.on = on;
-    showMusic();
-    idb('readwrite', (s) => s.put(on, 'musicOn')).catch(() => {});
-    const blob = on ? music.blob : null;
-    // 主程式若回傳會失敗的 Promise（無法解碼），就退回內建曲
-    try { await handlers.onMusicFile?.(blob); return true; }
-    catch { if (blob && music.blob === blob) { music.blob = null; useMusic(false); ui.toast('這個音檔無法播放，改用內建音樂'); } return false; }
-  };
-  pickFile.addEventListener('cancel', () => showMusic());
-  pickFile.addEventListener('change', async (e) => {
+  pickFile.addEventListener('change', (e) => {
     e.stopPropagation();
     const f = pickFile.files[0];
     pickFile.value = '';
-    if (!f || (f.type && !/^(audio|video)\/|ogg/.test(f.type))) { showMusic(); if (f) ui.toast('請選擇音樂檔'); return; }
-    music.blob = f; music.name = f.name;
-    if (!await useMusic(true)) return;
-    idb('readwrite', (s) => { s.put(f, 'music'); return s.put(f.name, 'musicName'); }).then(() => ui.toast('新宿音樂已換成你的音檔'), () => ui.toast('已換成你的音檔，但無法保存，只用於這次'));
+    if (!f) return;
+    if (f.type && !/^(audio|video)\/|ogg/.test(f.type)) { ui.toast('請選擇音樂檔'); return; }
+    ownSong = true; handlers.onMusicFile?.(f, f.name, true);
+    idb('readwrite', (s) => { s.put(f, 'music'); return s.put(f.name, 'musicName'); }).then(() => ui.toast('已加入你的音檔'), () => ui.toast('已加入你的音檔，但無法保存，只用於這次'));
   });
   Promise.all(['music', 'musicName', 'musicOn'].map((k) => idb('readonly', (s) => s.get(k)))).then(([blob, name, on]) => {
-    if (!blob || music.blob) return;
-    music.blob = blob; music.name = name || '自選音檔';
-    if (on) useMusic(true); else showMusic();
+    if (!blob || ownSong) return;
+    ownSong = true; handlers.onMusicFile?.(blob, name || '自選音檔', false, !!on);
   }).catch(() => {});
 
   const markTouch = () => { for (const el of [root, over]) el.classList.toggle('is-touch', touch); applySkin(); };
@@ -225,6 +214,7 @@ export function createUI(rootEl, handlers = {}) {
   for (const t of ['mouseup', 'click', 'auxclick', 'contextmenu']) addEventListener(t, (e) => { if (eatClick && performance.now() - eatClick < 700) { e.preventDefault(); e.stopImmediatePropagation(); if (t !== 'mouseup') eatClick = 0; } }, true);
   const closePanel = () => {
     waiting = null;
+    if (root.dataset.panel) handlers.onSettingsClosed?.();
     paused = false;
     for (const s of ['.sel', '.end']) $(s).inert = false;
     delete root.dataset.panel;
@@ -348,6 +338,8 @@ export function createUI(rootEl, handlers = {}) {
     start,
     settings: () => { sound('ui_click'); openPanel('settings'); },
     close: () => { sound('ui_click'); closePanel(); },
+    songprev: () => handlers.onSong?.(-1),
+    songnext: () => handlers.onSong?.(1),
     resume: () => { sound('ui_click'); handlers.onResume?.(); },
     again: () => { sound('ui_click'); handlers.onRestart?.(); },
     menu: () => { sound('ui_click'); handlers.onMenu?.(); },
@@ -470,13 +462,13 @@ export function createUI(rootEl, handlers = {}) {
       K = { hp: $('.cs-hp b', skinEl), hpBox: $('.cs-hp', skinEl), hpBar: $('.cs-hp i', skinEl), am: $('.cs-am b', skinEl), amBox: $('.cs-am', skinEl), mag: $('.cs-am span', skinEl), amBar: $('.cs-am i', skinEl), dmg: $('.cs-dmg b', skinEl), place: $('.cs-place', skinEl), guns: { sniper: $('.v-primary', skinEl), ak: $('.v-primary', skinEl), pistol: $('.v-pistol', skinEl), deagle: $('.v-e', skinEl) } };
       F.me.el2 = $('.cs-mid', skinEl);
     } else {
-      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', iw = meChar === 'iron_warrior', ui_ = meChar === 'misumi_uika', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am || iw || ui_) ? [] : ['pas'];
-      const labels = ui_ ? [['外圈', 'atk'], ['內圈', 'crit'], ['移速', 'spd'], ['層數', 'reg']] : iw ? [['重擊', 'atk'], ['震波', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
+      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', iw = meChar === 'iron_warrior', ms = meChar === 'melody_support', gd = meChar === 'defense_dragon', ui_ = meChar === 'misumi_uika', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am || iw || ms || gd || ui_) ? [] : ['pas'];
+      const labels = ui_ ? [['外圈', 'atk'], ['內圈', 'crit'], ['移速', 'spd'], ['層數', 'reg']] : gd ? [['吐字', 'atk'], ['甩尾', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ms ? [['音律', 'atk'], ['和弦', 'crit'], ['移速', 'spd'], ['護罩', 'reg']] : iw ? [['重擊', 'atk'], ['震波', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
       skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
         <div class="lo-face">${c.face}</div>
-        <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}${kbd(by[k].keys[0])}<span class="sn">${esc(by[k].name.replace(/(\S)\s+[\x20-\x7e]+$/, "$1"))}</span></div>`).join('')}</div>
-          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${ui_ ? '焦躁舞步 0 層' : iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
-        <div class="lo-items"><div class="ab v-pun">${ui_ ? ART.guitar : iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
+        <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}${kbd(by[k].keys[0])}<span class="sn">${esc(by[k].name.replace(/(\S)\s+[\x20-\x7e]+$/, "$1").replace(/(\S)《.+》$/, "$1"))}</span></div>`).join('')}</div>
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${ui_ ? '焦躁舞步 0 層' : gd ? '上下文' : ms ? '天王返場' : iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+        <div class="lo-items"><div class="ab v-pun">${ui_ ? ART.guitar : gd ? ART.token : ms ? ART.note : iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
       for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
       F.me.el2 = $('.lo', skinEl);
@@ -510,6 +502,31 @@ export function createUI(rootEl, handlers = {}) {
       put('rhyT', pc > 0 ? `焦躁舞步 ${pc} 層（+${Math.round(pc * d.pace.bonus * 100)}%）` : me.uBoost > 0 ? '蹲滑加速中' : '焦躁舞步 0 層', (v) => { $('b', K.rhy).textContent = v; });
       put('rhy', Math.round(clamp01(pc > 0 ? pt / d.pace.hold : me.uBoost > 0 ? me.uBoost / d.barrier.boostDur : 0) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
       put('hot', pc >= mxP || me.uBoost > 0, (v) => K.rhy.classList.toggle('hot', v));
+    } else if (me.def.note) {      // 劉德華：節奏條顯示層數，分成兩格；減傷欄改成護罩剩餘量
+      const d = me.def, full = me.encore >= d.encore;
+      put('atk', d.note.damage, (v) => { K.atk.textContent = v; });
+      put('crit', d.note.damage + d.note.blast.damage, (v) => { K.crit.textContent = v; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0, (v) => K.spd.classList.toggle('few', v));
+      put('reg', Math.ceil(me.ward || 0), (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.cssText = 'left:50%;right:auto;width:2px'; });
+      put('rhyT', full ? '返場就緒' : `${CHARS.melody_support.skills[3].name} ${me.encore} / ${d.encore}`, (v) => { $('b', K.rhy).textContent = v; });
+      put('rhy', Math.round(clamp01(me.encore / d.encore) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', full, (v) => { K.rhy.classList.toggle('hot', v); F.me.el2.classList.toggle('charged', v); });
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
+    } else if (me.def.token) {      // 防禦龍：平常顯示上下文層數；舉盾時是已擋傷害，讀條時是思考進度
+      const d = me.def, up = me.state === 'refuse', th = me.state === 'think' && me.t < d.think.at;
+      put('atk', `${d.token.damage}×${d.token.count}`, (v) => { K.atk.textContent = v; });
+      put('crit', d.refuse.tail.damage, (v) => { K.crit.textContent = v; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0 || up || th, (v) => K.spd.classList.toggle('few', v));
+      put('reg', `${Math.round((up ? 1 - (1 - d.armor) * (1 - d.refuse.cut) : th ? 1 - (1 - d.armor) * (1 - d.think.cut) : d.armor) * 100)}%`, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      put('rhyT', th ? 'Thinking...' : up ? '已擋下傷害' : `上下文 ${me.ctx} / ${d.token.ctxMax}`, (v) => { $('b', K.rhy).textContent = v; });
+      put('rhy', Math.round(clamp01(th ? me.t / d.think.at : up ? me.soaked / d.refuse.quota : me.ctx / d.token.ctxMax) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', th || (up ? me.soaked >= d.refuse.quota : me.ctx >= d.token.ctxMax), (v) => K.rhy.classList.toggle('hot', v));
       paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
     } else if (me.def.guard) {      // 鋼鐵戰士：節奏條顯示舉盾蓄力；狂怒時改為剩餘時間
       const d = me.def, rg = me.rage > 0, up = me.state === 'guard', cd = me.cd.secondary || 0;
@@ -626,6 +643,13 @@ export function createUI(rootEl, handlers = {}) {
     flag('chant', d.state === 'chant');
     flag('guard', d.state === 'guard');
     flag('rage', d.rage > 0);
+    flag('encore', d.encore >= 2);
+    flag('aegis', d.aegis > 0);
+    flag('charm', d.state === 'charm');
+    flag('refuse', d.state === 'refuse');
+    flag('think', d.state === 'think');
+    if (f === F.me && (d.mute > 0) !== !!f.muted) root.classList.toggle('muted', d.mute > 0);
+    flag('muted', d.mute > 0);
     flag('exhausted', d.state === 'collapse');
     flag('dust', d.dust > 0);
     flag('sleep', d.state === 'sleep');
@@ -705,6 +729,7 @@ export function createUI(rootEl, handlers = {}) {
 
     // 目前（或上次記住的）選擇，建立後即可讀
     get selection() { return chosen(); },
+    paintSong: () => showMusic(),
 
     // 訓練選項：介面與快捷鍵共用
     setTrain(o) { Object.assign(train, o); showTrain(); save(); handlers.onTrain?.({ ...train, difficulty }); },

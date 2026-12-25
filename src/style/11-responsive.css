@@ -21,7 +21,7 @@
   .vs-ui .go { min-height: 46px; }
   .vs-ui .lp { bottom: 0; left: auto; right: calc(clamp(196px, 26vw, 236px) + 8px); transform: none; }
   .vs-ui .roster { gap: 4px; }
-  .vs-ui .roster label { width: clamp(44px, 5.9vw, 58px); height: 70px; }
+  .vs-ui .roster label { width: clamp(38px, 4.8vw, 58px); height: 70px; }
   .vs-ui .about .say:not(:empty) + p { display: none; }
   .vs-ui :is(.kh, .fan) { display: none; }
   .vs-ui .col-a, .vs-ui .col-b { padding: 8px 10px; }

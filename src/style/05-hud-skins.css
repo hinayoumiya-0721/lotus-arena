@@ -132,6 +132,14 @@
 .vs-ui[data-me=faker] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #ffd766 50%, #e0182c); }
 .vs-ui[data-me=iron_warrior] .lo .rhy i { background: linear-gradient(180deg, #d6e8fb, #7fa3c8 50%, #33475e); }
 .vs-ui[data-me=iron_warrior] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #ffb45a 50%, #c2521a); }
+.vs-ui[data-me=defense_dragon] .lo .rhy i { background: linear-gradient(180deg, #f6f0ff, #a98cf5 50%, #3d2a78); }
+.vs-ui[data-me=defense_dragon] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #d9c8ff 50%, #7a5fd0); }
+/* 被沉默：右鍵技能與 E 鎖住 */
+.vs-ui.muted :is(.v-secondary, .v-e) { position: relative; filter: grayscale(1) brightness(.5); }
+.vs-ui.muted[data-me=niko] .v-e { filter: none; }
+.vs-ui[data-me=melody_support] .lo .rhy i { background: linear-gradient(180deg, #e8faff, #55bfdc 50%, #1c5468); }
+.vs-ui[data-me=melody_support] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #ffd05a 50%, #c8791a); }
+.vs-ui[data-me=melody_support] .lo.charged .ab:is(.v-primary, .v-secondary, .v-e, .v-pun):not(.busy) { box-shadow: 0 0 0 2px #ffe9b0, 0 0 14px 4px rgba(255, 201, 77, .8); }
 .vs-ui[data-me=slash_fighter] .lo .rhy i { background: linear-gradient(180deg, #ff7a8a, #d11530 50%, #3a000a); }
 .vs-ui[data-me=slash_fighter] .lo .rhy.hot i { background: linear-gradient(180deg, #fff, #ff556c 50%, #ff6a00); }
 .vs-ui[data-me=slash_fighter] .aimer .br { stroke: #ff3a54; }

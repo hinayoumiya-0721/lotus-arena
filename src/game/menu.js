@@ -12,7 +12,7 @@ import { clearMatch, setPhase } from './match.js';
 export let menuActors = [], menuSeq = 0;
 export const MENU = { lotus: { x: -13.6, z: 0 }, shinjuku: { x: -3, z: 0 }, sand_citadel: { x: -5.4, z: 7.5 }, emerald_rift: { x: -4.1, z: 1.3, y: 0.4 }, training: { x: 1, z: 0 } };
 // 角色腳下的光環與身後的柔光：顏色跟著角色換，讓主角從背景跳出來
-const GLOW_COL = { nailong: 0xffc21f, kangshen: 0xff2d44, jiyue: 0x0088ff, niko: 0x55d873, faker: 0xffa62e, slash_fighter: 0xff1e3c, donk: 0xdfe9ff, arcane_mage: 0xff4422, iron_warrior: 0x38e0d0, misumi_uika: 0xb05cff };
+const GLOW_COL = { nailong: 0xffc21f, kangshen: 0xff2d44, jiyue: 0x0088ff, niko: 0x55d873, faker: 0xffa62e, slash_fighter: 0xff1e3c, donk: 0xdfe9ff, arcane_mage: 0xff4422, iron_warrior: 0x38e0d0, melody_support: 0xffc23d, defense_dragon: 0xb79aff, misumi_uika: 0xb05cff };
 export const menuGlow = (() => {
   const col = { value: new THREE.Color() }, k = { value: 0 }, t = { value: 0 }, grp = new THREE.Group(); grp.visible = false;
   const mk = (geo, frag) => new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, uniforms: { col, k, t },

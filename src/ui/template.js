@@ -22,7 +22,7 @@ export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2
 const barHTML = (who) => `<div class="fighter ${who}"><div class="face"></div>
   <div class="info"><div class="line"><strong class="name"></strong><span class="tag"></span><span class="hpn"><b>0</b><i>/ 0</i></span></div>
   <div class="bar"><div class="trail"></div><div class="fill"></div><div class="seg"></div></div>
-  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st hide">草叢隱身</span><span class="st lost">不見蹤影</span><span class="st chant">詠唱中</span><span class="st guard">舉盾</span><span class="st rage">全盛姿態</span><span class="st exhausted">魔力耗盡⋯⋯</span><span class="st dust">夢塵</span><span class="st sleep">昏睡 Zzz</span><span class="st uboost">蹲滑加速</span></div></div></div>`;
+  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st hide">草叢隱身</span><span class="st lost">不見蹤影</span><span class="st chant">詠唱中</span><span class="st guard">舉盾</span><span class="st rage">全盛姿態</span><span class="st encore">返場就緒</span><span class="st aegis">巨星護盾</span><span class="st charm">魅惑</span><span class="st refuse">拒答盾</span><span class="st think">Thinking...</span><span class="st muted">已達使用上限</span><span class="st exhausted">魔力耗盡⋯⋯</span><span class="st dust">夢塵</span><span class="st sleep">昏睡 Zzz</span><span class="st uboost">蹲滑加速</span></div></div></div>`;
 
 export const TEMPLATE = `
 <div class="hud" aria-hidden="true">
@@ -99,8 +99,8 @@ ${MATCH_HTML}
       <div class="seg3 qual" role="radiogroup" aria-label="畫質"><span class="lab">畫質</span><div><label><input type="radio" name="vs-qual" value="high"><span>高</span></label><label><input type="radio" name="vs-qual" value="low"><span>低</span></label></div></div>
       <div class="seg3 lang" role="radiogroup" aria-label="語言"><span class="lab">語言</span><div data-raw><label><input type="radio" name="vs-lang" value="hant"><span lang="zh-Hant">繁體</span></label><label><input type="radio" name="vs-lang" value="hans"><span lang="zh-Hans">简体</span></label></div></div>
       <div class="seg3 boxes" role="radiogroup" aria-label="碰撞箱"><span class="lab">碰撞箱</span><div><label><input type="radio" name="vs-boxes" value="on"><span>顯示</span></label><label><input type="radio" name="vs-boxes" value="off"><span>隱藏</span></label></div></div>
-      <div class="seg3 music" role="radiogroup" aria-label="新宿音樂"><span class="lab">新宿音樂</span><div><label><input type="radio" name="vs-music" value="off"><span>內建</span></label><label><input type="radio" name="vs-music" value="on"><span>選擇音檔</span></label></div></div>
-      <div class="mfile" hidden><span></span><button class="btn" type="button" data-do="mpick"><span>換音檔</span></button></div>
+      <div class="song" role="group" aria-label="音樂"><span class="lab">音樂</span><button class="btn" type="button" data-do="songprev" aria-label="上一首"><span>◀</span></button><p role="status"><b></b><small></small></p><button class="btn" type="button" data-do="songnext" aria-label="下一首"><span>▶</span></button></div>
+      <div class="mfile"><span></span><button class="btn" type="button" data-do="mpick"><span>加入自己的音檔</span></button></div>
       <input type="file" accept="audio/*" class="mpick" hidden>
     </div></div>
   <div class="col-b"><div class="kh2"><h3><b>操控方式：<span class="kc"></span></b><b class="kt">自訂按鍵</b></h3><button class="btn" type="button" data-do="keys"><span>自訂按鍵</span></button><button class="btn kreset" type="button" data-do="kreset"><span>全部還原</span></button></div><table><tbody></tbody></table>

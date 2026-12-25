@@ -13,6 +13,8 @@ const SHOT = {
   donk: [1.45, 0.6, 0.24, '#7d879c', '#0b0d13', 0xf2f6ff, 0.42],
   niko: [1.63, 0.5, 0.24, '#3b7d4c', '#08190e', 0xa8ffb8],
   iron_warrior: [1.68, 0.62, 0.24, '#8a6a48', '#120d0a', 0xffc48a, 0.04],
+  melody_support: [1.6, 0.52, 0.22, '#9e2024', '#1a0608', 0xffd25a],
+  defense_dragon: [1.62, 0.6, 0.2, '#6a55a8', '#120d22', 0xd9c8ff],
   arcane_mage: [1.46, 0.64, 0.18, '#b82a2a', '#1c0810', 0xff9a52],
   misumi_uika: [1.46, 0.62, -0.22, '#6d44b8', '#181028', 0xe2b8ff],
 };
@@ -31,7 +33,7 @@ function shoot(renderer, scene, cam, w, h) {
 export function renderFace(renderer, gltf, id) {
   const [y, span, ang, hi, lo, rimC, fwd = 0] = SHOT[id], scene = new THREE.Scene(), a = new Actor(gltf, id);
   for (let i = 0; i < 20; i++) a.update(1 / 30, pose, 0, 0, 0, 0, { select: true });
-  for (const m of a.meshes) { if (/Gun|Pistol|Flash|AK|Deagle|Tonfa|Shield|Blade/.test(m.userData.part)) m.visible = false; m.castShadow = m.receiveShadow = false; }
+  for (const m of a.meshes) { if (/Gun|Pistol|Flash|AK|Deagle|Tonfa|Shield|Blade|Mic/.test(m.userData.part)) m.visible = false; m.castShadow = m.receiveShadow = false; }
   scene.add(a.root);
   const bg = document.createElement('canvas'); bg.width = bg.height = 128;
   const g = bg.getContext('2d'), r = g.createRadialGradient(44, 38, 4, 64, 64, 96); r.addColorStop(0, hi); r.addColorStop(1, lo); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
