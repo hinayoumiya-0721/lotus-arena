@@ -112,6 +112,12 @@ const CASES = {
   band: [[['misumi_uika', 'niko', 'donk', 'faker'], fin(true, true), { rule: 'duo' }], [['misumi_uika', 'niko'], fin(true, true)]],
   risingsun: [[['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0, gold: true }, 2, 'sun')], [['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0, gold: true }, 4, 'sun')], [['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0 }, 2, 'sun')]],
   dong3: [[['bin_toplaner', 'niko'], rep(3, { type: 'binBonk', f: 0 })], [['bin_toplaner', 'niko'], rep(2, { type: 'binBonk', f: 0 })]],
+  tianshen: [
+    [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { for (const f of [1, 2, 3]) kill(r, 'lamp', {}, {}, f, f); r.roundEnd({ win: true, hp: 60 }); }, quad],
+    [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { kill(r, 'lamp', {}, {}, 1, 1); kill(r, 'lamp', {}, {}, 2, 2); r.event({ type: 'death', f: 0, by: 3, reason: 'hp' }, X(3)); kill(r, 'lamp', {}, {}, 4, 3); r.roundEnd({ win: true, hp: 60 }); }, quad],
+    [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { kill(r, 'lamp', {}, {}, 1, 1); kill(r, 'lamp', {}, {}, 2, 2); r.roundEnd({ win: true, hp: 60 }); }, quad],
+    [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { for (const f of [2, 3]) kill(r, 'lamp', {}, {}, f, f); kill(r, 'lamp', {}, {}, 4, 2); r.roundEnd({ win: true, hp: 60 }); }, { rule: 'duo' }],
+  ],
 };
 test('名場面：每項都有測試、每個角色都有、文字齊全', () => { assert.deepEqual(Object.keys(CASES).sort(), MEMES.map(m => m.id).sort()); for (const id of ids.chars) assert.ok(MEMES.some(m => m.char === id), id); assert.ok(MEMES.every(m => m.name && m.desc && m.note)); });
 for (const m of MEMES) test(`名場面「${m.name}」：做到才解鎖`, () => { const [yes, ...no] = CASES[m.id]; assert.ok(has(play(...yes), m.id), '做到了卻沒解鎖'); no.forEach((c, i) => assert.ok(!has(play(...c), m.id), `反例 ${i + 1} 被誤判`)); if (m.id !== 'threepeat') assert.ok(!has(play([m.char === 'donk' ? 'niko' : 'donk', ...yes[0].slice(1)], yes[1], yes[2]), m.id), '換角色也解鎖了'); });
