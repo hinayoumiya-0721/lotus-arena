@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '鋼鐵戰士' };
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '卡桑帝' };
 const ALIAS = { gojo: 'jiyue', space_fighter: 'jiyue', spacefighter: 'jiyue', teacher: 'jiyue', frog: 'nailong', sniper: 'kangshen', rifler: 'niko', rusher: 'donk', entry_fragger: 'donk', unkillable_demon_king: 'faker', mage: 'faker', sukuna: 'slash_fighter', slasher: 'slash_fighter', slashfighter: 'slash_fighter', megumin: 'arcane_mage', arcanemage: 'arcane_mage', wizard: 'arcane_mage', '奧術法師': 'arcane_mage', '惠惠': 'arcane_mage', '法師': 'arcane_mage', ksante: 'iron_warrior', "k'sante": 'iron_warrior', ironwarrior: 'iron_warrior', tank: 'iron_warrior', '鋼鐵戰士': 'iron_warrior', '卡桑帝': 'iron_warrior' };
 
 // 技能鍵，順序與選角畫面的技能列相同；後面是可用的別名

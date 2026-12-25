@@ -17,12 +17,13 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   if (ffa) for (const f of fighters) f.lives = ffa.lives;
   const hasVeil = layout.boxes.some(b => b.kind === 'veil');
   const only = fighters.map(f => [fighters[1 - f.index]]);
-  const foesOf = f => duo ? only[f.index] : fighters.filter(q => q !== f && !q.dead);
+  const teams = ffa?.teams, ally = (a, b) => a === b || (!!teams && teams[a.index] === teams[b.index]);      // 2v2 的同隊；其他模式只有自己
+  const foesOf = f => duo ? only[f.index] : fighters.filter(q => !ally(q, f) && !q.dead);
   // 最近的活著的對手；沒有就隨便一個
-  function nearest(f) { let b = null, bd = 1e9; for (const q of fighters) if (q !== f && !q.dead) { const d = Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z) + Math.abs(q.pos.y - f.pos.y); if (d < bd) { bd = d; b = q; } } return b || fighters[f.index ? 0 : 1]; }
+  function nearest(f) { let b = null, bd = 1e9; for (const q of fighters) if (!ally(q, f) && !q.dead) { const d = Math.hypot(q.pos.x - f.pos.x, q.pos.z - f.pos.z) + Math.abs(q.pos.y - f.pos.y); if (d < bd) { bd = d; b = q; } } return b || fighters.find(q => !ally(q, f)); }
   const match = {
     world, fighters, training, ffa, respawn, resetRound, time: 0, over: false, winner: -1, reason: null, events: [], frozen: true, nades: [], orbs: [], wells: [], walls: [], runes: [],
-    other: f => duo ? fighters[1 - f.index] : nearest(f), foesOf,
+    other: f => duo ? fighters[1 - f.index] : nearest(f), foesOf, ally, loser: -1,
     eyePos: f => ({ x: f.pos.x, y: f.pos.y + f.def.eye - duckOf(f), z: f.pos.z }),
     nearBomb: f => !!layout.bomb && Math.hypot(f.pos.x - layout.bomb.x, f.pos.z - layout.bomb.z) < layout.bomb.r && Math.abs(f.pos.y - layout.bomb.y) < 1.2,
     hidden: () => false, nearPlant: () => null, resetPlants() { rift?.reset(); }, plants: [], balls: [],
@@ -66,9 +67,10 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         emit('interrupted', target);
         target.cd.e = Math.min(target.cd.e, target.def.meteor.interruptCd);
         target.stun = Math.max(push.stun || 0, 0.4); target.scoped = false; target.charge = 0; setState(target, 'stun');
-      } else if (push.stun && target.state !== 'collapse') {
+      } else if (push.stun && target.state !== 'collapse' && target.tough <= 0) {
         if (target.state === 'gesture' && target.t < target.def.gesture.at || (kind === 'ram' && target.scoped)) emit('interrupted', target);
-        target.stun = push.stun; target.scoped = false; target.charge = 0; setState(target, 'stun');
+        target.stun = Math.max(push.stun, teams && target.state === 'stun' ? target.stun - target.t : 0); target.scoped = false;      // 2v2：隊友的輕擊不會縮短剩下的暈眩
+        target.charge = 0; setState(target, 'stun');
       }
     }
   }
@@ -87,7 +89,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const mended = world.mendCovers(); world.reset(); bombAt = 0;
     for (const f of fighters) { respawn(f); f.dealt = f.kills = 0; f.lives = ffa ? ffa.lives : 1; f.view = null; }
     rift?.reset();
-    Object.assign(match, { time: 0, over: false, winner: -1, reason: null, frozen: true, events: [] });
+    Object.assign(match, { time: 0, over: false, winner: -1, loser: -1, reason: null, frozen: true, events: [] });
     return mended;
   }
 
@@ -102,10 +104,11 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = 0; setState(f, 'dead');
     if (ffa) {
       f.lives--; const left = fighters.filter(q => q.lives > 0);
-      if (by && by.kills >= ffa.kills) match.winner = by.index; else if (left.length === 1) match.winner = left[0].index;
+      if (teams) { if (left.every(q => ally(q, left[0]))) match.winner = (left.includes(by) ? by : left[0]).index; }
+      else if (by && by.kills >= ffa.kills) match.winner = by.index; else if (left.length === 1) match.winner = left[0].index;
       if (match.winner < 0) { if (f.lives > 0) f.respawnT = ffa.wait; return emit('death', f, { reason, by: by ? by.index : -1, lives: f.lives }); }
     } else match.winner = 1 - f.index;
-    match.over = true; match.reason = reason;
+    match.over = true; match.reason = reason; match.loser = f.index;
     if (fighters[match.winner].dead) respawn(fighters[match.winner], farSpawn(fighters[match.winner]));   // 等待復活時就贏了：直接站回場上
     emit('death', f, { reason, by: by ? by.index : -1, lives: 0 });
   }
@@ -553,7 +556,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (match.over) return;
     if (own.def.frenzy && !own.dead) { own.frenzy = own.def.frenzy.time * (own.boss ? 1.3 : 1); emit('frenzy', own); }
     for (const f of fighters) {
-      if (f.dead) continue;
+      if (f.dead || (f !== own && ally(f, own))) continue;      // 不會閃到隊友
       const e = match.eyePos(f), dx = n.pos.x - e.x, dy = n.pos.y - e.y, dz = n.pos.z - e.z, d = Math.hypot(dx, dy, dz) || 0.01;
       if (d > s.range || !world.clear(n.pos.x, n.pos.y + 0.05, n.pos.z, e.x, e.y, e.z)) continue;
       // 看著它最亮，背對幾乎沒事
@@ -964,6 +967,10 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       const f = fighters[i];
       if (f.respawnT > 0 && !match.over && (f.respawnT -= dt) <= 0) { f.respawnT = 0; respawn(f, farSpawn(f)); f.safe = ffa.safe; }
       if (f.gone) continue;
+      if (teams && !match.frozen) {      // 2v2：連續被控太久會暫時免疫暈眩，傷害照吃
+        f.tough = Math.max(0, f.tough - dt); f.locked = f.state === 'stun' ? f.locked + dt : Math.max(0, f.locked - dt);
+        if (f.locked >= ffa.hold) { f.locked = 0; f.tough = ffa.tough; f.stun = Math.min(f.stun, f.t); }
+      }
       if (match.frozen) { f.yaw = wrap(intents[i].yaw); f.pitch = intents[i].pitch; f.move.x = f.move.y = 0; f.vel.x = f.vel.z = 0; }
       else if (!f.dead) control(f, intents[i], dt);
       advance(f, dt);

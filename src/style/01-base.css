@@ -67,7 +67,7 @@
 .vs-ui [data-char=faker] { --c: #c01a2b; --ch: #ffd27a; --cl: #b8862a; --on: #fff; --t1: #ffd98a; --t2: #8f0f1d; }
 .vs-ui [data-char=slash_fighter] { --c: #ff1e3c; --ch: #ff7a8a; --cl: #4a000e; --on: #fff; --t1: #ffe2e6; --t2: #3a000a; }
 .vs-ui [data-char=donk] { --c: #56637c; --ch: #eef4ff; --cl: #1b202b; --on: #fff; --t1: #fff; --t2: #2b3447; }
-.vs-ui [data-char=iron_warrior] { --c: #a8652a; --ch: #ffc07a; --cl: #35241a; --on: #fff; --t1: #ffeeda; --t2: #3a2414; }
+.vs-ui [data-char=iron_warrior] { --c: #c88a34; --ch: #6fe6da; --cl: #203030; --on: #fff; --t1: #ffeeda; --t2: #3a2414; }
 .vs-ui [data-char=arcane_mage] { --c: #b82a2a; --ch: #ffaa5c; --cl: #3a1220; --on: #fff; --t1: #ffe8d2; --t2: #4a0e18; }
 .vs-ui .fighter[data-char=kangshen] { --c: #ee2b41; --cl: #b01327; }
 .vs-ui .fighter[data-char=jiyue] { --c: #22b8aa; --cl: #0d766e; }
@@ -75,7 +75,7 @@
 .vs-ui .fighter[data-char=faker] { --c: #e0a52c; --cl: #a3162a; }
 .vs-ui .fighter[data-char=slash_fighter] { --c: #ff1e3c; --cl: #4a000e; }
 .vs-ui .fighter[data-char=donk] { --c: #b9c6de; --cl: #56637c; }
-.vs-ui .fighter[data-char=iron_warrior] { --c: #d98a3c; --cl: #6a3f1c; }
+.vs-ui .fighter[data-char=iron_warrior] { --c: #e8b04a; --cl: #2a5a56; }
 .vs-ui .fighter[data-char=arcane_mage] { --c: #e04632; --cl: #5a121a; }
 /* 技能圖示配色：主色／點綴／分隔線 */
 :is(.vs-ui [data-char=nailong] .skills .i, .vs-ui[data-me=nailong] .box, .vs-touch[data-char=nailong] .tb) { color: var(--frog); --i2: #fff0cf; --i3: #2b1f17; }
@@ -85,7 +85,7 @@
 :is(.vs-ui [data-char=slash_fighter] .skills .i, .vs-ui[data-me=slash_fighter] .box, .vs-touch[data-char=slash_fighter] .tb) { color: #fff0f2; --i2: #ff2a48; --i3: #1a0005; }
 :is(.vs-ui [data-char=donk] .skills .i, .vs-ui[data-me=donk] .box, .vs-touch[data-char=donk] .tb) { color: #f4f8ff; --i2: #ff9a4a; --i3: #1b202b; }
 :is(.vs-ui [data-char=niko] .skills .i, .vs-ui[data-me=niko] .box, .vs-touch[data-char=niko] .tb) { color: #f3f7ea; --i2: #6fcf6a; --i3: #0d331e; }
-:is(.vs-ui [data-char=iron_warrior] .skills .i, .vs-ui[data-me=iron_warrior] .box, .vs-touch[data-char=iron_warrior] .tb) { color: #fff3e0; --i2: #ffa23c; --i3: #2a1a10; }
+:is(.vs-ui [data-char=iron_warrior] .skills .i, .vs-ui[data-me=iron_warrior] .box, .vs-touch[data-char=iron_warrior] .tb) { color: #fff3e0; --i2: #38e0d0; --i3: #1b2422; }
 :is(.vs-ui [data-char=arcane_mage] .skills .i, .vs-ui[data-me=arcane_mage] .box, .vs-touch[data-char=arcane_mage] .tb) { color: #fff2dc; --i2: #ff5638; --i3: #2a0a10; }
 
 /* 簡體：換成簡體字型，避免同一行裡有字退回別的字型 */

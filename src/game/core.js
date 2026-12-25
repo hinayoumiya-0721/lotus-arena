@@ -39,7 +39,8 @@ export const EDGES = ['primaryPressed', 'primaryReleased', 'secondaryPressed', '
 export const LAYOUTS = { lotus: layout, shinjuku: layoutShinjuku, sand_citadel: layoutSand, emerald_rift: layoutRift, training: TRAINING_LAYOUT }, fields = {}, vms = {}, menuPool = {};
 export const nadeMeshes = new Map();
 export const intents = [0, 1, 2, 3].map(emptyIntent);
-export const me = () => G.match.fighters[G.me], foe = () => G.match.other(me()), foes = () => G.match.fighters.filter(f => f.index !== G.me);
+export const me = () => G.match.fighters[G.me], foe = () => G.match.other(me()), others = () => G.match.fighters.filter(f => f.index !== G.me),
+  foes = () => others().filter(f => !G.match.ally(f, me())), mates = () => others().filter(f => G.match.ally(f, me()));      // mates：2v2 的隊友
 // 會被多個檔案改寫的狀態集中放這裡
 export const live = { actors: [], auras: [], vm: null, laserSnd: null, bgTick: null, remote: newInput(), outbox: newInput(), replica: null, sendT: 0, snapT: 0, heardT: 0 };   // remote 以後為線上：對手的輸入、待送的輸入、客方的戰況
 export let ui = null, input = null, online = null;                      // 介面、操作、線上大廳：開機時由 main.js 建立一次

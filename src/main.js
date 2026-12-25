@@ -21,7 +21,7 @@ async function boot() {
   localize(uiRoot); localize(document.querySelector('title'));
   setUI(createUI(uiRoot, {
     onSelect: s => { if (G.mode === 'select') menuPose(s); },
-    onStart: s => { audio.unlock(); startMatch(s.char, s.difficulty, s.foe, s.map, s.train, s.mode === 'ffa' ? { foes: s.foes } : {}); },
+    onStart: s => { audio.unlock(); startMatch(s.char, s.difficulty, s.foe, s.map, s.train, s.mode === 'ffa' ? { foes: s.foes } : s.mode === 'duo' ? { duo: true, foes: s.foes } : {}); },
     onRestart: () => { audio.unlock(); if (G.train) { resume(); resetTraining(); } else if (G.role) online.again(); else startMatch(G.char, G.difficulty, G.foe, G.map, null, G.opt); },
     onMenu: () => { if (G.role) online.backToRoom(); toMenu(); },
     onLobby: (act, v) => { audio.unlock(); ({ create: online.create, join: online.join, leave: online.leave, pick: online.pick, map: online.setMap, ready: online.ready })[act](v); },

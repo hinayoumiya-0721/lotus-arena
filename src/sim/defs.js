@@ -70,7 +70,7 @@ export const DEFS = {
   },
   // 重裝鬥士：正面架拐硬推、蓄力撞飛打斷、破陣狂怒拆盾換攻（邏輯在 sim/iron.js）
   iron_warrior: {
-    name: '鋼鐵戰士', hp: 145, r: 0.46, h: 1.9, eye: 1.745, speed: 5.6, jump: 7.6, weight: 1.35,
+    name: '卡桑帝', hp: 145, r: 0.46, h: 1.9, eye: 1.745, speed: 5.6, jump: 7.6, weight: 1.35,
     cd: { primary: 0.62, secondary: 4.4, e: 24 },
     smash: { windup: 0.22, damage: 14, range: 2.75, cos: 0.3, push: 4.5, stun: 0.08, coverRadius: 1.25, keep: 1.35 },
     quake: { at: 0.4, time: 0.72, every: 1.0, step: 5.2, range: 5.6, half: 0.95, damage: 18, push: 5.5, up: 6.4, stun: 0.45 },

@@ -21,7 +21,7 @@ const TOUCH = {
   slash_fighter: { hold: true, primary: ['dismantle', '解'], secondary: ['cleave', '捌'], e: ['shrine', '領域'] },
   donk: { hold: true, primary: ['spray', '連射'], secondary: ['slide', '滑步'], e: ['pop', '瞬閃'], g: ['roar', '咆哮'] },
   niko: { hold: true, primary: ['ak', 'AK'], secondary: ['strafe', '急停'], swap: ['deagle', '換槍'] },
-  iron_warrior: { hold: true, hold2: true, primary: ['smash', '重擊'], secondary: ['bulwark', '舉盾'], e: ['rampage', '狂怒'] },
+  iron_warrior: { hold: true, hold2: true, primary: ['smash', '打擊'], secondary: ['bulwark', '開闢'], e: ['rampage', '全盛'] },
   arcane_mage: { hold: true, primary: ['mbolt', '魔彈'], secondary: ['blink', '閃爍'], e: ['meteor', '爆裂'] },
 };
 

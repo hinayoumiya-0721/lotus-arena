@@ -60,7 +60,7 @@ const WALL_FRAG = /* glsl */`
     gl_FragColor = vec4(mix(uA, uB, clamp(uCharge * 0.8 + uHit, 0.0, 1.0)) * a, a * 0.3);
   }
 `;
-const C_BLADE = 0xffa23c, C_IMPACT = 0xffd9a0, C_SHOCK = 0xff8a3a, C_GUARD = 0x8fc7ff;
+const C_BLADE = 0x38e0d0, C_IMPACT = 0xffe0a0, C_SHOCK = 0xe8b04a, C_GUARD = 0x6fe6da;
 
 function arcGeometry(r0, r1, span, n = 26) {
   const pos = [], uv = [], idx = [];

@@ -15,6 +15,6 @@ export function createFighter(id, index, spawn) {
     shield: 0, ghost: 0, shoved: 0, slow: 0, steady: 0, still: 0, heat: 0, sinceShot: 9, hover: def.hover?.time ?? 0, gliding: false, phase: 0, sincePunch: 9, sinceHurt: 9, combo: 0, rush: 0, punchBuf: 0, chain: 0, chainT: 0, chainKind: '', slashStep: 0, shrineTick: 0, dashCleave: false, frenzy: 0, ramp: 0, rampT: 0, rampOn: -1,
     castPos: { x: 0, y: 0, z: 0 }, chantMax: def.meteor?.chant ?? 1.5, collapseT: 0,
     step: 0, stepT: 0, rage: 0, struck: [],      // 鋼鐵戰士：三連斬第幾下、接續時間、狂怒剩餘秒數
-    dealt: 0, kills: 0, lives: 1, respawnT: 0, safe: 0, brush: -1, reveal: 0, edgeT: 0, lastFrom: -1, mark: -1,   // 本回合數據；safe：復活後的保護時間
+    dealt: 0, kills: 0, lives: 1, respawnT: 0, safe: 0, brush: -1, reveal: 0, edgeT: 0, locked: 0, tough: 0, lastFrom: -1, mark: -1,   // 本回合數據；safe：復活後的保護時間
   };
 }

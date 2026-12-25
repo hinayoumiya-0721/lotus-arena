@@ -21,10 +21,22 @@
 
 - 共用狀態在 `src/game/core.js`：`G`（對戰狀態）與 `live`（多個檔案都會改寫的變數）。`core.js` 不可引用其他 `game/` 檔案，否則會有初始化順序問題。
 - 其他模組仍可從 `sim.js`、`ai.js`、`ui.js`、`fx.js`、`audio.js` 取用原本的名稱。
+- 遊戲名稱：次元決戰（2026-12-25 由使用者改名，原名「奶蛙大亂鬥」）；「4 人大亂鬥」是模式名稱，沒有改。
 - 公開專案：https://github.com/hinayoumiya-0721/lotus-arena（使用者 2026-12-24 要求開源，MIT）。試玩網址 https://hinayoumiya-0721.github.io/lotus-arena/ 由 GitHub Pages 直接提供 `main` 的 `index.html`，推送後自動更新。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
-# 最新狀態（2026-12-25，鋼鐵戰士／卡桑帝 Mod、召喚峽谷、自訂鍵位）
+# 最新狀態（2026-12-25，改名「次元決戰」、2v2 組隊戰）
+
+- **2v2（`G.rule === 'duo'`）**：規則在 `src/rules.js` 的 `DUO`，沿用大亂鬥的第四參數，多了 `teams`。每回合一條命，對方兩人都倒下就拿下該回合，BO3。角色順序固定是 [你, 隊友, 對手, 對手]。
+- **敵我判斷**：一律用 `match.ally(a, b)`（`sim.js`）；其他模式只有自己是同隊。畫面端用 `core.js` 的 `foes()`（只有對手）、`mates()`、`others()`。新技能要找對手請用 `foesOf`。
+- **連招**：只在 2v2，隊友的輕擊不會縮短剩餘暈眩；連續被控累積 1.6 秒後免疫暈眩 1.2 秒（`DUO.hold`、`DUO.tough`）。
+- **電腦**：會跟著隊友集火、追打暈眩的人。修羅難度只強化對手，隊友用困難。
+- **選角**：`f2` 是隊友，`foe`、`f1` 是對手。隊友頭上的標記在 `hud.js` 的 `mateMark`。
+- **測試**：`node tools/duo-test.mjs [rules|combo|play]`。
+- **沒有做**：線上 2v2（連線目前只支援兩人）。
+
+---
+# 前一版（2026-12-25，鋼鐵戰士／卡桑帝 Mod、召喚峽谷、自訂鍵位）
 
 九角色、四地圖。以 v1.5.0 發布（分支 `feat/ksante-rift-keys`）。
 

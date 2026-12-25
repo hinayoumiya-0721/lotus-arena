@@ -1,6 +1,6 @@
 // 小地圖：固定方向的俯視圖。靜態地形只畫一次，之後每次只畫石門、角色與閃光彈。
 const M = 1.2;                                   // 地圖外圍留白（公尺）
-const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422', iron_warrior: '#ffa04a' };
+const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422', iron_warrior: '#e8b04a' };
 
 // 配色：地面、高處、矮牆、牆、可破壞掩體、外框線
 const PAL = {
@@ -72,7 +72,7 @@ export function createMinimap(layout, parent) {
       for (const f of foes) if (f.a > 0.02) {
         g.globalAlpha = f.a; g.beginPath(); g.arc(f.fx, f.fz, 4.6 * u, 0, 7); g.lineWidth = 1.6 * u; g.strokeStyle = '#1a120d'; g.fillStyle = COL[f.id];
         if (f.now) g.fill(); else { g.strokeStyle = COL[f.id]; }
-        if (f.id === s.me.id && f.now) g.strokeStyle = '#fff';
+        if (f.id === s.me.id && f.now) g.strokeStyle = '#fff'; if (f.ally) { g.strokeStyle = '#7dffd0'; g.lineWidth = 2.4 * u; }
         g.stroke(); g.globalAlpha = 1;
       }
       g.save(); g.translate(x, z); g.rotate(a); g.beginPath(); g.moveTo(7.5 * u, 0); g.lineTo(-5 * u, 5 * u); g.lineTo(-2.4 * u, 0); g.lineTo(-5 * u, -5 * u); g.closePath();

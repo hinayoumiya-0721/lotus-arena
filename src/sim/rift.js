@@ -45,7 +45,7 @@ export function createRift({ match, world, layout, fighters, emit, setState }) {
   }
 
   // 對手看不看得到：同一叢草、或目標正在現形，就看得到
-  match.hidden = (viewer, f) => f !== viewer && f.reveal <= 0 && !f.dead && f.brush >= 0 && f.brush !== viewer.brush;
+  match.hidden = (viewer, f) => !match.ally(f, viewer) && f.reveal <= 0 && !f.dead && f.brush >= 0 && f.brush !== viewer.brush;
   match.nearPlant = f => plants.find(p => ready(p, f, RIFT[p.kind].reach)) || (Math.hypot(f.pos.x - layout.rune.x, f.pos.z - layout.rune.z) < layout.rune.r && f.pos.y < 0.8 ? { kind: 'rune' } : null);
 
   return {
@@ -77,7 +77,7 @@ export function createRift({ match, world, layout, fighters, emit, setState }) {
         if (f.brush >= 0 && (acted || f.sinceHurt < 0.05)) f.reveal = RIFT.reveal;
         was[f.index] = cd;
       }
-      for (const a of fighters) if (a.brush >= 0) for (const b of fighters) if (b !== a && b.brush === a.brush) a.reveal = b.reveal = RIFT.reveal;      // 走進同一叢：雙方現形
+      for (const a of fighters) if (a.brush >= 0) for (const b of fighters) if (!match.ally(a, b) && b.brush === a.brush) a.reveal = b.reveal = RIFT.reveal;      // 走進同一叢：雙方現形
       for (let i = match.balls.length - 1; i >= 0; i--) {
         const b = match.balls[i]; b.t -= dt;
         const f = b.t < RIFT.fruit.life - 0.35 && live ? fighters.find(q => !q.dead && q.hp < q.maxHp && Math.hypot(q.pos.x - b.x, q.pos.z - b.z) < RIFT.fruit.pick + q.r * 0.4 && Math.abs(q.pos.y - b.y) < 1.3) : null;
