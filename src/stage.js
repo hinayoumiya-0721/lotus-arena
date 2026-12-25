@@ -1,5 +1,6 @@
 // 場景：光、天空、雲海、石門、漂浮花瓣
 import * as THREE from 'three';
+import { addSurface, setSurface } from './surface.js';
 
 export const SUN_DIR = new THREE.Vector3(-0.52, 0.62, 0.42).normalize();
 const HAZE = new THREE.Color(0xc9dcdc);
@@ -75,7 +76,7 @@ export function createStage(gltf, layout) {
   scene.add(clouds);
 
   // 場景模型
-  const doors = [];
+  const doors = [], rich = [];
   if (gltf) {
     const root = gltf.scene; scene.add(root);
     root.traverse(o => {
@@ -84,6 +85,10 @@ export function createStage(gltf, layout) {
       o.castShadow = o.receiveShadow = !far;
       if (o.material && !(o.material.metalness > 0.15) && !(o.material.emissiveIntensity > 0)) { o.material.roughness = Math.max(0.75, o.material.roughness ?? 1); }
     });
+    // 近處的石材加上石紋、裂紋、苔痕；遠山只加大塊的草與岩色變化
+    let stone = null;
+    root.traverse(o => { if (o.isMesh && o.castShadow && o.material.name === 'Stone') { if (!stone) { stone = addSurface(o.material.clone(), { moss: 0.5, bump: 0.032, crack: 0.6 }); rich.push(stone); } o.material = stone; }
+      else if (/^Scenery_Rocks/.test(o.name)) { o.material = addSurface(o.material.clone(), { scale: 0.16, grain: 0.5, blot: 0.45, crack: 0.35, bump: 0, dirt: 0, moss: 0.75, mossColor: 0x86a077 }); rich.push(o.material); } });
     for (const d of layout.doors) doors.push(root.getObjectByName('Door_' + d.id));
   } else {
     const mat = new THREE.MeshStandardMaterial({ color: 0xd9b884, roughness: 0.95 });
@@ -100,7 +105,7 @@ export function createStage(gltf, layout) {
   let time = 0;
   return {
     scene, sun, sunDir: SUN_DIR, doors,
-    setQuality(high) { const s = high ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } petals.count = high ? N : 50; },
+    setQuality(high) { const s = high ? 2048 : 1024; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } petals.count = high ? N : 50; setSurface(rich, high); },
     update(dt, world, camera) {
       time += dt; cloudMat.uniforms.t.value = time; sky.position.copy(camera.position);
       if (world) world.doors.forEach((d, i) => { if (doors[i]) doors[i].rotation.y = d.angle; });

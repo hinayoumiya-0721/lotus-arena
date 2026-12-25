@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
+import animekit as ak
 import rigkit as rk
 from rigkit import R, Rig, ease, frame_from, keys, lerp, smoothstep, srgb
 
@@ -824,14 +825,8 @@ head.add((HV, HF), None, 'head', vcol=face_tone(HV))
 FT = bvh_of((HV, HF))
 
 # 鼻子
-nz = np.array([(0, -0.099, 1.650), (0, -0.114, 1.622), (0, -0.1335, 1.593), (0, -0.124, 1.584), (0, -0.100, 1.579),
-               (0.0085, -0.098, 1.640), (0.0115, -0.100, 1.616), (0.0125, -0.119, 1.592), (0.0175, -0.100, 1.588),
-               (-0.0085, -0.098, 1.640), (-0.0115, -0.100, 1.616), (-0.0125, -0.119, 1.592), (-0.0175, -0.100, 1.588)])
-nf = [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 7), (3, 4, 8, 7), (6, 7, 8)]
-nf += [tuple({5: 9, 6: 10, 7: 11, 8: 12}.get(i, i) for i in f)[::-1] for f in nf]
-nf = face_to(nz, nf, (0, -1, 0))[1]
-nv = [SKIN, (244, 200, 164), (246, 200, 166), SKIN_D, SKIN_D] + [SKIN, SKIN, (228, 172, 136), (222, 164, 128)] * 2
-head.add((nz, nf), None, 'head', fix=False, vcol=nv)
+nV, nF, nC = ak.nose(FT, cast, face_to, SKIN, 1.06, 1.0)
+head.add((nV, nF), None, 'head', fix=False, vcol=nC, ao=0.6)
 
 
 def fdecal(pts, off, col, mirror=True):
@@ -1140,7 +1135,7 @@ flash_b.add(tube([FC + AT * 0.050 + AN * 0.004, FC + AT * 0.056 + AN * 0.020, FC
 # ------------------------------------------------------------ 建立物件、AO
 mat = rk.material('KangMat', rough=0.68, vcol=True)
 OBS = {}
-for b, ang in ((body, 40), (head, 42), (arms_b, 50), (gun, 32), (pistol, 32), (flash_b, 40)):
+for b, ang in ((body, 40), (head, 62), (arms_b, 50), (gun, 32), (pistol, 32), (flash_b, 40)):
     OBS[b.name] = b.finish(mat, ang)
 
 golden = np.pi * (3 - np.sqrt(5))

@@ -94,6 +94,7 @@ const MOVES = {
   niko: [['AK', 'ak', 'ak'], ['暴擊彈', 'akcrit', 'akcrit'], ['沙鷹', 'deagle', 'deagle'], ['怒拍', 'slap', 'slap'], ['橫移', 'dash'], ['換彈', 'reload']],
   donk: [['連射', 'spray', 'spray'], ['滑步', 'slide'], ['瞬閃', 'throw'], ['狂熱', 'frenzy'], ['換彈', 'reload']],
   slash_fighter: [['解', 'slash', 'slash'], ['捌', 'cleaveHit', 'cleave'], ['領域', 'shrine', 'shrine'], ['竈・開', 'fuga', 'fuga'], ['瞬步', 'dash']],
+  misumi_uika: [['掃弦', 'strum'], ['外圈', 'guitarOuter', 'guitarOuter'], ['路障', 'barrier'], ['滾木', 'log', 'log']],
   arcane_mage: [['魔彈', 'cast', 'mbolt'], ['閃爍', 'rune'], ['爆裂', 'explosion', 'meteor'], ['趴地', 'collapse']],
   iron_warrior: [['重擊', 'swing', 'smash'], ['震波', 'quake', 'quake'], ['連斬', 'smash', 'chop'], ['舉盾', 'guard'], ['衝撞', 'ram', 'ram'], ['狂怒', 'haul', 'haul']],
   melody_support: [['音律彈', 'cast', 'note'], ['強化彈', 'castchord', 'chord'], ['護罩', 'aegison'], ['強化護罩', 'aegisbig', 'encore'], ['謝幕曲', 'finale', 'finale'], ['魅惑', 'charmed']],

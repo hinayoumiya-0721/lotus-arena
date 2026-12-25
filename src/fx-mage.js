@@ -149,9 +149,10 @@ export function mageFX(k) {
     },
     mboltHit(pos, normal) {
       const { x, y, z } = pos;
-      begin(T.GLOW, BILLBOARD, col.gold, 0.95); at(x, y, z); E.s0 = 0.28; E.s1 = 1.25; E.life = 0.2; E.add = 0.75; emit();
-      poly(x, y, z, normal, 0.12, 0.85, 0.22, col.bolt, { sides: 6, px: 3, film: 0.4, spin: 4 });
-      for (let i = 0, n = qn(10); i < n; i++) {
+      begin(T.GLOW, BILLBOARD, col.gold, 0.95); at(x, y, z); E.s0 = 0.4; E.s1 = 2.5; E.life = 0.24; E.add = 0.75; emit();
+      begin(T.GLOW, BILLBOARD, col.bolt, 0.8); at(x, y, z); E.s0 = 0.9; E.s1 = 2.9; E.life = 0.34; E.add = 0.6; emit();
+      poly(x, y, z, normal, 0.2, 1.2, 0.28, col.bolt, { sides: 8, px: 4, film: 0.4, spin: 4 });
+      for (let i = 0, n = qn(18); i < n; i++) {
         const a = rnd(TAU), v = rnd(3, 8);
         spark(x, y, z, Math.cos(a) * v, rnd(-1, 5), Math.sin(a) * v, 0.045, 7, rnd(0.18, 0.32), i % 2 ? col.bolt : col.gold);
       }

@@ -63,7 +63,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       const same = kind === from.chainKind && kind !== 'punch', n = from.chainT > 0 && !same ? from.chain : 0;
       amount *= 1 + link.step * Math.min(n, link.max); from.chain = n + 1; from.chainT = link.hold; from.chainKind = kind;
     }
-    const raw = amount * (armored && !block && !firm && (BULLET[kind] || target.boss) ? (target.boss ? 0.55 : target.def.belly ?? 1) : 1) * (block ? 1 - target.def.guard.cut : 1) * (target.rage > 0 ? target.def.rage.taken : 1) + (kind === 'chop' ? from.def.rage.pure : 0) + wakeBonus;
+    const raw = amount * (armored && !block && !firm && (BULLET[kind] || target.boss) ? (target.boss ? 0.55 : target.def.belly ?? 1) : 1) * (block ? 1 - target.def.guard.cut : 1) * (target.rage > 0 ? target.def.rage.taken : 1) * (target.brace > 0 ? 1 - target.def.slam.brace.cut : 1) + (kind === 'chop' ? from.def.rage.pure : 0) + wakeBonus;
     amount = target.def.armor ? dragon.guard(target, raw, from, kind, wall) : Math.round(raw);
     if (target.ward > 0) {      // 安可護罩先吃掉傷害；整下都擋住就沒有暈眩，擊退減半
       amount = melody.soak(target, amount, from, kind, at);
@@ -124,7 +124,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (!by && f.lastFrom >= 0 && f.sinceHurt < 6) by = fighters[f.lastFrom];      // 被打下懸崖也算對方的擊殺
     if (duo) by = fighters[1 - f.index];
     if (by) by.kills++;
-    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = f.mute = f.burst = f.ctx = 0; f.big = false; f.charmBy = -1;
+    f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = f.mute = f.burst = f.ctx = f.brace = 0; f.big = false; f.charmBy = -1;
     uika.clearStatuses(f);
     setState(f, 'dead');
     if (ffa) {
@@ -512,6 +512,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         uika.damageBarrier(bar.barrier, bolt ? s.damage : mbolt ? s.damage : slash ? s.damage * 1.4 : s.damage, f.index, b.kind || 'orb');
         match.barriers = match.barriers.filter(q => q.hp > 0);
         emit('orbHit', f, { kind: b.kind, pos: { ...b.pos }, n: { x: bar.nx, y: bar.ny, z: bar.nz } });
+        if (mbolt) mboltSplash(f, b.pos, null, wood);
         continue;
       }
       if (slash && !h && w && w.brk >= 0) {
@@ -528,9 +529,22 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
         else if (h && slash) hurt(foe, s.damage * s.parts[h.part] * (b.pierced ? s.pierceMult : 1) * wood, f, 'slash', { x: d.x * s.push, z: d.z * s.push, y: 0 }, h.part, { ...b.pos }, h.part === 'head', wood < 1);
         else if (h) hurt(foe, s.damage * wood, f, 'orb', { x: d.x * s.push, z: d.z * s.push, y: s.up, stun: s.stun }, h.part, { ...b.pos }, undefined, wood < 1);
         else nick(w.brk, bolt ? 1 : mbolt ? 0.8 : 2);
+        if (mbolt) mboltSplash(f, b.pos, h ? foe : null, wood);
       }
     }
     if (match.orbs.some(b => b.t <= 0)) match.orbs = match.orbs.filter(b => b.t > 0);
+  }
+  // 惠惠的魔彈炸開：波及爆點旁邊的人；牆和路障擋得住
+  function mboltSplash(f, at, direct, wood) {
+    const s = f.def.mbolt;
+    for (const q of foesOf(f)) {
+      if (q === direct || q.dead) continue;
+      const y = Math.max(q.pos.y, Math.min(q.pos.y + q.h, at.y)), dx = q.pos.x - at.x, dz = q.pos.z - at.z, flat = Math.hypot(dx, dz) || 0.01;
+      if (Math.hypot(Math.max(0, flat - q.r), y - at.y) > s.splash.radius || !world.clear(at.x, at.y, at.z, q.pos.x, q.pos.y + q.h * 0.55, q.pos.z)) continue;
+      const vy = q.pos.y + q.h * 0.55 - at.y, L = Math.hypot(dx, vy, dz) || 0.01;
+      if (uika.raycastBarrier(at.x, at.y, at.z, dx / L, vy / L, dz / L, L, f.index)) continue;
+      hurt(q, s.damage * s.splash.mult * wood, f, 'mbolt', { x: dx / flat * s.push * 0.5, z: dz / flat * s.push * 0.5, y: 0 }, 'body', { x: q.pos.x - dx / flat * q.r, y, z: q.pos.z - dz / flat * q.r }, false, wood < 1);
+    }
   }
   function fireBeam(f) {
     const s = f.def.tide, o = match.eyePos(f), d = forward(f.yaw, f.pitch);
@@ -631,12 +645,13 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   function shockwave(f) {
     const s = f.def.slam;
+    f.brace = s.brace.time;
     emit('slamLand', f, { pos: { ...f.pos }, radius: s.radius });
     for (const id of world.coversNear(f.pos.x, f.pos.y + 0.3, f.pos.z, 3)) smash(id);
     uika.crushBarriersNear(f.pos.x, f.pos.y + 0.3, f.pos.z, 3.2, f.index, 'slam');
     for (const foe of foesOf(f)) {
     const dx = foe.pos.x - f.pos.x, dz = foe.pos.z - f.pos.z, d = Math.hypot(dx, dz), dy = foe.pos.y - f.pos.y;
-    if (d > s.radius + foe.r || dy > 1.2 || dy < -2.2 || foe.state === 'dash') continue;
+    if (d > s.radius + foe.r || dy > s.high || dy < -2.2 || foe.state === 'dash') continue;
     if (!world.clear(f.pos.x, f.pos.y + 0.6, f.pos.z, foe.pos.x, foe.pos.y + 0.9, foe.pos.z)) continue;
     const k = 1 - Math.max(0, d - 1) / s.radius, n = d > 0.01 ? { x: dx / d, z: dz / d } : { x: Math.sin(f.yaw), z: Math.cos(f.yaw) };
     hurt(foe, s.min + (s.max - s.min) * Math.max(0, k), f, 'slam', { x: n.x * s.push, z: n.z * s.push, y: s.lift * (0.6 + 0.4 * k), stun: 0.35 });
@@ -839,6 +854,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.shoved > 0) f.shoved = Math.max(0, f.shoved - dt);
     if (f.slow > 0) f.slow = Math.max(0, f.slow - dt);
     if (f.steady > 0) f.steady = Math.max(0, f.steady - dt);
+    if (f.brace > 0) f.brace = Math.max(0, f.brace - dt);
     if (f.frenzy > 0) f.frenzy = Math.max(0, f.frenzy - dt);
     if (f.rampT > 0 && (f.rampT -= dt) <= 0) { f.rampT = 0; f.ramp = 0; }
     f.heat = Math.max(0, f.heat - dt * 1.9 * (f.sinceShot > 0.15 ? 1 : 0)); f.sinceShot += dt; f.sincePunch += dt; f.sinceHurt += dt;

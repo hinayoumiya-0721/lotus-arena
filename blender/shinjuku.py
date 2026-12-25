@@ -379,38 +379,60 @@ def build_cover(g, m, side):
 
 # ============================================================ 車
 def wheel(g, fr, a, s, W, r=.34, flat=False):
-    """fr: a 前後、b 上、h 左右；s=±1 哪一側"""
-    n = 12
+    """fr: a 前後、b 上、h 左右；s=±1 哪一側。輪胎圓肩＋五爪鋁圈"""
+    n = 20
     ph = np.arange(n) * 2 * math.pi / n
-    R = [[fr(a + math.cos(t) * q, r + math.sin(t) * q * (.86 if flat else 1), s * h) for t in ph] for q, h in ((r, W / 2 - .24), (r, W / 2 + .005), (r * .92, W / 2 + .02))]
-    loft(g, R, INK * 1.2, cap=(1, 0))
-    R = [[fr(a + math.cos(t) * q, r + math.sin(t) * q, s * h) for t in ph] for q, h in ((r * .92, W / 2 + .02), (r * .64, W / 2 + .024), (r * .60, W / 2 + .012), (r * .2, W / 2 + .03))]
-    loft(g, R, np.array([INK * 1.5, STEEL * 1.9, STEEL * 1.5, STEEL * 1.9]), cap=(0, 1))
+    ring = lambda q, h, k=1: [fr(a + math.cos(t) * q, r + math.sin(t) * q * k, s * h) for t in ph]
+    k = .86 if flat else 1
+    loft(g, [ring(r * .93, W / 2 - .24, k), ring(r, W / 2 - .20, k), ring(r, W / 2 - .02, k), ring(r * .95, W / 2 + .012, k), ring(r * .70, W / 2 + .02)],
+         np.array([INK * 1.0, INK * 1.25, INK * 1.1, INK * 1.45, INK]), cap=(1, 0))
+    loft(g, [ring(r * .70, W / 2 + .02), ring(r * .64, W / 2 + .024), ring(r * .60, W / 2 - .03)], np.array([STEEL * 1.9, STEEL * 1.1, INK]), cap=(0, 1), capcol=INK * 1.1)
+    f = Fr(fr(a, r, s * (W / 2 + .004)), fr.u, fr.v)
+    out = [fr(0, 0, s) - fr(0, 0, 0)]
+    for i in range(5):                                           # 五爪與輪轂蓋
+        t = i * 2 * math.pi / 5 + a
+        d, e = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
+        p = [d * r * .10 - e * r * .10, d * r * .62 - e * r * .075, d * r * .62 + e * r * .075, d * r * .10 + e * r * .10]
+        quad(g, [f(q[0], q[1], 0) for q in p], STEEL * 1.75, out)
+    q = [(math.cos(t) * r * .15, math.sin(t) * r * .15) for t in np.arange(8) * math.pi / 4]
+    c = np.array([f(x, y, 0) + np.asarray(out[0]) * .006 for x, y in q])
+    g.add(np.vstack([c, [c.mean(0)]]), [[i, (i + 1) % 8, 8] for i in range(8)], STEEL * 2.1, out=np.tile(out[0], (8, 1)))
 
 
 def car(g, gl, fr, L, W, col, taxi=False, wreck=.05, lights=True):
     """四門車。fr: a 前(+) 後、b 上、h 左右。總高 1.45，車艙位置配合碰撞盒"""
     hl, hw = L / 2, W / 2
-    secs = [(-hl, .34, .66, .86), (-hl + .08, .26, .90, .96), (-1.5, .22, .95, 1), (-.9, .20, .95, 1), (0, .20, .95, 1), (.9, .20, .95, 1), (1.5, .22, .92, 1), (hl - .1, .26, .80, .96), (hl, .34, .62, .86)]
+    # 車身：圓角截面 × 15 站；(前後, 底, 腰線, 寬度比)
+    secs = [(-hl, .42, .72, .80), (-hl + .04, .34, .82, .885), (-hl + .12, .27, .90, .945), (-hl + .32, .23, .945, .982), (-1.5, .21, .955, .996), (-1.38, .20, .955, 1), (-.9, .20, .95, 1), (-.3, .20, .945, 1), (.4, .20, .94, 1),
+            (1.0, .20, .935, 1), (1.38, .20, .915, 1), (1.65, .22, .885, .99), (hl - .28, .24, .845, .97), (hl - .10, .29, .79, .93), (hl - .02, .35, .73, .87), (hl, .43, .66, .79)]
+    dents = [(rng.choice([-1, 1]) * rng.uniform(1.55, 2.05), rng.uniform(.45, .9), rng.choice([-1, 1]) * hw * rng.uniform(.5, 1), rng.uniform(1.0, 2.2) * wreck) for _ in range(5)]
+    def press(q):                                                # 撞凹：往車內壓
+        q = np.array(q, float)
+        for a, y, h, d in dents:
+            k = math.exp(-((q[0] - a) ** 2 + (q[1] - y) ** 2 * 1.4 + (q[2] - h) ** 2) / .11) * d
+            q -= k * np.array([math.copysign(.6, a), .35 * (q[1] > .7), math.copysign(1.0, h) * (abs(q[2]) > hw * .5)])
+        return q
     R, cols = [], []
     for a, y0, y1, w in secs:
-        d = rng.uniform(0, wreck, 8)
         w *= hw
-        R.append([fr(a, y0, -w * .94), fr(a, .55, -w + d[0]), fr(a, y1 - .06 - d[1] * .5, -w * .97 + d[2]), fr(a, y1 - d[3], -w * .86),
-                  fr(a, y1 - d[4], w * .86), fr(a, y1 - .06 - d[5] * .5, w * .97 - d[6]), fr(a, .55, w - d[7]), fr(a, y0, w * .94)])
-        cols.append(col * rng.uniform(.88, 1.06))
+        H = y1 - y0
+        half = [(.86, y0), (.955, y0 + H * .07), (.99, y0 + H * .22), (1.0, y0 + H * .52), (.988, y1 - H * .19), (.962, y1 - H * .085), (.905, y1 - H * .02), (.80, y1 + .006), (.35, y1 + .022)]
+        pts = [press((a, y, -w * k)) for k, y in half] + [press((a, y, w * k)) for k, y in half[::-1]]
+        R.append([fr(*p) for p in pts])
+        cols.append(col * rng.uniform(.97, 1.03))
     loft(g, R, np.array(cols))
-    # 車艙
-    b0, b1, t0, t1 = -1.5, 1.25, -1.0, .62
-    P = lambda a, y, h: fr(a, y, h)
-    wb, wt, yt = hw * .87, hw * .74, 1.45
-    dent = rng.uniform(0, wreck * 1.2, 4)
-    bot = [(b0, .92, -wb), (b1, .92, -wb), (b1, .92, wb), (b0, .92, wb)]
-    top = [(t0, yt - dent[0], -wt), (t1, yt - dent[1], -wt), (t1, yt - dent[2], wt), (t0, yt - dent[3], wt)]
-    B, T = np.array([P(*q) for q in bot]), np.array([P(*q) for q in top])
-    loft(g, [B, T], col * 1.02, cap=(0, 1))
+    # 車艙：圓角平面往上收，車頂再收兩圈
+    b0, b1, t0, t1, wb, wt, yb, yt = -1.52, 1.27, -.96, .60, hw * .885, hw * .755, .92, 1.365
+    def ring(a0, a1, w, y, r, sag=0.0):
+        q = []
+        for ca, ch, t in ((a1 - r, w - r, 0), (a0 + r, w - r, 90), (a0 + r, r - w, 180), (a1 - r, r - w, 270)):
+            q += [fr(ca + r * math.cos(math.radians(t + k)), y, ch + r * math.sin(math.radians(t + k))) for k in (0, 30, 60, 90)]
+        return q
+    loft(g, [ring(b0, b1, wb, yb, .16), ring(t0, t1, wt, yt, .12), ring(t0 + .05, t1 - .06, wt - .035, yt + .045, .12), ring(t0 + .16, t1 - .20, wt - .13, yt + .078, .12), ring(t0 + .5, t1 - .55, wt - .42, yt + .088, .10)], np.array([col * 1.0, col * 1.03, col * 1.05, col * 1.06, col * 1.06]), cap=(0, 1))
+    B = np.array([fr(b0, yb, -wb), fr(b1, yb, -wb), fr(b1, yb, wb), fr(b0, yb, wb)])
+    T = np.array([fr(t0, yt, -wt), fr(t1, yt, -wt), fr(t1, yt, wt), fr(t0, yt, wt)])
     ctr = (B.mean(0) + T.mean(0)) / 2
-    for i in range(4):                                           # 車窗（兩側分前後窗）
+    for i in range(4):                                           # 車窗：黑框＋鍍鉻飾條＋玻璃（兩側分前後窗）
         j = (i + 1) % 4
         q = np.array([B[i], B[j], T[j], T[i]])
         o = q.mean(0) - ctr
@@ -418,38 +440,62 @@ def car(g, gl, fr, L, W, col, taxi=False, wreck=.05, lights=True):
         nn /= np.linalg.norm(nn)
         nn = nn if nn @ o > 0 else -nn
         bil = lambda u, v: (q[0] * (1 - u) + q[1] * u) * (1 - v) + (q[3] * (1 - u) + q[2] * u) * v
-        for u0, u1 in (((.08, .47), (.53, .92)) if i in (0, 2) else ((.08, .92),)):
-            br = rng.random() < .45
-            quad(g, np.array([bil(u0, .12), bil(u1, .12), bil(u1, .88), bil(u0, .88)]) + nn * .012, INK * .8 if br else GLASSD, [nn])
+        side = i in (0, 2)
+        e = .055 if side else .085
+        quad(g, np.array([bil(e, .09), bil(1 - e, .09), bil(1 - e, .93), bil(e, .93)]) + nn * .008, INK * .9, [nn])
+        if side:
+            quad(g, np.array([bil(.05, .055), bil(.95, .055), bil(.95, .095), bil(.05, .095)]) + nn * .014, STEEL * 2.0, [nn])
+        for u0, u1 in (((.085, .475), (.515, .915)) if side else ((.11, .89),)):
+            br = rng.random() < .40
+            quad(g, np.array([bil(u0, .13), bil(u1, .13), bil(u1, .89), bil(u0, .89)]) + nn * .012, INK * .7 if br else GLASSD, [nn])
             if br:                                               # 殘留玻璃
-                for _ in range(3):
+                for _ in range(5):
                     u = rng.uniform(u0, u1 - .1)
-                    g.add(np.array([bil(u, .12), bil(u + .1, .12), bil(u + .05, rng.uniform(.3, .6))]) + nn * .018, [[0, 1, 2]], C(150, 186, 198), out=[nn])
+                    g.add(np.array([bil(u, .13), bil(u + .1, .13), bil(u + rng.uniform(0, .1), rng.uniform(.25, .6))]) + nn * .018, [[0, 1, 2]], C(150, 186, 198), out=[nn])
+            else:                                                # 斜向反光
+                m, d = (u0 + u1) / 2, (u1 - u0)
+                quad(g, np.array([bil(m - d * .10, .16), bil(m + d * .10, .16), bil(m + d * .28, .86), bil(m + d * .08, .86)]) + nn * .016, GLASSD * 1.55, [nn])
     for a in (-1.38, 1.38):
-        for s in (-1, 1):
+        for s in (-1, 1):                                        # 輪拱：暗槽＋翻邊
             f = Fr(fr(a, .34, s * (hw - .004)), fr.u * s, fr.v)
-            ph = np.linspace(0, math.pi, 8)
-            v = np.vstack([f(np.cos(ph) * .42, np.sin(ph) * .42, .006), f(np.array([-.42, .42]), np.array([-.14, -.14]), .006)])
-            g.add(np.vstack([v, [f(0, 0, .006)]]), [[i, i + 1, 10] for i in range(7)] + [[7, 8, 10], [8, 9, 10], [9, 0, 10]], INK * .7, out=np.tile(f.n, (10, 1)))
+            ph = np.linspace(-.12, math.pi + .12, 15)
+            v = f(np.cos(ph) * .415, np.sin(ph) * .415, .006)
+            g.add(np.vstack([v, [f(0, -.10, .006)]]), [[i, i + 1, 15] for i in range(14)], INK * .6, out=np.tile(f.n, (14, 1)))
+            v = np.vstack([v, f(np.cos(ph) * .455, np.sin(ph) * .455, .010)])
+            g.add(v, [[i, i + 1, 16 + i, 15 + i] for i in range(14)], col * .72, out=np.tile(f.n, (14, 1)))
             wheel(g, fr, a, s, W + .02, flat=rng.random() < .5)
-    for s in (-1, 1):                                            # 燈、車門線、把手
-        f = Fr(fr(hl, 0, 0), np.cross(fr.v, fr.u), fr.v)
-        fbox(g, f, s * .56 - .16, s * .56 + .16, .60, .74, -.10, .0, WHITE * .95)
-        f2 = Fr(fr(-hl, 0, 0), np.cross(fr.v, -fr.u), fr.v)
-        fbox(g, f2, s * .6 - .15, s * .6 + .15, .60, .74, -.10, 0, C(176, 48, 40))
+    f = Fr(fr(hl, 0, 0), np.cross(fr.v, fr.u), fr.v)
+    f2 = Fr(fr(-hl, 0, 0), np.cross(fr.v, -fr.u), fr.v)
+    for s in (-1, 1):
+        fbox(g, f, s * .53 - .20, s * .53 + .20, .585, .745, -.16, -.012, INK * 1.2)                # 頭燈：黑座＋透鏡＋方向燈
+        fbox(g, f, s * .50 - .13, s * .50 + .13, .605, .725, -.12, .004, WHITE * .98)
+        fbox(g, f, s * .665 - .035, s * .665 + .035, .605, .725, -.12, -.002, C(232, 140, 60))
+        fbox(g, f2, s * .55 - .19, s * .55 + .19, .61, .755, -.16, .0, C(168, 42, 36))
+        fbox(g, f2, s * .42 - .05, s * .42 + .05, .63, .735, -.12, .006, WHITE * .85)
+        fbox(g, f, s * .62 - .09, s * .62 + .09, .37, .45, -.10, .012, INK * .8)                    # 霧燈
         fs = Fr(fr(0, 0, s * hw), fr.u * s, fr.v)
         for a in (-.92, -.05, .85):
-            fquad(g, fs, a - .009, a + .009, .30, .88, .004, INK)
-        for a in (-.72, .16):
-            fquad(g, fs, a - .08, a + .08, .74, .775, .006, STEEL * 1.4)
+            fquad(g, fs, a * s - .008, a * s + .008, .30, .84, .003, INK)
+        fquad(g, fs, -.92, .86, .292, .306, .003, INK)
+        for a in (-.72, .16):                                    # 門把
+            fbox(g, fs, a * s - .085, a * s + .085, .745, .778, -.01, .012, STEEL * 1.7)
+        fquad(g, fs, -.94, .94, .40, .435, .005, INK * 1.5)      # 防擦條
+        ms = Fr(fr(.98, 0, s * hw * .86), fr.u * s, fr.v)        # 後視鏡
+        fbox(g, ms, -.07, .07, .965, 1.075, .0, .17, col * .95, back=True)
+        fquad(g, Fr(fr(.905, 0, s * (hw * .86 + .09)), np.cross(fr.v, -fr.u), fr.v), -.065, .065, .98, 1.06, .004, GLASSD * 1.6)
         if taxi:
-            fquad(g, fs, -2.0 if s < 0 else -1.0, 1.0 if s < 0 else 2.0, .56, .68, .005, C(44, 74, 60))
+            fquad(g, fs, -.94, .94, .56, .68, .005, C(44, 74, 60))
             text(g, fs, 'つばめ交通', .8, .2, WHITE, a=0, b=.62, lift=.012)
-    fbox(g, f, -.36, .36, .40, .56, -.06, .0, INK * 1.4)
-    fbox(g, f, -.18, .18, .42, .52, 0, .006, WHITE)
-    fbox(g, f2, -.18, .18, .44, .54, -.04, .006, WHITE)
+    for q, x in ((f, 1), (f2, -1)):                              # 保險桿、水箱罩、車牌
+        fbox(g, q, -hw * .74, hw * .74, .36, .53, -.16, .014, INK * 1.5)
+        fbox(g, q, -hw * .72, hw * .72, .515, .535, -.10, .018, STEEL * 1.5)
+        fbox(g, q, -.18, .18, .395, .495, -.04, .022, WHITE)
+        fquad(g, q, -.14, .14, .43, .465, .024, C(58, 92, 78))
+    fbox(g, f, -.29, .29, .58, .70, -.12, -.006, INK)
+    for y in (.605, .64, .675):
+        fbox(g, f, -.28, .28, y - .006, y + .006, -.04, .004, STEEL * 1.8)
     if taxi:
-        fr2 = Fr(fr(-.2, 1.40, 0), np.cross(fr.v, fr.u), fr.v)
+        fr2 = Fr(fr(-.2, 1.42, 0), np.cross(fr.v, fr.u), fr.v)
         fbox(g, fr2, -.24, .24, 0, .15, -.09, .09, C(236, 190, 96), back=True)
 
 
@@ -461,7 +507,7 @@ def van_on_side(g, fr, L, W, H, col):
     for a, y0, y1, w in secs:
         w *= hw
         d = rng.uniform(0, .04, 4)
-        R.append([fr(a, y0, -w), fr(a, y1 * .55, -w), fr(a, y1 - .12, -w * .98), fr(a, y1 - d[0], -w * .88), fr(a, y1 - d[1], w * .88), fr(a, y1 - .12, w * .98 - d[2]), fr(a, y1 * .55, w - d[3]), fr(a, y0, w)])
+        R.append([fr(a, y0, -w), fr(a, y1 * .55, -w), fr(a, y1 - .13, -w * .985), fr(a, y1 - .05, -w * .955), fr(a, y1 - .012 - d[0] * .5, -w * .90), fr(a, y1 - d[0], -w * .80), fr(a, y1 - d[1], w * .80), fr(a, y1 - .012 - d[1] * .5, w * .90), fr(a, y1 - .05, w * .955 - d[2] * .5), fr(a, y1 - .13, w * .985 - d[2]), fr(a, y1 * .55, w - d[3]), fr(a, y0, w)])
         k.append(col * rng.uniform(.9, 1.05))
     loft(g, R, np.array(k))
     for a in (-1.45, 1.45):
@@ -739,6 +785,15 @@ def bay(g, gl, fr, a0, a1, b0, b1, col, lit=None, broken=False, big=False):
         fquad(g, fr, x0, x1, y0, y1, d, INK * .7 if broken else GLASSD * rng.uniform(.8, 1.5))
     if not broken:
         fquad(g, fr, (x0 + x1) / 2 - .025, (x0 + x1) / 2 + .025, y0, y1, d + .02, c * .55)
+        if not big:
+            fquad(g, fr, x0, x1, y0 + (y1 - y0) * .68, y0 + (y1 - y0) * .68 + .04, d + .022, c * .55)
+    if not big:
+        fbox(g, fr, x0 - .06, x1 + .06, y0 - .07, y0, 0, .07, c * 1.12)
+        if rng.random() < .16:                                   # 冷氣室外機
+            m = x0 + .1 + rng.uniform(0, max(0, x1 - x0 - .85))
+            fbox(g, fr, m, m + .68, y0 - .62, y0 - .14, .02, .34, STEEL * 1.9, back=True)
+            ph = np.arange(10) * 2 * math.pi / 10
+            g.add(np.vstack([fr(m + .28 + np.cos(ph) * .18, y0 - .38 + np.sin(ph) * .18, .346), [fr(m + .28, y0 - .38, .346)]]), [[k, (k + 1) % 10, 10] for k in range(10)], INK * 1.4, out=np.tile(fr.n, (10, 1)))
 
 
 def building(g, m, gl, fr, W, base, H, col, depth=4, ends=(True, True), ruin=.25, awn=None):
@@ -911,14 +966,31 @@ def tower(g, gl, x, z, w, d, H, col, rot=0, cols=3, broken=.5, win=3.4, y0=-1):
                 if r < .05 and h < H:
                     continue
                 p = np.array([[a0 + .25, y, s * (d / 2 + .06)], [a1 - .25, y, s * (d / 2 + .06)], [a1 - .25, y + win * .5, s * (d / 2 + .06)], [a0 + .25, y + win * .5, s * (d / 2 + .06)]])
-                quad(tmp, p, col * .52, [[0, 0, s]])
+                quad(tmp, p, mix(col * .50, C(92, 104, 132), .18 + .30 * y / H) * rng.uniform(.80, 1.18), [[0, 0, s]])
                 if r > .93:
                     k = rng.uniform(0, w / cols - 1.6)
                     quad(tg, p * [0, 1, 1] + [[a0 + k, 0, s * .05], [a0 + k + 1.3, 0, s * .05], [a0 + k + 1.3, 0, s * .05], [a0 + k, 0, s * .05]], C(255, 196, 120) * .8, [[0, 0, s]])
             for s, i_ in ((-1, 0), (1, cols - 1)):
                 if i == i_:
                     e = s * (w / 2 + .06)
-                    quad(tmp, [[e, y, -d / 2 + .3], [e, y, d / 2 - .3], [e, y + win * .5, d / 2 - .3], [e, y + win * .5, -d / 2 + .3]], col * .52, [[s, 0, 0]])
+                    quad(tmp, [[e, y, -d / 2 + .3], [e, y, d / 2 - .3], [e, y + win * .5, d / 2 - .3], [e, y + win * .5, -d / 2 + .3]], mix(col * .50, C(92, 104, 132), .18 + .30 * y / H) * rng.uniform(.80, 1.18), [[s, 0, 0]])
+        np_ = max(2, round((a1 - a0) / 2.8))                     # 立面分隔柱
+        yt = y0 + n * win - win * .5
+        for s in (-1, 1):
+            for k in range(np_ + 1):
+                a, z1 = a0 + .25 + (a1 - a0 - .5) * k / np_, s * (d / 2 + .30)
+                e = .16 if 0 < k < np_ else .26
+                q = [[a - e, y0, z1], [a + e, y0, z1], [a + e, yt, z1], [a - e, yt, z1]]
+                quad(tmp, q, col * 1.06, [[0, 0, s]])
+                for t in (-1, 1):
+                    quad(tmp, [[a + t * e, y0, z1], [a + t * e, yt, z1], [a + t * e, yt, z1 - s * .3], [a + t * e, y0, z1 - s * .3]], col * .82, [[t, 0, 0]])
+        if h >= H:                                               # 樓頂機房與天線
+            m, q = (a0 + a1) / 2, (a1 - a0) * .3
+            for x0_, x1_, z0_, z1_, y1_, k in ((m - q, m + q, -d * .28, d * .2, h + H * .05, .9), (m - q * .4, m + q * .3, -d * .1, d * .1, h + H * .075, .75)):
+                v = np.array([[x0_, h - .2, z0_], [x1_, h - .2, z0_], [x1_, h - .2, z1_], [x0_, h - .2, z1_], [x0_, y1_, z0_], [x1_, y1_, z0_], [x1_, y1_, z1_], [x0_, y1_, z1_]])
+                vv = v[fs].reshape(-1, 3)
+                tmp.add(vv, np.arange(20).reshape(-1, 4), col * k, out=vv.reshape(-1, 4, 3).mean(1) - v.mean(0))
+            tube(tmp, [(m, h, 0), (m, h + H * .16, 0)], .14, INK * 1.6, n=4)
         if h < H:                                                # 外露骨架
             for k in range(3):
                 a = rng.uniform(a0, a1)

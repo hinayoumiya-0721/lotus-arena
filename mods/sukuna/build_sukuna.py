@@ -21,6 +21,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import animekit as ak
 import rigkit as rk
 from rigkit import R, Rig, frame_from, keys, lerp, smoothstep, srgb
 
@@ -464,6 +465,16 @@ kr = [(0, 0), (0.32, 0), (0.64, 0), (0.94, 0), (1.0, 0.0005), (1.0, -0.007), (0.
 SV, SF = loft([np.array([skirt_pt(2 * math.pi * j / N_K, u, g) for j in range(N_K)]) for u, g in kr], False, False)
 body.add((SV, SF), lambda i, c: KIMONO_D if i // N_K >= 5 else (BLACK if c[1] < -0.06 and abs(c[0] + 0.088) < 0.022 else KIMONO), w_skirt, ao=0.72)
 
+# 衣褶：從肩頭與腰帶拉出來的摺線
+FOLD_D, ST_ = tuple(0.86 * np.array(KIMONO_D)), bvh_of((SV, SF))
+for pts, w in (([(0.118, 0, 1.452), (0.108, 0, 1.370), (0.112, 0, 1.290)], 0.0075), ([(0.142, 0, 1.400), (0.128, 0, 1.300), (0.106, 0, 1.190)], 0.0085), ([(0.096, 0, 1.075), (0.102, 0, 1.140), (0.118, 0, 1.200)], 0.0070), ([(0.060, 0, 1.075), (0.058, 0, 1.125), (0.070, 0, 1.170)], 0.0060)):
+    for d in (FRONT, BACK):
+        body.add(ribbon(TT, pts, d, lambda t, w=w: w * math.sin(math.pi * (0.10 + 0.86 * t)) + 0.0008, 0.0016, 0.016), FOLD_D, w_torso, mirror=True, fix=False, ao=0.6)
+zt, zb = SV[:, 2].max() - 0.055, SV[:, 2].min() + 0.034
+for x, k in ((0.030, 0.62), (0.070, 0.92), (0.112, 0.74), (0.150, 0.95)):
+    for d in (FRONT, BACK):
+        body.add(ribbon(ST_, [(x * 0.86, 0, lerp(zb, zt, k)), (x * 0.95, 0, lerp(zb, zt, k * 0.5)), (x * 1.04, 0, zb)], d, lambda t: 0.0012 + 0.0075 * t, 0.0016, 0.016), FOLD_D, w_skirt, mirror=True, fix=False, ao=0.6)
+
 # 脖子（延伸進後腦避免縫隙，帶頸側黑紋貼花）
 NECK = [(1.445, 0.017, 0.056), (1.485, 0.012, 0.052), (1.535, 0.006, 0.052), (1.588, 0.004, 0.054)]
 NV, NF = loft([sring((0, y, z), (1, 0, 0), (0, -1, 0), r, r * 1.02, 14, 2.1) for z, y, r in NECK])
@@ -676,18 +687,11 @@ HV, HF = loft([hring(*r) for r in HEAD])
 head.add((HV, HF), SKIN, 'head', ao=0.72)
 FT = bvh_of((HV, HF))
 
-nz = np.array([
-    (0, -0.099, 1.648), (0, -0.111, 1.622), (0, -0.1295, 1.594), (0, -0.121, 1.586), (0, -0.100, 1.583),
-    (0.0062, -0.098, 1.638), (0.0100, -0.100, 1.616), (0.0110, -0.116, 1.592), (0.0150, -0.100, 1.590),
-    (-0.0062, -0.098, 1.638), (-0.0100, -0.100, 1.616), (-0.0110, -0.116, 1.592), (-0.0150, -0.100, 1.590),
-])
-nf = [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 7), (3, 4, 8, 7), (6, 7, 8)]
-nf += [tuple({5: 9, 6: 10, 7: 11, 8: 12}.get(i, i) for i in f)[::-1] for f in nf]
-nf = face_to(nz, nf, (0, -1, 0))[1]
-head.add((nz, nf), SKIN, 'head', fix=False, ao=0.35)
+nV, nF, nC = ak.nose(FT, cast, face_to, SKIN, 0.94, 1.04)
+head.add((nV, nF), None, 'head', fix=False, vcol=nC, ao=0.35)
 # 含鼻樑樹（用於鼻樑橫帶貼合）
-NT_FACE = BVHTree.FromPolygons([Vector(v) for v in np.concatenate([HV, nz])],
-                               [tuple(f) for f in HF] + [tuple(i + len(HV) for i in f) for f in nf])
+NT_FACE = BVHTree.FromPolygons([Vector(v) for v in np.concatenate([HV, nV])],
+                               [tuple(f) for f in HF] + [tuple(i + len(HV) for i in f) for f in nF])
 
 
 def fdecal(pts, off, col, mirror=False):
@@ -821,6 +825,18 @@ for deg, z, d, ln, rx, ry in [
         h = Vector((0.0, 0.0, z))
     V, F, tv = spike(np.array(h) - o * 0.018, d, ln, rx, ry, (0, 0.014, 0), 5)
     head.add((V, F), None, 'head', vcol=[hair_grad(lerp(0.18, 0.95, t)) for t in tv], ao=0.5)
+
+# 頭頂再疊一層細髮束，往後梳起、長短交錯
+for i in range(26):
+    a = i * 2.39996                                                    # 黃金角散布，避免排成一圈
+    r = 0.074 * math.sqrt((i + 0.5) / 26)
+    x, y = math.sin(a) * r * 0.92, -math.cos(a) * r + 0.004
+    h = CAP_TREE.ray_cast(Vector((x, y, 1.90)), Vector((0, 0, -1)))[0]
+    if h is None:
+        continue
+    d = (x * 5.2, 0.42 + y * 2.6, 0.92)
+    V, F, tv = spike(np.array(h) - (0, 0, 0.012), d, 0.066 + 0.020 * ((i * 7) % 5) / 4, 0.0165, 0.0120, (x * 0.12, 0.016, 0), 5)
+    head.add((V, F), None, 'head', vcol=[hair_grad(lerp(0.12 + 0.10 * (i % 3), 1.0, t)) for t in tv], ao=0.45)
 
 # 後頸短碎髮收尾
 for deg in (-150, -166, 180, 166, 150):

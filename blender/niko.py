@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import animekit as ak
 import rigkit as rk
 from rigkit import R, Rig, frame_from, keys, lerp, smoothstep, srgb
 
@@ -953,14 +954,8 @@ head.add((HV, HF), None, 'head', vcol=face_tone(HV))
 FT = bvh_of((HV, HF))
 
 # 鼻子
-nz = np.array([(0, -0.099, 1.650), (0, -0.114, 1.622), (0, -0.1335, 1.593), (0, -0.124, 1.584), (0, -0.100, 1.579),
-               (0.0085, -0.098, 1.640), (0.0115, -0.100, 1.616), (0.0125, -0.119, 1.592), (0.0175, -0.100, 1.588),
-               (-0.0085, -0.098, 1.640), (-0.0115, -0.100, 1.616), (-0.0125, -0.119, 1.592), (-0.0175, -0.100, 1.588)])
-nf = [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 7), (3, 4, 8, 7), (6, 7, 8)]
-nf += [tuple({5: 9, 6: 10, 7: 11, 8: 12}.get(i, i) for i in f)[::-1] for f in nf]
-nf = face_to(nz, nf, (0, -1, 0))[1]
-nv = [SKIN, (244, 200, 164), (246, 200, 166), SKIN_D, SKIN_D] + [SKIN, SKIN, (228, 172, 136), (222, 164, 128)] * 2
-head.add((nz, nf), None, 'head', fix=False, vcol=nv)
+nV, nF, nC = ak.nose(FT, cast, face_to, SKIN, 1.04, 1.12)
+head.add((nV, nF), None, 'head', fix=False, vcol=nC, ao=0.6)
 
 
 def fdecal(pts, off, col, mirror=True):
@@ -1230,7 +1225,7 @@ mat_t = rk.material('NikoCloth', rough=0.72, vcol=True, image=JIMG)
 mat_v = rk.material('NikoMat', rough=0.66, vcol=True)
 mat_s = rk.material('NikoSteel', rough=0.34, metal=0.35, vcol=True)
 OBS = {}
-for b, ang, m, tall in ((body, 40, mat_t, True), (head, 42, mat_v, True), (arms_b, 50, mat_t, True), (gun, 32, mat_v, False), (dgl, 32, mat_s, False)):
+for b, ang, m, tall in ((body, 40, mat_t, True), (head, 62, mat_v, True), (arms_b, 50, mat_t, True), (gun, 32, mat_v, False), (dgl, 32, mat_s, False)):
     OBS[b.name] = b.finish(m, ang, tall)
 
 golden = np.pi * (3 - np.sqrt(5))

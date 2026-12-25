@@ -7,7 +7,7 @@ export const DEFS = {
     name: '奶蛙', hp: 150, r: 0.52, h: 1.95, eye: 1.74, speed: 5.75, jump: 7.8, weight: 1.25, belly: 0.5,   // belly：衝撞、壓頂途中受到狙擊的傷害倍率（厚肚皮）
     cd: { primary: 2.6, secondary: 5.0, e: 0 },
     charge: { windup: 0.14, time: 0.55, speed: 17, damage: 26, push: 10.5, up: 4.6 },
-    slam: { up: 13.8, forward: 8.0, steer: 18, fall: 27, radius: 5, max: 30, min: 10, push: 9, lift: 7.5, recover: 0.45 },
+    slam: { up: 13.8, forward: 8.0, steer: 18, fall: 27, radius: 5, max: 30, min: 10, push: 9, lift: 7.5, recover: 0.45, high: 1.8, brace: { time: 0.9, cut: 0.3 } },   // high：震波打得到比落點高多少的人；brace：落地後 time 秒內受到的傷害少 cut
   },
   kangshen: {
     name: '康神', hp: 100, r: 0.36, h: 1.78, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,
@@ -99,7 +99,7 @@ export const DEFS = {
   arcane_mage: {
     name: '惠惠', hp: 95, r: 0.42, h: 1.56, eye: 1.44, speed: 6.4, jump: 7.4, weight: 0.9,
     cd: { primary: 0.56, secondary: 5.5, e: 26, g: 0 },
-    mbolt: { speed: 24, life: 1.9, r: 0.22, gravity: 3.4, arcUp: 0.06, homing: 2.6, homingMin: 2.5, homingMax: 22, damage: 15, parts: { head: 1.25, body: 1, limb: 0.85 }, windup: 0.12, push: 2.0 },
+    mbolt: { speed: 24, life: 1.9, r: 0.22, gravity: 3.4, arcUp: 0.06, homing: 2.6, homingMin: 2.5, homingMax: 22, damage: 15, parts: { head: 1.25, body: 1, limb: 0.85 }, windup: 0.12, push: 2.0, splash: { radius: 1.2, mult: 0.4 } },   // splash：炸開時波及旁邊的人（直接命中的人不會再吃一次）
     dash: { time: 0.17, speed: 22 },
     rune: { radius: 2.8, life: 3.4, slow: 0.55 },
     meteor: { chant: 1.5, lockAt: 0.85, range: 26, radius: 8.5, maxDmg: 78, minDmg: 32, push: 18, up: 9.5, stun: 0.65, collapse: 3.2, interruptPush: 7.5, interruptCd: 8 },
@@ -110,7 +110,7 @@ export const DEFS = {
     cd: { primary: 0.62, secondary: 4.5, e: 8.2, g: 0 },
     pace: { max: 4, bonus: 0.09, hold: 3.5 },
     dust: { duration: 3.5, tickEvery: 0.5, tickDmg: 1.5 },
-    guitar: { windup: 0.11, range: 6.3, inner: 3.1, halfAngle: 1.08, innerDmg: 10, outerDmg: 21, push: 3.2, outerPush: 5.2, up: 1.4, coverDmg: 1 },
+    guitar: { windup: 0.11, range: 6.3, inner: 3.1, halfAngle: 1.08, innerDmg: 10, outerDmg: 21, push: 3.2, outerPush: 5.2, up: 1.4, coverDmg: 1, band: 2.1, tilt: 3.4 },
     barrier: { hp: 45, life: 7.0, max: 2, dist: 2.15, halfW: 1.12, halfD: 0.24, height: 1.18, slideTrigger: 1.05, slideDur: 0.34, boostDur: 1.1, boostMult: 1.24, slideSpeed: 10.6 },
     log: { windup: 0.16, time: 0.38, speed: 16.5, range: 24, radius: 0.72, halfW: 1.05, damage: 16, push: 13.5, up: 4.8, sleep: 1.35, wakeBonus: 16, wakeMinDmg: 14 },
   },

@@ -44,6 +44,12 @@ ok('內建角色且血量 85~90', DEFS.misumi_uika && DEFS.misumi_uika.hp === 88
   sOut.a.primaryPressed = true; sOut.step(12);
   ok('外圈甜區高傷、疊 1 層跑速、上夢塵', hp1 - sOut.f.hp === 21 && sOut.u.pace === 1 && sOut.f.dust > 3.0, `dmg=${hp1 - sOut.f.hp} pace=${sOut.u.pace} dust=${sOut.f.dust.toFixed(2)}`);
 
+  // 高打低：站在 3 公尺高處，往下看才掃得到；低頭一點點不影響平地命中
+  const drop = (pitch, y = 3) => { const q = setup('iron_warrior', 4.6), hp = q.f.hp; q.a.pitch = pitch; q.a.primaryPressed = true; for (let i = 0; i < 12; i++) { q.u.pos.y = y; q.u.vel.y = 0; q.step(1); } return hp - q.f.hp; };
+  ok('高處平視掃不到、往下看掃得到', drop(0) === 0 && drop(-0.55) > 0, `平視=${drop(0)} 往下=${drop(-0.55)}`);
+  ok('高處往上看掃不到下面的人', drop(0.55) === 0, drop(0.55));
+  ok('平地微微低頭仍打得到', drop(-0.25, 0) === 21 && drop(0.2, 0) === 21, `${drop(-0.25, 0)} ${drop(0.2, 0)}`);
+
   // 連續外圈命中疊滿 4 層封頂
   for (let i = 0; i < 6; i++) {
     sOut.u.cd.primary = 0;

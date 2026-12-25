@@ -243,4 +243,20 @@ test('all 7 matchups + 4p FFA run cleanly with zero NaN across lotus, shinjuku, 
   }
 });
 
+test('mbolt splash hits bystanders for 40%, never the direct target twice', () => {
+  const run = (off) => {
+    const lay = JSON.parse(readFileSync(new URL('../src/layout.json', import.meta.url), 'utf8'));
+    const m = createMatch(ffaLayout(lay, 'lotus'), ['arcane_mage', 'iron_warrior', 'niko', 'donk'], null, { lives: 3, kills: 5, wait: 2, safe: 0 }); m.frozen = false;
+    const [a, b, c, d] = m.fighters; for (const f of m.fighters) f.safe = 0;
+    Object.assign(a.pos, { x: -8, y: 0, z: 10.5 }); Object.assign(b.pos, { x: -3, y: 0, z: 10.5 }); Object.assign(c.pos, { x: -3, y: 0, z: 10.5 + off }); Object.assign(d.pos, { x: 18, y: 0, z: 0 });
+    const it = [0, 1, 2, 3].map(() => emptyIntent()); it[0].yaw = Math.PI / 2; it[0].pitch = -0.05; it[0].primaryPressed = true;
+    const hurts = []; for (let i = 0; i < 50; i++) { m.step(it, DT); it[0].primaryPressed = false; hurts.push(...m.drain().filter(e => e.type === 'hurt' && e.kind === 'mbolt')); }
+    return hurts.map(e => [e.f, e.amount]);
+  };
+  const near = run(1.3), far = run(3);
+  assert.equal(near.filter(h => h[0] === 1).length, 1, 'direct target hit once ' + JSON.stringify(near));
+  assert.deepEqual(near.filter(h => h[0] === 2), [[2, Math.round(DEFS.arcane_mage.mbolt.damage * 0.4)]], 'bystander ' + JSON.stringify(near));
+  assert.equal(far.filter(h => h[0] === 2).length, 0, 'far one untouched');
+});
+
 console.log(`\nALL ${passed} MAGE TESTS PASSED`);

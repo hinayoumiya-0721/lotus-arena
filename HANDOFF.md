@@ -156,6 +156,13 @@
 
 可以玩：雙擊 `index.html`（14 MB，離線可用）。更新前的版本在 `backup-20261224-3/index.html`。
 
+## 模型與早期地圖精緻化（2026-12-25）
+- **遊戲內建模型從哪裡匯出**：惠惠 `mods/megumin/build_megumin.py`、五條悟 `mods/gojo/build_gojo.py`、宿儺 `mods/sukuna/build_sukuna.py`、卡桑帝 `mods/ksante/build_ksante.py`、劉德華 `mods/andylau/build_andylau.py`。匯出的 `*_mod.glb` 要複製到 `assets/<id>.glb`，再跑同資料夾的 `pack_mod.py`。`blender/arcane_mage.py` 等同名檔是中性底版，不要拿它蓋掉 assets。其他角色由 `blender/<id>.py` 直接匯出。
+- `blender/animekit.py`：共用的臉、眼睛、髮束與寫實鼻子。
+- `src/surface.js`：蓮華古城與新宿的石紋、裂紋、苔痕、積水，執行時以程式產生，低畫質自動關閉。
+- 惠惠放完大招趴倒時，第一人稱會自動拉到身後，起身前回到眼睛（`src/game/view.js` 的 `flopped`）；規則沒有改。
+- 改地圖外觀後要跑 `arena.py -- check` 與 `shinjuku.py -- check`，和舊版數字比較；碰撞資料不動。
+
 ## 內容
 - 角色：奶蛙、康神（部位傷害、手槍、閃光彈）、眼罩老師（id `jiyue`，引斥力格鬥家）、NiKo。地圖：蓮華古城、新宿（掩體可打碎、邊界封閉）。小地圖、碰撞箱顯示（H）、V 切換視角。
 - 介面規格與分工見 `CONTRACT-V2.md`，最後一節「眼罩老師改版」優先。

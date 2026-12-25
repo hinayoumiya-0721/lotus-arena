@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import animekit as ak
 import rigkit as rk
 from rigkit import R, Rig, frame_from, keys, smoothstep, srgb
 
@@ -33,6 +34,7 @@ SKIN = (248, 224, 210)
 HAIR_L = (242, 222, 200)
 HAIR_D = (212, 184, 158)
 HAIR_S = (188, 156, 134)
+HAIR_T = (236, 196, 160)                                                    # 髮尾暖金
 EYE_COL = (142, 98, 218)
 EYE_DARK = (68, 38, 128)
 LIP = (196, 122, 118)
@@ -210,11 +212,15 @@ class Build:
         self.name = name
         self.v, self.f, self.c, self.sm, self.w, self.k = [], [], [], [], [], []
 
-    def add(self, VF, color, weight, mirror=False, smooth=True, fix=True, ao=1.0):
+    def add(self, VF, color, weight, mirror=False, smooth=True, fix=True, vcol=None, ao=1.0):
         V, F = np.asarray(VF[0], float), VF[1]
         if fix:
             F = orient(V, F)
-        fc = [[lin(color(i, V[list(f)].mean(0)) if callable(color) else color)] * len(f) for i, f in enumerate(F)]
+        if vcol is not None:                                       # 每頂點顏色
+            vc = [lin(c) for c in vcol]
+            fc = [[vc[i] for i in f] for f in F]
+        else:
+            fc = [[lin(color(i, V[list(f)].mean(0)) if callable(color) else color)] * len(f) for i, f in enumerate(F)]
         w = weight(V) if callable(weight) else {weight: np.ones(len(V))}
         w = {k: np.broadcast_to(a, (len(V),)) for k, a in w.items()}
         self._push(V, F, fc, w, smooth, ao)
@@ -422,13 +428,13 @@ FRONT = (0, 1, 0)
 
 # 脖子與黑色領環＋金色吊墜
 NECK = [(1.315, 0.010, 0.043), (1.350, 0.006, 0.039), (1.395, 0.002, 0.039), (1.435, 0.002, 0.041)]
-body.add(loft([sring((0, y, z), (1, 0, 0), (0, -1, 0), r, r * 1.02, 10, 2.0) for z, y, r in NECK]), SKIN, w_neck, ao=0.75)
-body.add(loft([sring((0, 0.006, z), (1, 0, 0), (0, -1, 0), r, r * 1.04, 12, 2.1) for z, r in ((1.315, 0.068), (1.338, 0.056), (1.366, 0.046), (1.382, 0.045))]),
-         lambda i, c: GOLD if i >= 24 else CHOKER, 'neck', ao=0.45)
+body.add(loft([sring((0, y, z), (1, 0, 0), (0, -1, 0), r, r * 1.02, 16, 2.0) for z, y, r in NECK]), SKIN, w_neck, ao=0.75)
+body.add(loft([sring((0, 0.006, z), (1, 0, 0), (0, -1, 0), r, r * 1.04, 20, 2.1) for z, r in ((1.315, 0.068), (1.338, 0.056), (1.366, 0.0455), (1.374, 0.0450))]),
+         lambda i, c: GOLD if i // 20 == 2 else CHOKER, 'neck', ao=0.45)
 body.add(sphere((0, -0.050, 1.320), 0.009, 6, 4), GOLD, 'chest', ao=0.25)
 
 # 上身（胸衣灰白＋束腰棕褐＋肩領深黑）
-N_T = 18
+N_T = 30
 TORSO = [
     (0.880, 0.118, 0.088, 0.094), (0.935, 0.106, 0.080, 0.086), (0.995, 0.098, 0.075, 0.082),
     (1.060, 0.104, 0.082, 0.086), (1.135, 0.120, 0.094, 0.092), (1.205, 0.128, 0.094, 0.094),
@@ -451,14 +457,30 @@ def torso_col(i, c):
 body.add((TV, TF), torso_col, w_torso, ao=0.65)
 TT = bvh_of((TV, TF))
 
-# 胸前深色直紋褶飾與金扣
-body.add(ribbon(TT, [(0, 0, 1.09), (0, 0, 1.28)], FRONT, 0.022, 0.004, 0.018), CHOKER, w_torso, fix=False, ao=0.35)
-for sx in (-0.046, 0.046):
-    body.add(ribbon(TT, [(sx, 0, 1.10), (sx * 1.1, 0, 1.27)], FRONT, 0.007, 0.003, 0.018), GOLD, w_torso, fix=False, ao=0.3)
-# 束腰雙金扣皮帶
-for zb in (0.975, 1.025):
-    body.add(ribbon(TT, [(-0.072, 0, zb), (0.072, 0, zb)], FRONT, 0.011, 0.005, 0.020), CORSET_D, 'spine', fix=False, ao=0.35)
-    body.add(box_vf((0.0, -0.088, zb), 0.026, 0.010, 0.018), GOLD, 'spine', ao=0.25)
+# 胸前：黑色荷葉門襟、金釦、細金線；束腰交叉綁繩與金扣皮帶
+body.add(ribbon(TT, [(0, 0, 1.095), (0, 0, 1.262)], FRONT, 0.030, 0.0035, 0.012), CHOKER, w_torso, fix=False, ao=0.35)
+for sx in (-0.021, 0.021):
+    body.add(ribbon(TT, [(sx + 0.003 * (-1) ** i, 0, z) for i, z in enumerate(np.linspace(1.095, 1.262, 12))], FRONT, 0.008, 0.0060, 0.010), DRESS, w_torso, fix=False, ao=0.3)
+for z in np.linspace(1.115, 1.245, 5):
+    body.add(sphere((0, cast(TT, (0, -0.4, z), FRONT)[0][1] - 0.006, z), 0.0052, 8, 5), GOLD, w_torso, ao=0.2)
+for sx in (-0.052, 0.052):
+    body.add(ribbon(TT, [(sx, 0, 1.098), (sx * 1.12, 0, 1.258)], FRONT, 0.0035, 0.0025, 0.012), GOLD, w_torso, fix=False, ao=0.3)
+    body.add(ribbon(TT, [(sx * 1.45, 0, 1.098), (sx * 1.60, 0, 1.250)], FRONT, 0.0030, 0.0025, 0.012), (150, 140, 142), w_torso, fix=False, ao=0.3)
+body.add(loft([sring((0, 0, z), (1, 0, 0), (0, -1, 0), hw + 0.004, yf + 0.004, N_T, 2.2, 0, yb + 0.004) for z, hw, yf, yb in ((1.076, 0.1070, 0.0845, 0.0872), (1.090, 0.1100, 0.0868, 0.0882))], False, False), GOLD, w_torso, ao=0.35)
+for a, b in zip(np.linspace(0.905, 1.045, 7)[:-1], np.linspace(0.905, 1.045, 7)[1:]):
+    for sg in (1, -1):
+        body.add(ribbon(TT, [(-0.020 * sg, 0, a), (0.020 * sg, 0, b)], FRONT, 0.0042, 0.0035, 0.012), GOLD, w_torso, fix=False, ao=0.3)
+for sx in (-0.024, 0.024, -0.062, 0.062):
+    body.add(ribbon(TT, [(sx, 0, 0.900), (sx * 1.04, 0, 1.068)], FRONT, 0.0050, 0.0025, 0.012), CORSET_D, w_torso, fix=False, ao=0.35)
+body.add(loft([sring((0, 0, z), (1, 0, 0), (0, -1, 0), hw, yf, N_T, 2.2, 0, yb) for z, hw, yf, yb in ((0.884, 0.121, 0.091, 0.097), (0.886, 0.126, 0.096, 0.102), (0.908, 0.121, 0.092, 0.098), (0.909, 0.114, 0.086, 0.092))], False, False), DRESS_D, 'hips', ao=0.4)
+for sx in (-0.050, 0.050):
+    body.add(box_vf((sx, -0.090, 0.897), 0.020, 0.010, 0.022), GOLD, 'hips', ao=0.25)
+# 胸口黑色蝴蝶結與暗紅寶石
+BW = np.array([0.0, -0.092, 1.272])
+for sg in (1, -1):
+    body.add(loft([sring(BW + (sg * x, y, z), (0, 0, 1), (0, 1, 0), h, 0.006, 8) for x, y, z, h in ((0.003, 0, 0, 0.007), (0.018, -0.006, 0.003, 0.017), (0.036, 0.002, 0.005, 0.021), (0.043, 0.008, 0.005, 0.014))]), DRESS_D, 'chest', ao=0.3)
+    body.add(loft([sring(BW + (sg * x, y, z), (1, 0, 0), (0, 1, 0), h, 0.003, 6) for x, y, z, h in ((0.004, 0, -0.004, 0.005), (0.014, -0.004, -0.030, 0.009), (0.020, -0.002, -0.056, 0.012))]), DRESS, 'chest', ao=0.3)
+body.add(sphere(BW + (0, -0.006, 0), 0.0100, 10, 7), CRIMSON, 'chest', ao=0.15)
 
 # 黑色短褲（高開衩前片底下乾淨俐落）
 PELV = [(0.880, 0.114, 0.086, 0.092), (0.800, 0.122, 0.088, 0.096), (0.720, 0.116, 0.084, 0.092)]
@@ -468,62 +490,63 @@ for sg, bone in ((1, 'thigh_L'), (-1, 'thigh_R')):
     body.add(loft(sh_r), DRESS, bone, ao=0.45)
 
 # 低面數片狀高-低燕尾哥德裙擺（前短露腿與短褲、後長垂至膝後；暗紅內襯＋金邊！）
-def skirt_layer(z_top, z_front, z_back, r0, r1, n_seg=18, edge_col=GOLD, inner_col=CRIMSON, outer_col=DRESS, a_start=36, a_end=324):
-    angs = np.linspace(math.radians(a_start), math.radians(a_end), n_seg)
-    outer_r, inner_r = [], []
-    rows = 4
-    for ri in range(rows):
-        t = ri / (rows - 1)
+def skirt_layer(z_top, z_front, z_back, r0, r1, pleats, a_start, a_end, outer_col, inner_col, edge_col, edge_h=0.014, amp=0.016, inset=0.0):
+    """百褶裙片：褶深隨高度變大，下擺與開口只留一道細邊"""
+    nj = int(round(pleats * (a_end - a_start) / 360)) * 4 + 1
+    angs = np.radians(np.linspace(a_start, a_end, nj))
+    full = a_end - a_start >= 359.9
+    ts = (0.0, 0.16, 0.36, 0.58, 0.80, None, 1.0)
+    outer, inner = [], []
+    for t0 in ts:
         ro, rin = [], []
         for j, a in enumerate(angs):
-            sa, ca = math.sin(a), math.cos(a)  # ca=+1 前, ca=-1 後
-            back_k = max(0.0, (1.0 - ca) * 0.5)
-            z_bot = z_front + (z_back - z_front) * (back_k ** 1.25)
-            z = z_top + (z_bot - z_top) * t
-            pleat = 0.014 * math.sin(j * 1.9) * t
-            rad = r0 + (r1 - r0) * (t ** 1.15) + pleat
-            hw, yf, yb = rad * 1.04, rad * 0.80, rad * 0.96
-            x = sa * hw
-            y = -ca * (yf if ca > 0 else yb)
+            sa, ca = math.sin(a), math.cos(a)
+            zb = z_front + (z_back - z_front) * (max(0.0, (1.0 - ca) * 0.5) ** 1.25)
+            t = 1 - edge_h / (z_top - zb) if t0 is None else t0
+            saw = (0.0, 0.85, 1.0, 0.30)[j % 4]                      # 褶：緩升急落
+            rad = r0 + (r1 - r0) * (t ** 1.12) - inset + amp * (saw - 0.5) * min(1, t * 1.5)
+            x, y = sa * rad * 1.04, -ca * rad * (0.80 if ca > 0 else 0.96)
+            z = z_top + (zb - z_top) * t + 0.004 * saw * t
             ro.append((x, y, z))
-            rin.append((x * 0.93, y * 0.91 + (0.004 if ca > 0 else -0.004), z + 0.004))
-        outer_r.append(ro)
-        inner_r.append(rin)
-    V = np.array([q for r in outer_r for q in r] + [q for r in inner_r for q in r], float)
-    n_o = rows * n_seg
+            k = 1 - 0.0045 / math.hypot(x, y)
+            rin.append((x * k, y * k, z + 0.001))
+        outer.append(ro)
+        inner.append(rin)
+    V = np.array([q for r in outer for q in r] + [q for r in inner for q in r], float)
+    no, rows = len(ts) * nj, len(ts)
     F, fc = [], []
+    shade = lambda c, j: tuple(np.array(c) * (1.0, 1.10, 0.92, 0.72)[j % 4])
     for i in range(rows - 1):
-        for j in range(n_seg - 1):
-            a = i * n_seg + j
-            b, c, d = a + 1, a + n_seg + 1, a + n_seg
-            edge = (i == rows - 2 or j == 0 or j == n_seg - 2)
-            F.append((a, d, c, b))
-            fc.append(edge_col if edge else outer_col)
-            ai, bi, ci, di = n_o + a, n_o + b, n_o + c, n_o + d
-            F.append((ai, bi, ci, di))
-            fc.append(edge_col if edge else inner_col)
-    for j in range(n_seg - 1):
-        a = (rows - 1) * n_seg + j
-        F.append((a, a + 1, n_o + a + 1, n_o + a))
+        for j in range(nj - 1):
+            a = i * nj + j
+            edge = i == rows - 2 or (not full and j in (0, nj - 2))
+            F.append((a, a + nj, a + nj + 1, a + 1))
+            fc.append(edge_col if edge else shade(outer_col, j))
+            b = no + a
+            F.append((b, b + 1, b + nj + 1, b + nj))
+            fc.append(edge_col if edge else shade(inner_col, j))
+    a0 = (rows - 1) * nj
+    for j in range(nj - 1):
+        F.append((a0 + j, no + a0 + j, no + a0 + j + 1, a0 + j + 1))
         fc.append(edge_col)
-    for i in range(rows - 1):
-        for j in (0, n_seg - 1):
-            a = i * n_seg + j
-            b = a + n_seg
-            F.append((a, b, n_o + b, n_o + a) if j == 0 else (a, n_o + a, n_o + b, b))
-            fc.append(edge_col)
+    if not full:
+        for i in range(rows - 1):
+            for j in (0, nj - 1):
+                a, b = i * nj + j, i * nj + j + nj
+                F.append((a, no + a, no + b, b) if j == 0 else (a, b, no + b, no + a))
+                fc.append(edge_col)
     return V, F, fc
 
 
-# 外層長燕尾（前兩側開衩，背面垂至膝蓋上方）
-SV1, SF1, SFC1 = skirt_layer(0.895, 0.720, 0.430, 0.126, 0.255, n_seg=18, edge_col=GOLD, inner_col=CRIMSON, outer_col=DRESS, a_start=42, a_end=318)
-body.add((SV1, SF1), lambda i, c: SFC1[i], w_skirt, fix=False, ao=0.58)
-# 上層荷葉褶裙（360度覆蓋腰臀，俏麗立體）
-SV2, SF2, SFC2 = skirt_layer(0.905, 0.735, 0.695, 0.126, 0.228, n_seg=20, edge_col=CRIMSON, inner_col=CRIMSON, outer_col=DRESS, a_start=0, a_end=360)
-body.add((SV2, SF2), lambda i, c: SFC2[i], w_skirt, fix=False, ao=0.58)
+for q in (dict(z_top=0.892, z_front=0.700, z_back=0.420, r0=0.124, r1=0.262, pleats=18, a_start=42, a_end=318, outer_col=(74, 20, 32), inner_col=CRIMSON, edge_col=GOLD, edge_h=0.012, amp=0.020),      # 長燕尾
+          dict(z_top=0.900, z_front=0.722, z_back=0.640, r0=0.126, r1=0.236, pleats=18, a_start=0, a_end=360, outer_col=CRIMSON, inner_col=(84, 16, 26), edge_col=GOLD, edge_h=0.007),                       # 暗紅荷葉層
+          dict(z_top=0.905, z_front=0.758, z_back=0.690, r0=0.129, r1=0.232, pleats=18, a_start=0, a_end=360, outer_col=DRESS, inner_col=DRESS_D, edge_col=GOLD, edge_h=0.007)):                           # 黑色上層
+    V_, F_, C_ = skirt_layer(**q)
+    body.add((V_, F_), lambda i, c, C_=C_: C_[i], w_skirt, fix=False, ao=0.58)
+
 
 # 腿部：修長大腿 + 黑白條紋過膝襪 + 黑色高跟短靴
-N_L = 10
+N_L = 16
 LEG = [(0.840, 0.056, 0.064), (0.760, 0.064, 0.070), (0.680, 0.062, 0.067), (0.580, 0.054, 0.059),
        (0.495, 0.047, 0.051), (0.455, 0.045, 0.049), (0.370, 0.046, 0.050), (0.285, 0.041, 0.045),
        (0.210, 0.036, 0.040), (0.145, 0.033, 0.037), (0.095, 0.033, 0.036), (0.055, 0.031, 0.034)]
@@ -542,9 +565,7 @@ def leg_color(i, c):
         return SKIN
     if z > 0.565:
         return STRIPE
-    # 條紋過膝襪：正面與側邊清晰的深淺直條
-    ang = math.atan2(c[1] - 0.008, abs(c[0]) - 0.088)
-    return STRIPE if (abs(ang - math.pi / 2) < 0.28 or abs(ang + math.pi / 2) < 0.28) else SOCK
+    return STRIPE if i % N_L % 2 == 0 else SOCK                    # 條紋過膝襪：深淺直條
 
 
 LV, LF = loft([sring(leg_c(z), (1, 0, 0), (0, -1, 0), rx, ry, N_L, 2.05) for z, rx, ry in LEG])
@@ -593,14 +614,17 @@ body.add(box_vf(foot([(0, 0.044, 0.018)])[0], 0.038, 0.036, 0.036, ZS), GOLD, 'f
 arms_b = Build('U_Arms')
 
 
-def arm_ring(s, r, n=10, flat=1.0, p=2.0):
+N_A = 16
+
+
+def arm_ring(s, r, n=N_A, flat=1.0, p=2.0):
     return sring(S + AD * s, AT, AN, r * flat, r, n, p)
 
 
 SLV = [(-0.036, 0.020), (-0.010, 0.044), (0.040, 0.056), (0.095, 0.052), (0.140, 0.036),
        (0.240, 0.034), (0.340, 0.035), (0.405, 0.048), (0.432, 0.058), (0.436, 0.044), (0.400, 0.032)]
-arms_b.add(loft([arm_ring(s, r, 10) for s, r in SLV]),
-           lambda i, c: CRIMSON if i // 10 in (8, 9) else (GOLD if i // 10 == 7 else DRESS), w_arm, mirror=True, ao=0.6)
+arms_b.add(loft([arm_ring(s, r, N_A) for s, r in SLV]),
+           lambda i, c: CRIMSON if i // N_A in (8, 9) else (GOLD if i // N_A == 7 else DRESS), w_arm, mirror=True, ao=0.6)
 ARM = [(0.395, 0.027), (0.450, 0.024), (0.478, 0.022)]
 arms_b.add(loft([arm_ring(s, r, 8, 1.04) for s, r in ARM]), SKIN, w_arm, mirror=True, ao=0.6)
 
@@ -650,110 +674,45 @@ thumb()
 
 # ============================================================ U_Head：紫羅蘭眼瞳 + 淺金微捲長髮
 head = Build('U_Head')
-N_H = 20
-HEAD = [
-    (1.380, 0.026, 0.072, -0.024, 2.0), (1.396, 0.056, 0.092, 0.012, 2.2), (1.425, 0.078, 0.100, 0.056, 2.3),
-    (1.462, 0.090, 0.102, 0.088, 2.3), (1.498, 0.092, 0.100, 0.098, 2.3), (1.530, 0.088, 0.096, 0.100, 2.25),
-    (1.558, 0.078, 0.084, 0.090, 2.2), (1.582, 0.054, 0.062, 0.066, 2.1), (1.594, 0.025, 0.030, 0.032, 2.0),
-]
+kit = ak.Kit(head, loft, sring, decal, ribbon, bvh_of, 0.064, SKIN, HAIR_L, HAIR_D, HAIR_T)
+FT = kit.face()
+kit.eyes((78, 44, 142), EYE_COL, (186, 146, 246), (228, 206, 255), (44, 24, 88), (92, 62, 72), HAIR_S, (188, 92, 104), 0.0015)
+for sg in (1, -1):                                                 # 耳朵
+    EC = np.array([sg * 0.0865, 0.012, 1.452])
+    e_o, e_y, e_z = np.array([sg * 0.94, 0.30, 0]), np.array([-sg * 0.30, 0.94, 0]), np.array([0, 0.12, 0.99])
+    head.add(loft([EC + e_o * o + (np.cos(np.arange(10) * math.pi / 5) * ry)[:, None] * e_y + (np.sin(np.arange(10) * math.pi / 5) * rz)[:, None] * e_z
+                   for o, ry, rz in ((-0.010, 0.010, 0.018), (0.006, 0.0140, 0.0235), (0.0105, 0.0125, 0.0215), (0.0060, 0.0065, 0.0130))]), SKIN, 'head', ao=0.35)
 
-
-def hring(z, hw, yf, yb, p, n=N_H):
-    a = 2 * np.pi * np.arange(n) / n
-    ca, sa = np.cos(a), np.sin(a)
-    x = np.sign(ca) * np.abs(ca) ** (2 / p) * hw
-    yc = max(0.0, -yb)
-    f = np.abs(sa) ** (2 / p)
-    y = np.where(sa >= 0, -yc - f * (yf - yc), -yc + f * (yb + yc))
-    return np.stack([x, y, np.full(n, z)], 1)
-
-
-HV, HF = loft([hring(*r) for r in HEAD])
-head.add((HV, HF), SKIN, 'head', ao=0.78)
-FT = bvh_of((HV, HF))
-
-
-def fdecal(pts, off, col, mirror=False):
-    head.add(decal(FT, pts, [tuple(range(len(pts)))], FRONT, off, 0.018, 0.018), col, 'head', mirror=mirror, fix=False, ao=0.22)
-
-
-def circ(cx, cz, rx, rz, n):
-    return [(cx + rx * math.cos(a), cz + rz * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
-
-
-# 紫羅蘭大眼 + 高光 + 從容淺笑
-EX, EZ = 0.037, 1.470
-fdecal(circ(EX, EZ, 0.022, 0.024, 10), 0.0012, (250, 248, 252), mirror=True)
-fdecal(circ(EX, EZ - 0.001, 0.0145, 0.0185, 10), 0.0018, EYE_COL, mirror=True)
-fdecal(circ(EX, EZ - 0.002, 0.0065, 0.0085, 8), 0.0024, EYE_DARK, mirror=True)
-fdecal(circ(EX + 0.005, EZ + 0.006, 0.0046, 0.0046, 6), 0.0029, (255, 255, 255), mirror=True)
-head.add(ribbon(FT, [(EX - 0.023, 0, EZ + 0.014), (EX, 0, EZ + 0.024), (EX + 0.023, 0, EZ + 0.011)], FRONT, 0.006, 0.0026, 0.012, False), HAIR_S, 'head', mirror=True, fix=False, ao=0.2)
-head.add(ribbon(FT, [(-0.015, 0, 1.420), (0.0, 0, 1.415), (0.015, 0, 1.420)], FRONT, 0.0024, 0.002, 0.012, False), LIP, 'head', fix=False, ao=0.3)
 # 暗紅耳墜
-head.add(sphere((0.094, 0.006, 1.430), 0.008, 6, 4), CRIMSON, 'head', mirror=True, ao=0.25)
+head.add(sphere((0.0955, 0.002, 1.424), 0.0042, 8, 5), GOLD, 'head', mirror=True, ao=0.2)
+head.add(sphere((0.0955, 0.002, 1.409), 0.0078, 10, 6), CRIMSON, 'head', mirror=True, ao=0.2)
 
-# 頭頂金色髮殼
-cap_rings = [sring((0, 0.010, z), (1, 0, 0), (0, -1, 0), hw, yf, 18, 2.2, 0, yb) for z, hw, yf, yb in
-             [(1.480, 0.106, 0.104, 0.120), (1.540, 0.104, 0.104, 0.118), (1.585, 0.088, 0.088, 0.096), (1.610, 0.050, 0.054, 0.058)]]
-head.add(loft(cap_rings, False, True), HAIR_L, 'head', ao=0.58)
-
-# 前額微斜柔順瀏海（髮根收進髮殼內側自然順流）
-for x, dx, ln, rx in [(-0.064, -0.012, 0.125, 0.019), (-0.036, -0.005, 0.110, 0.019), (-0.010, 0.002, 0.102, 0.018),
-                      (0.016, 0.005, 0.105, 0.019), (0.044, 0.009, 0.114, 0.019), (0.068, 0.013, 0.126, 0.018)]:
-    head.add(spike((x, -0.068, 1.560), (dx, -0.34, -0.94), ln, rx, 0.014, (dx * 0.4, 0.020, 0.0), 4), HAIR_L if abs(x) < 0.042 else HAIR_D, 'head', ao=0.45)
-
-# 兩側貼臉微捲鬢髮（垂至鎖骨，髮根收進太陽穴）
-for sg in (1, -1):
-    head.add(spike((sg * 0.084, -0.032, 1.515), (sg * 0.14, -0.10, -0.98), 0.250, 0.022, 0.018, (-sg * 0.028, -0.012, 0.0), 5), HAIR_L, 'head', ao=0.45)
-    head.add(spike((sg * 0.088, 0.018, 1.495), (sg * 0.18, 0.04, -0.98), 0.280, 0.025, 0.020, (-sg * 0.022, 0.018, 0.0), 5), HAIR_D, 'head', ao=0.48)
-
-# 背後微捲長髮（從後腦自然垂落至腰間，綁部分到 neck/chest 避免抬頭穿模）
+# 淺金微捲長髮：髮殼、瀏海、垂到胸前的鬢髮、披到腰上的後髮
 def w_hair_back(V):
     z = V[:, 2]
     k = smoothstep(1.18, 1.46, z)
     return {'head': k, 'chest': (1 - k) * 0.72, 'spine': (1 - k) * 0.28}
 
 
-BACK_HAIR = [
-    (1.535, 0.112, 0.114),
-    (1.445, 0.122, 0.128),
-    (1.345, 0.132, 0.136),
-    (1.240, 0.144, 0.142),
-    (1.135, 0.156, 0.148),
-    (1.040, 0.140, 0.138),
-]
-N_BH = 11
-angs_bh = np.linspace(math.radians(98), math.radians(262), N_BH)
-b_outer, b_inner = [], []
-for ri, (z, hw, yb) in enumerate(BACK_HAIR):
-    ro, rin = [], []
-    wave = 0.012 * math.sin(ri * 1.45)
-    for j, a in enumerate(angs_bh):
-        sa, ca = math.sin(a), math.cos(a)
-        x = sa * hw
-        y = -ca * yb + wave + 0.008 * math.sin(j * 1.8)
-        ro.append((x, y, z))
-        rin.append((x * 0.92, y - 0.018, z))
-    b_outer.append(ro)
-    b_inner.append(rin)
-BV = np.array([q for r in b_outer for q in r] + [q for r in b_inner for q in r], float)
-no_b = len(BACK_HAIR) * N_BH
-BF = []
-for i in range(len(BACK_HAIR) - 1):
-    for j in range(N_BH - 1):
-        a = i * N_BH + j
-        BF.append((a, a + 1, a + N_BH + 1, a + N_BH))
-        ai = no_b + a
-        BF.append((ai, ai + N_BH, ai + N_BH + 1, ai + 1))
-for j in range(N_BH - 1):
-    a = (len(BACK_HAIR) - 1) * N_BH + j
-    BF.append((a, a + 1, no_b + a + 1, no_b + a))
-for i in range(len(BACK_HAIR) - 1):
-    for j in (0, N_BH - 1):
-        a = i * N_BH + j
-        b = a + N_BH
-        BF.append((a, b, no_b + b, no_b + a) if j == 0 else (a, no_b + a, no_b + b, b))
-head.add((BV, BF), lambda i, c: HAIR_L if c[2] > 1.32 else HAIR_D, w_hair_back, fix=False, ao=0.52)
+def w_side(V):
+    a = 1 - smoothstep(1.24, 1.42, V[:, 2])
+    return {'head': 1 - a, 'chest': a}
+
+
+kit.cap()
+for q in ((-0.090, 1.362, -0.010, 0.0200, 0.25), (-0.068, 1.396, 0.010, 0.0215, 0.0), (-0.046, 1.410, 0.012, 0.0190, 0.22), (-0.022, 1.398, 0.018, 0.0190, 0.05), (0.004, 1.414, 0.020, 0.0170, 0.28),
+          (0.026, 1.408, 0.016, 0.0185, 0.0), (0.048, 1.402, 0.012, 0.0195, 0.20), (0.070, 1.388, 0.008, 0.0215, 0.05), (0.090, 1.358, 0.010, 0.0200, 0.25), (-0.034, 1.420, 0.016, 0.0095, 0.10), (0.014, 1.402, 0.024, 0.0090, 0.0)):
+    kit.bang(*q)
+for sg in (1, -1):
+    kit.lock([(sg * 0.040, -0.034, 1.598), (sg * 0.088, -0.054, 1.545), (sg * 0.106, -0.064, 1.462), (sg * 0.102, -0.074, 1.370), (sg * 0.114, -0.092, 1.285), (sg * 0.098, -0.110, 1.205), (sg * 0.114, -0.104, 1.130)], 0.0195, 0.02, w_side, 0.55, 8, 16)
+    kit.lock([(sg * 0.050, -0.020, 1.596), (sg * 0.096, -0.034, 1.535), (sg * 0.113, -0.040, 1.452), (sg * 0.119, -0.044, 1.350), (sg * 0.134, -0.066, 1.255), (sg * 0.120, -0.094, 1.180)], 0.0130, 0.28, w_side, 0.55, 6, 12)
+    kit.lock([(sg * 0.036, 0.006, 1.596), (sg * 0.094, 0.008, 1.535), (sg * 0.117, 0.012, 1.442), (sg * 0.124, 0.050, 1.330), (sg * 0.152, 0.092, 1.225), (sg * 0.132, 0.118, 1.125), (sg * 0.158, 0.120, 1.035)], 0.0280, 0.15, w_hair_back, 0.5, 8, 16)
+    kit.lock([(sg * 0.040, 0.030, 1.596), (sg * 0.096, 0.044, 1.530), (sg * 0.126, 0.052, 1.432), (sg * 0.142, 0.096, 1.320), (sg * 0.176, 0.112, 1.220), (sg * 0.160, 0.136, 1.130), (sg * 0.188, 0.130, 1.075)], 0.0165, 0.30, w_hair_back, 0.55, 6)
+for x, r, k, z1, w in ((0.0, 0.049, 0.0, 0.985, 0.016), (0.040, 0.039, 0.18, 1.015, 0.014), (-0.042, 0.039, 0.14, 1.000, 0.017), (0.078, 0.038, 0.02, 1.040, 0.017), (-0.078, 0.038, 0.05, 1.025, 0.015), (0.112, 0.032, 0.20, 1.075, 0.013), (-0.112, 0.032, 0.18, 1.060, 0.016)):
+    y = -0.28 * max(0, abs(x) - 0.03)
+    kit.lock([(x * 0.45, 0.036, 1.600), (x * 0.86, 0.108 + y, 1.545), (x, 0.138 + y, 1.452), (x * 1.08 + w * 0.3, 0.142 + y, 1.340), (x * 1.14 - w, 0.150 + y, 1.235), (x * 1.18 + w, 0.152 + y, 1.130), (x * 1.20 - w * 0.4, 0.144 + y, z1)], r, k, w_hair_back, 0.56, 8, 18)
+for x, w, z1, r in ((0.022, 0.018, 1.075, 0.018), (-0.020, 0.021, 1.050, 0.018), (0.064, 0.015, 1.110, 0.016), (-0.062, 0.020, 1.120, 0.016)):
+    kit.lock([(x * 0.6, 0.050, 1.602), (x * 0.9, 0.126, 1.542), (x * 1.3, 0.162, 1.412), (x * 1.4 - w * 0.4, 0.168, 1.300), (x * 1.5 + w, 0.178, 1.190), (x * 1.5 - w * 0.5, 0.172, z1)], r, 0.0, w_hair_back, 0.55, 6, 14, tip=0.5)
 
 # ============================================================ U_Guitar：黑金 Offset 電吉他（對照三視圖 Jazzmaster/Jaguar）
 guitar_b = Build('U_Guitar')
@@ -767,6 +726,18 @@ G_POLY = [
     (0.038, 0.115), (-0.038, 0.115), (-0.056, 0.175), (-0.118, 0.160),
     (-0.148, 0.050), (-0.105, -0.045), (-0.162, -0.135),
 ]
+def rounded(P, k=4):
+    """把控制點折線變成平滑的封閉曲線"""
+    P, n = np.array(P, float), len(P)
+    out = []
+    for i in range(n):
+        a, b, c, d = P[i - 1], P[i], P[(i + 1) % n], P[(i + 2) % n]
+        for t in np.arange(k) / k:
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
+    return out
+
+
+G_POLY = rounded(G_POLY)
 guitar_b.add(extrude_poly(G_POLY, -0.022, 0.022), lambda i, c: GUITAR_TRIM if i < 2 and False else GUITAR_BODY, 'guitar', ao=0.45)
 # 暗紫電音邊線
 G_EDGE = [(x * 1.03, z * 1.02) for x, z in G_POLY]
@@ -777,6 +748,7 @@ PG_POLY = [
     (-0.052, -0.105), (0.065, -0.115), (0.120, -0.045), (0.082, 0.065),
     (0.052, 0.130), (-0.028, 0.110), (-0.065, 0.025),
 ]
+PG_POLY = rounded(PG_POLY, 3)
 guitar_b.add(extrude_poly(PG_POLY, -0.026, -0.021), GUITAR_GOLD, 'guitar', ao=0.3)
 
 # 金色琴橋、雙拾音器、旋鈕

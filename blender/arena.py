@@ -582,6 +582,22 @@ class Green:
         k = np.stack([c * .5, c * .5, np.clip(c * 1.25, 0, 1)], 1).reshape(-1, 3)
         self.g.add(v, np.arange(3 * n).reshape(-1, 3), k, dirt=0)
 
+    def lawn(self, p, s=.24, n=9, dry=.12, spread=.10):
+        """草叢：每片葉子兩段彎曲，一叢高低錯落"""
+        p = np.asarray(p, float)
+        a = rng.uniform(0, 2 * math.pi, n)
+        d = np.stack([np.cos(a), 0 * a, np.sin(a)], 1)
+        w = np.stack([-np.sin(a), 0 * a, np.cos(a)], 1) * rng.uniform(.006, .011, (n, 1))
+        L = s * rng.uniform(.45, 1.2, (n, 1))
+        base = p + d * spread * np.sqrt(rng.random((n, 1)))
+        lean = rng.uniform(.10, .42, (n, 1))
+        mid, tip = base + d * L * lean * .3 + UP * L * .62, base + d * L * lean + UP * L
+        c = np.where(rng.random((n, 1)) < dry, C(184, 170, 92), mix(C(92, 130, 52), C(134, 158, 70), rng.random((n, 1)))) * rng.uniform(.85, 1.12, (n, 1))
+        v = np.stack([base - w, base + w, mid + w * .8, mid - w * .8, tip], 1).reshape(-1, 3)
+        k = np.stack([c * .45, c * .45, c * .95, c * .95, np.clip(c * 1.3, 0, 1)], 1).reshape(-1, 3)
+        q = np.arange(n)[:, None] * 5
+        self.g.add(v, np.vstack([q + [0, 1, 2, 3], q + [3, 2, 4, -1]]), k, dirt=0)
+
     def moss(self, p, r=.12, h=.022, n=6, nrm=UP):
         a = np.sort(rng.uniform(0, 2 * math.pi, n)) * .3 + np.arange(n) * 2 * math.pi / n * .7 + rng.uniform(0, 6)
         rr = r * rng.uniform(.65, 1.2, n)
@@ -1300,7 +1316,7 @@ def cyl_map(cx, cz, ang, y0, rf):
 
 
 def build_pillars(g, metal, gr):
-    N = 12
+    N = 22
     for ci, c in enumerate(CYLS):
         if not c['kind'].startswith('pillar'):
             continue
@@ -1310,7 +1326,7 @@ def build_pillars(g, metal, gr):
         P, S, K, T = tone('plinth'), tone('sand'), tone('cap'), tone('tan')
         ring_out = lambda a, d=0.0: np.array([math.cos(a), d, math.sin(a)])
         # 柱礎半徑維持 <= 0.625 以貼合 r=0.60 碰撞
-        lathe(g, cx, cz, [(.625, -.03, P), (.625, .14, P), (.585, .18, P), (.568, .20, P * .95), (.572, .56, P * .95), (.618, .60, K), (.618, .68, K), (.578, .715, S)], n=N, rot=ph)
+        lathe(g, cx, cz, [(.625, -.03, P), (.625, .14, P), (.585, .18, P), (.568, .20, P * .95), (.572, .56, P * .95), (.618, .60, K), (.618, .68, K), (.578, .715, S)], n=N, rot=ph, vary=.014)
         for i in range(12):
             an = ph + i * 2 * math.pi / 12
             petal(g, cyl_map(cx, cz, an, .20, lambda b: 0 * b + .570), .35, .28, .036, *CARVE, out=ring_out(an), hb=.008, flat=True)
@@ -1319,13 +1335,13 @@ def build_pillars(g, metal, gr):
             s = tone('sand') if rng.random() < .78 else AGED[j % 3]
             r = .582 - .005 * j
             ph2 = ph + rng.uniform(-.04, .04)
-            lathe(g, cx, cz, [(r - .016, y0, s * .82), (r, y0 + .022, s), (r, y1, s * rng.uniform(.96, 1.03))], n=N, rot=ph2)
+            lathe(g, cx, cz, [(r - .016, y0, s * .82), (r, y0 + .022, s), (r, y1, s * rng.uniform(.96, 1.03))], n=N, rot=ph2, vary=.014)
             for _ in range(rng.integers(0, 2)):
                 n = ring_out(ph2 + (rng.integers(0, N) + .5) * 2 * math.pi / N)
                 crack(g, wall_frame(np.array([cx, (y0 + y1) / 2, cz]) + n * (r * math.cos(math.pi / N) + .004), n), 0, -.3, rng.uniform(-.12, .12), .5, h=.002, w=.018)
         if broken:
             a = ph + np.arange(N) * 2 * math.pi / N
-            yy = 2.53 + .05 * np.sin(a + 2) + rng.uniform(-.04, .04, N)
+            yy = 2.53 + .05 * np.sin(a + 2) + np.repeat(rng.uniform(-.05, .05, N // 2), 2)
             r = .565
             rim = np.stack([cx + r * np.cos(a), yy, cz + r * np.sin(a)], 1)
             low = np.stack([cx + r * np.cos(a), np.full(N, 2.44), cz + r * np.sin(a)], 1)
@@ -1337,15 +1353,15 @@ def build_pillars(g, metal, gr):
             g.add(v, [[i, (i + 1) % N, N + (i + 1) % N, N + i] for i in range(N)] + [[N + i, N + (i + 1) % N, 2 * N, -1] for i in range(N)], cc * 1.1, out=UP)
             continue
         # 中段：素雅暖砂岩腰帶 + 細銅綠線（無黑白鋸齒）
-        lathe(g, cx, cz, [(.565, 2.32, K * .92), (.618, 2.36, K), (.618, 2.44, K), (.582, 2.47, T * .95), (.582, 2.78, T * .95), (.618, 2.81, K), (.618, 2.89, K), (.565, 2.92, S)], n=N, rot=ph)
+        lathe(g, cx, cz, [(.565, 2.32, K * .92), (.618, 2.36, K), (.618, 2.44, K), (.582, 2.47, T * .95), (.582, 2.78, T * .95), (.618, 2.81, K), (.618, 2.89, K), (.565, 2.92, S)], n=N, rot=ph, vary=.014)
         lathe(metal, cx, cz, [(.590, 2.59, GOLD * .9), (.590, 2.66, GOLD * .9)], n=N, rot=ph)
         for j, (y0, y1) in enumerate(((2.92, 3.76), (3.76, 4.6))):
             s = tone('sand') if rng.random() < .78 else AGED[j % 3]
             r = .570 - .010 * j
-            lathe(g, cx, cz, [(r - .016, y0, s * .82), (r, y0 + .022, s), (r - .004, y1, s)], n=N, rot=ph + rng.uniform(-.04, .04))
+            lathe(g, cx, cz, [(r - .016, y0, s * .82), (r, y0 + .022, s), (r - .004, y1, s)], n=N, rot=ph + rng.uniform(-.04, .04), vary=.014)
         # 蓮花鐘形柱頭（高於碰撞檢測上限 3.5m）
         prof = lambda b: .52 + .38 * np.clip(np.asarray(b, float) / .8, 0, 1) ** 2.0
-        lathe(g, cx, cz, [(.52, 4.6, K * .88), (.615, 4.64, K), (.615, 4.70, K), (.52, 4.74, P)] + [(float(prof(b)), 4.74 + b, mix(P, C(68, 86, 76), b)) for b in (.3, .55, .8)], n=N, rot=ph)
+        lathe(g, cx, cz, [(.52, 4.6, K * .88), (.615, 4.64, K), (.615, 4.70, K), (.52, 4.74, P)] + [(float(prof(b)), 4.74 + b, mix(P, C(68, 86, 76), b)) for b in (.3, .55, .8)], n=N, rot=ph, vary=.014)
         for lay, (m, L, W, h, off, p0, p1) in enumerate(((12, .82, .44, .065, 0, *CARVE), (12, .52, .30, .095, .5, *CARVE2))):
             for i in range(m):
                 an = ph + (i + off) * 2 * math.pi / m
@@ -1603,11 +1619,15 @@ def build_greens(g, gr, stone):
             gr.blossom((q[0], rng.uniform(.08, .15), q[2]), UP, .045, white=True)
     # 草地上的草叢
     n = 0
-    while n < 430:
+    while n < 620:
         x, z = rng.uniform(-21.6, 21.6), rng.uniform(-14.6, 14.6)
         n += 1
         if on_floor(x, z, .2) and obst_dist(x, x, z, z) > .06 and rng.random() < grass_mask([[x, 0, z]])[0]:
-            gr.tuft((x, -.012, z), rng.uniform(.13, .30), 6, dry=.12)
+            gr.lawn((x, -.012, z), rng.uniform(.15, .30), int(rng.integers(9, 15)))
+            for _ in range(rng.integers(0, 3)):                  # 旁邊再長一小叢，看起來成片
+                q = (x + rng.uniform(-.5, .5), z + rng.uniform(-.5, .5))
+                if on_floor(*q, .2) and obst_dist(q[0], q[0], q[1], q[1]) > .06 and grass_mask([[q[0], 0, q[1]]])[0] > .35:
+                    gr.lawn((q[0], -.012, q[1]), rng.uniform(.10, .20), 6)
             if rng.random() < .12:
                 gr.blossom((x, rng.uniform(.12, .2), z), UP, .05, white=rng.random() < .6)
     great_roots(g, gr)
@@ -1826,7 +1846,7 @@ def giant_lotus(g, x, y, z, R, h):
 def far_tree(g, x, y, z, s, h):
     tube(g, [[x, y - .3, z], [x + s * .06, y + s * .5, z], [x - s * .03, y + s * 1.0, z + s * .05]], [s * .11, s * .07, s * .05], hz(C(124, 96, 70), h), n=5)
     for i, (dx, dy, dz, r) in enumerate(((0, 1.25, 0, .5), (.38, 1.02, .1, .36), (-.3, 1.0, .28, .34))):
-        blob(g, (x + dx * s, y + dy * s, z + dz * s), r * s, LEAFS[(i + int(abs(x))) % 4], sub=0 if i else 1, haze=h)
+        blob(g, (x + dx * s, y + dy * s, z + dz * s), r * s, LEAFS[(i + int(abs(x))) % 4], sub=1, haze=h)
 
 
 def far_arch(g, x, y, z, w, H, rot, h, keep=1.0):
@@ -1883,14 +1903,14 @@ def far_island(g, x, y, z, rx, rz, D, seed, seg=14):
 def mountain_cliff(g, x, y, z, rx, rz, h_base, seed, seg=18):
     """從谷底 (h_base) 拔起的翠綠山崖（取代倒錐浮石）"""
     h = haze_of((x, y, z))
-    seg = int(seg * 2.2)
+    seg = int(seg * 3.6)
     lv = [(y, 1.0, 1.06), (y - 1.2, 1.05, 1.0), (y - 3, 1.03, .90), (y - 5, 1.15, 1.0), (y - 8, 1.18, .84), (y - 12, 1.36, .94), (y - 18, 1.46, .76), (h_base, 1.85, .66)]
     rows = island(g, x, z, rx, rz, lv, seg=seg, seed=seed, pal='rock', haze=h, power=2.3, rough=.22)
     v = np.vstack([rows[0], [[x, y + .3, z]]])
     n = len(rows[0])
-    for i in range(0, n, 2):
+    for i in range(0, n, 3):
         q = np.asarray(rows[0][i], float)
-        blob(g, q + [0, .3, 0], rng.uniform(1.1, 2.3), LEAFS[rng.integers(4)], sub=0, haze=h, flat=.6)
+        blob(g, q + [0, .3, 0], rng.uniform(1.1, 2.3), LEAFS[rng.integers(4)], sub=1, haze=h, flat=.6)
     gc = hz(C(72, 112, 56), h)
     g.add(v, [[i, (i + 1) % n, n] for i in range(n)], np.vstack([np.tile(gc * .9, (n, 1)), [hz(C(96, 134, 64), h)]]), dirt=0, out=UP)
     return h
