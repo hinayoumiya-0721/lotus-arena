@@ -322,7 +322,7 @@ export function onEvent(e) {
     }
     case 'falling': audio.play('fall', { pos }); break;
     case 'ko': fx.shake(0.3); if (!mine) ui.toast('擊倒！血量已補滿'); break;
-    case 'respawn': a.root.visible = true; if (mine) { G.yaw = f.yaw; G.pitch = 0; } if (!f.boss) live.auras[e.f]?.set(false); break;
+    case 'respawn': a.root.visible = true; if (mine) { G.yaw = e.yaw; G.pitch = 0; } if (!f.boss) live.auras[e.f]?.set(false); break;
     case 'abyss': fx.abyss(V(e.pos.x, -12.5, e.pos.z)); live.actors[e.f].root.visible = false; break;
     case 'death':
       if (near) fx.shake(0.6);

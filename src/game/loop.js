@@ -53,14 +53,14 @@ export function frame(dt) {
   const m = G.match;
   if (G.role && (pingT -= dt) <= 0) { pingT = 0.5; ui.match.ping(online.net.ping || null); }
   if (G.role === 'guest') { guestStep(dt); present(dt, sdt, 1); phaseTick(dt); return; }
-  if (G.role && performance.now() - live.heardT > 600) live.remote = newInput();      // 對手的輸入斷了就先站著，不要一直往前跑
+  if (G.role) live.remotes.forEach((q, i) => { if (q.live && performance.now() - live.heard[i] > 600) live.remotes[i] = newInput(); });      // 對手的輸入斷了就先站著，不要一直往前跑
   G.acc += sdt; const sent = [];
   while (G.acc >= DT) {
     G.acc -= DT;
     playerIntent(intents[0]);
     for (const f of m.fighters) {
       const i = f.index; if (i === G.me) continue;
-      if (G.role) { if (live.remote.live) takeInput(live.remote, f, intents[i]); else Object.assign(intents[i], emptyIntent(), { yaw: f.yaw, pitch: f.pitch }); continue; }
+      if (G.people[i]) { if (live.remotes[i].live) takeInput(live.remotes[i], f, intents[i]); else Object.assign(intents[i], emptyIntent(), { yaw: f.yaw, pitch: f.pitch }); continue; }
       const a = m.frozen || m.over || f.dead ? null : G.brains[i]?.think(DT);
       if (a) Object.assign(intents[i], a); else Object.assign(intents[i], emptyIntent(), { yaw: f.yaw, pitch: f.pitch });
     }
