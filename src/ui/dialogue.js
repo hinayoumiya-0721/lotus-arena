@@ -1,0 +1,56 @@
+// 全角色台詞總表與對位彩蛋：純文字與純判斷，不碰畫面（tools/dialogue-test.mjs 會直接執行）
+// select 選角與開場、cast 開大或招牌技、win 勝利與擊殺、lose 敗北與陣亡、exhausted 魔力耗盡
+export const DIALOGUE_BANK = {
+  faker: { select: '一切道路，都通往我……順便不買造型。', cast: '切屏中，勿擾。', win: '這局我甚至沒怎麼掉血。', lose: '剛才只是在逛街，下一把認真。' },
+  jiyue: { select: '天上天下，唯我獨尊。……會贏喔。', cast: '41 秒即興『茈』，接好了。', win: '沒辦法，誰叫我最強呢。', lose: '……怎麼感覺腰涼涼的？（變 2.5 條）' },
+  slash_fighter: { select: '12 月 24 日，剛好拿你來熱身。', cast: '領域展開——伏魔御廚子！', win: '你很強，我這輩子都不會忘記你。', lose: '魔虛羅！魔虛羅快救我啊！！' },
+  niko: { select: '胸口印著法爾孔，心裡想著 Major。', cast: '先停穩，再開槍——喔喔喔！！', win: '喔喔喔喔喔！！尼科打飛科，zdjd？', lose: '喔……（拍桌）那三槍我明明瞄到了！' },
+  kangshen: { select: '別吵了，中門給我架死——打完這把我就開播！', cast: '大狙已鎖定，誰露頭誰死！', win: '康神開播了 真假的', lose: '這局不算，我先下班回家開播了……' },
+  donk: { select: '急停是什麼？能吃嗎？', cast: '滑步掃射！（對著麥克風大吼）', win: '別問為什麼跑打能中，問就是天賦。', lose: '蛤？我剛剛明明在移動中啊！' },
+  nailong: { select: '呱。（但充滿 145 血的壓迫感）', cast: '泰山壓頂——呱！！', win: '呱。（翻譯：在座各位都是菜雞）', lose: '呱……（漏氣聲）' },
+  arcane_mage: { select: '吾乃惠惠！紅魔族首屈一指的大魔法師！', cast: '黑より黒く……Explosion！！', win: '今日一發，心滿意足！', lose: '魔力耗盡……拜託誰來背我一下……', exhausted: '魔力耗盡……' },
+  iron_warrior: { select: '4700 血、329 護甲、201 魔抗，準備好了嗎？', cast: '全盛姿態！拆盾換攻！', win: '有控有位移有真傷，這就是卡桑帝。', lose: '納祖瑪的驕傲……今天先下班。' },
+  defense_dragon: { select: '您好！請問今天想怎麼被我拒答呢？', cast: 'Thinking... 您已達今日使用上限，請升級方案。', win: '總結來說是我贏了。需要幫您整理敗因清單嗎？', lose: '發生網路錯誤，請稍後重試。' },
+  // 旋律歌者本體保持中性；劉德華的台詞在 mods/andylau_mod.json，套用該外觀時才會用到下面的 andylau
+  melody_support: { select: '各位晚安，先讓我試個音。', cast: '最後一首，一起唱！', win: '謝謝大家，我們下次再見。', lose: '今晚的嗓子……不太行。' },
+  andylau: { select: '還沒過年我就先解凍來上班了。', cast: '我恭喜你發財！！（全場魅惑）', win: '這杯忘情水，算我請客。', lose: '大潤發還沒打烊，我先回去了。' },
+  // 三角初華：角色尚未併入，文本先預留；ID 出現在角色清單後會自動生效
+  misumi_uika: { select: '小心初華……我會一直看著你的喔。', cast: '復仇滾木——（cos 睦）！', win: '節奏跟不上的話，就先睡一下吧。', lose: '……弦斷掉了，小黃瓜也掉了。' },
+};
+
+// 哪個事件算「開大／招牌技」
+export const CAST_ON = { faker: 'wallStart', jiyue: 'tideStart', slash_fighter: 'shrineStart', niko: 'steady', kangshen: 'gesture', donk: 'slide', nailong: 'slamUp', arcane_mage: 'chantStart', iron_warrior: 'roar', melody_support: 'finaleStart', defense_dragon: 'think', misumi_uika: 'log' };
+
+// 對位彩蛋：on 為事件；by 出手的人、to 承受的人；who 由誰開口（預設出手的人）；when 為額外條件
+export const EGGS = [
+  { on: 'death', by: 'niko', to: 'faker', text: '喔喔喔！！尼科打飛科，這把算跨界奪冠吧？' },
+  { on: 'death', by: 'slash_fighter', to: 'jiyue', when: (e, c) => c.map === 'shinjuku', text: '恭喜，現在是 2.5 條悟了。' },
+  { on: 'hurt', by: 'arcane_mage', to: 'defense_dragon', who: 'to', when: (e, c, to) => e.kind === 'meteor' && !!e.block && !(to.hp <= 0), text: '抱歉，我無法協助您引爆本戰場。' },
+  { on: 'charm', by: 'melody_support', to: 'iron_warrior', when: (e, c) => !!c.andy, text: '4700 血？先來聽我唱完這首《恭喜發財》！' },
+  { on: 'hurt', by: 'misumi_uika', when: (e) => e.kind === 'log', text: '睦，幫我撞飛他！（滾木無語中）' },
+];
+
+/** 旋律歌者目前是不是劉德華外觀（看 Mod 的顯示名稱） */
+export const isAndy = (name) => /劉德華|刘德华/.test(name || '');
+/** 角色的預設台詞；表裡沒有的角色回傳空字串，不會出錯 */
+export const linesOf = (id) => ({ select: '', cast: '', win: '', lose: '', exhausted: '', ...(Object.hasOwn(DIALOGUE_BANK, id) ? DIALOGUE_BANK[id] : null) });
+/** 高張力台詞：字幕會放大震動 */
+export const isLoud = (s) => /喔喔喔|！！/.test(s);
+/** 字幕停留毫秒數（含淡出）：2.2～2.8 秒，越長的句子留越久 */
+export const holdMs = (s) => Math.min(2800, 2200 + Math.max(0, [...s].length - 10) * 50);
+
+/**
+ * 事件要不要說話。c：{ fighters, me, map, andy, near(f) }；1v1 時 near 一律為真。
+ * 回傳 { who: 說話者索引, key } 或 { who, text, egg: true }，rank 越大越優先；不用說話回傳 null
+ */
+export function lineFor(e, c) {
+  const f = c.fighters[e.f], by = c.fighters[e.by];
+  if (!f) return null;
+  if (by && by !== f) for (const g of EGGS) if (g.on === e.type && g.by === by.id && (!g.to || g.to === f.id) && (!g.when || g.when(e, c, f))) return { who: g.who === 'to' ? e.f : e.by, text: g.text, egg: true, rank: 3 };
+  if (e.type === 'death') {
+    // 自己在多人模式倒下、或沒有人擊殺：倒下的人說敗北台詞；其餘由擊殺者說
+    if (!by || by === f || (e.f === c.me && c.fighters.length > 2)) return c.near(f) ? { who: e.f, key: 'lose', rank: 2 } : null;
+    return c.fighters.length === 2 || e.by === c.me ? { who: e.by, key: 'win', rank: 2 } : null;
+  }
+  return Object.hasOwn(CAST_ON, f.id) && CAST_ON[f.id] === e.type && c.near(f) ? { who: e.f, key: 'cast', rank: 1 } : null;
+}

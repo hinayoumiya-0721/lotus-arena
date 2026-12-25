@@ -79,3 +79,13 @@
 .vs-ui .toast { top: calc(var(--st) + max(var(--u) * 6.6, 70px)); width: max-content; max-width: calc(100% - var(--sl) - var(--sr)); padding: .45em 1.3em; font-size: max(13px, calc(var(--u) * 1)); text-align: center; color: var(--ink); background: var(--sand-hi); clip-path: var(--step); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; z-index: 5; }
 .vs-ui .toast.on { opacity: 1; visibility: visible; transition: opacity .2s; }
 
+/* ── 角色台詞字幕：在提示列下方、準星上方，不碰畫面中央 ── */
+.vs-ui .line-say { position: absolute; z-index: 5; left: 50%; top: calc(var(--st) + max(var(--u) * 6.6, 70px) + max(var(--u) * 2.9, 38px)); display: flex; align-items: baseline; gap: .7em; width: max-content; max-width: min(calc(100% - var(--sl) - var(--sr)), 46em); padding: .4em 1.6em; font-size: max(14px, calc(var(--u) * 1.3)); line-height: 1.35; color: #fff; background: linear-gradient(90deg, transparent, rgba(9, 9, 12, .78) 14%, rgba(9, 9, 12, .78) 86%, transparent); opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity .25s, visibility 0s .25s; }
+.vs-ui .line-say.on { opacity: 1; visibility: visible; transition: opacity .12s; }
+.vs-ui .line-say.cut { transition: none; }
+.vs-ui .line-say b { flex: none; font-weight: 700; color: var(--ch, #ffd27a); }
+.vs-ui .line-say span { font-weight: 700; text-wrap: balance; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.vs-ui .line-say.loud span { display: inline-block; color: #ffe08a; animation: vs-shout .5s cubic-bezier(.3, .7, .4, 1) both; }
+@keyframes vs-shout { 0% { transform: scale(.9); } 18% { transform: scale(1.1) translate(-3px, 1px) rotate(-.6deg); } 34% { transform: scale(1.09) translate(3px, -1px) rotate(.6deg); } 50% { transform: scale(1.07) translate(-2px, 1px); } 66% { transform: scale(1.05) translate(2px, 0); } 82% { transform: scale(1.02) translate(-1px, 0); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vs-ui .line-say.loud span { animation: none; } }
+
