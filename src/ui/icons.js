@@ -147,7 +147,7 @@ export const FACES = {
     <path d="M14 25c-2-14 6-22 18-22s20 8 18 22l-4-2-4-7-5 5-5-6-5 6-5-5-4 7Z" fill="#1a1c22"/>
     <path d="M20 28l9 2M44 28l-9 2" stroke="#181214" stroke-width="2.2"/><circle cx="25" cy="32" r="2.2" fill="#b81a28"/><circle cx="39" cy="32" r="2.2" fill="#b81a28"/>
     <path d="M26 42q6 3 12 0" fill="none" stroke="#8a4a44" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
-  // 鋼鐵戰士（算圖失敗時的備用圖）
+  // 卡桑帝（算圖失敗時的備用圖）
   iron_warrior: svg(`<rect width="64" height="64" fill="#2a1c12"/><path d="M0 0h40L18 64H0Z" fill="#6a4a30"/>
     <path d="M2 66c2-13 12-19 30-19s28 6 30 19Z" fill="#59616e"/><path d="M4 60l14-12 4 18H4ZM60 60L46 48l-4 18h18Z" fill="#d08a3a"/>
     <path d="M17 24c0-8 6-12 15-12s15 4 15 12v9c0 10-7 18-15 18s-15-8-15-18Z" fill="#7a4d33"/>

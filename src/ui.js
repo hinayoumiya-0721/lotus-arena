@@ -472,7 +472,7 @@ export function createUI(rootEl, handlers = {}) {
       skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
         <div class="lo-face">${c.face}</div>
         <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}${kbd(by[k].keys[0])}<span class="sn">${esc(by[k].name.replace(/(\S)\s+[\x20-\x7e]+$/, "$1"))}</span></div>`).join('')}</div>
-          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${iw ? '舉盾蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
         <div class="lo-items"><div class="ab v-pun">${iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
       for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
@@ -505,7 +505,7 @@ export function createUI(rootEl, handlers = {}) {
       put('regf', rg, (v) => K.reg.classList.toggle('few', v));
       put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
       put('zone', 1, () => { K.zone.style.display = 'none'; });
-      put('rhyT', rg ? '狂怒' : up ? '舉盾蓄力' : cd > 0 ? '盾衝冷卻' : '盾衝就緒', (v) => { $('b', K.rhy).textContent = v; });
+      put('rhyT', rg ? '全盛姿態' : up ? '開闢蓄力' : cd > 0 ? '開闢冷卻' : '開闢就緒', (v) => { $('b', K.rhy).textContent = v; });
       put('rhy', Math.round(clamp01(rg ? me.rage / d.rage.time : up ? me.charge : 1 - cd / (me.cdMax?.secondary || 1)) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
       put('hot', rg || (up && me.charge >= 1), (v) => K.rhy.classList.toggle('hot', v));
       paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);

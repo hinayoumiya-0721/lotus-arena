@@ -75,7 +75,7 @@ function buildView(id) {
   renderer.compile(v.scene, v.camera);
 }
 const BASE_COLORS = {
-  iron_warrior: { blade: '#ffa23c', impact: '#ffd9a0', shock: '#ff8a3a', guard: '#8fc7ff', afterimage: '#ffb070' },
+  iron_warrior: { blade: '#38e0d0', impact: '#ffe0a0', shock: '#e8b04a', guard: '#6fe6da', afterimage: '#4fd8cc' },
   jiyue: { pull: '#0088ff', push: '#ff2233', beam: '#9933ff', beamCore: '#14062b', field: '#0a0520', shield: '#66ccff', crit: '#ff1144', heal: '#44aaff', afterimage: '#0088ff' },
   slash_fighter: { slash: '#ff1e3c', cleave: '#1a0005', domain: '#4a000e', fire: '#ff6a00', afterimage: '#ff1e3c' },
   arcane_mage: { bolt: '#ff4418', blink: '#ff2244', circle: '#ff2a1a', explosion: '#ff6600', gold: '#ffd24c', afterimage: '#ff2a3c' },
