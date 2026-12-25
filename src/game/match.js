@@ -28,25 +28,25 @@ export function clearMatch() {
   fx.reset?.(); stage.reset?.(); ui.setBlind(0); ui.setScope(false, 0); ui.setPrompt(null); hush(); G.match = null;
 }
 export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 'kangshen' : 'nailong', mapId = G.map || 'lotus', train = null, opt = {}) {
-  // opt：{ foes: 大亂鬥的三名對手 }、{ duo: true, foes: [隊友, 對手, 對手] } 或 { role: 'host'｜'guest' }（線上）；都沒有就是單機 BO3
+  // opt：{ foes: 大亂鬥的三名對手 }、{ duo: true, foes: [隊友, 對手, 對手] } 或 { role: 'host'｜'guest', seat, chars, people }（線上，四人就是大亂鬥）；都沒有就是單機 BO3
   if (starting) return;
   starting = true;
   try {
-    const need = [char, foeId, ...(opt.foes || []), mapKey(mapId)].map(ensureGlb);
+    const need = [char, foeId, ...(opt.foes || opt.chars || []), mapKey(mapId)].map(ensureGlb);
     await Promise.all(need);
   } catch (e) { ui.toast('載入失敗：' + e.message); return; }
   finally { starting = false; }
-  menuGlow.hide(); clearMatch(); useMap(mapId); G.foe = foeId; makeArt([char, foeId, ...(opt.foes || [])]);
+  menuGlow.hide(); clearMatch(); useMap(mapId); G.foe = foeId; makeArt([char, foeId, ...(opt.foes || opt.chars || [])]);
   for (const a of menuActors) a.root.visible = false;
-  Object.assign(G, { mode: 'play', char, difficulty, paused: false, opt, role: opt.role || null, rule: train ? 'train' : opt.duo ? 'duo' : opt.foes ? 'ffa' : 'duel', timers: [], jumpWas: false });
-  G.me = opt.role === 'guest' ? 1 : 0;
-  const ids = opt.foes ? [char, ...opt.foes] : opt.role === 'guest' ? [foeId, char] : [char, foeId], ffa = G.rule === 'ffa', duo = G.rule === 'duo';
+  Object.assign(G, { mode: 'play', char, difficulty, paused: false, opt, role: opt.role || null, rule: train ? 'train' : opt.duo ? 'duo' : opt.foes || opt.chars?.length > 2 ? 'ffa' : 'duel', timers: [], jumpWas: false });
+  G.me = opt.role ? opt.seat : 0; G.people = opt.role ? opt.people : [];      // people：哪些座位是真人
+  const ids = opt.role ? opt.chars : opt.foes ? [char, ...opt.foes] : [char, foeId], ffa = G.rule === 'ffa', duo = G.rule === 'duo';
   G.train = train ? { ...train, brain: null, stat: newStat() } : null;
   const bossIdx = !opt.role && difficulty === 'shura' && (!train || train.dummy === 'fight')
     ? ids.map((_, i) => i).filter(i => i !== G.me && !(duo && DUO.teams[i] === DUO.teams[G.me])) : null;
   G.match = createMatch(ffa ? ffaLayout(LAYOUTS[mapId], mapId) : duo ? duoLayout(LAYOUTS[mapId], mapId) : LAYOUTS[mapId], ids, train ? { noCd: train.noCd } : null, ffa ? FFA : duo ? DUO : null, bossIdx);
   G.series = createSeries(ids.length, ffa || train ? 1 : WINS); resetView();
-  live.replica = opt.role === 'guest' ? createReplica(G.match, 1) : null; live.remote = newInput(); live.outbox = newInput(); live.sendT = live.snapT = 0; live.heardT = performance.now();
+  live.replica = opt.role === 'guest' ? createReplica(G.match, G.me) : null; clearRemotes(); live.sendT = live.snapT = 0;
   record.begin(); ui.codex.hush();
   if (vms[char]) live.vm = vms[char];
   makeBrains(); if (opt.role) live.bgTick ||= createTicker(33, runHidden);
@@ -64,9 +64,10 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
 function makeBrains() {
   const m = G.match;
   if (G.rule === 'train') G.brains = [null, { think: dummyThink }];
-  else if (G.role) G.brains = [];
+  else if (G.role) G.brains = m.fighters.map((f, i) => G.role === 'guest' || G.people[i] ? null : createAI(m, i, G.difficulty));      // 空位的電腦由房主計算
   else G.brains = m.fighters.map((f, i) => i === G.me ? null : createAI(m, i, G.difficulty === 'shura' && m.ally(f, me()) ? 'hard' : G.difficulty));      // 修羅只強化對手
 }
+const clearRemotes = () => { live.remotes = G.match.fighters.map(newInput); live.heard = live.remotes.map(() => performance.now()); live.outbox = newInput(); };
 // 每回合開始時，玩家視角與暫存操作都回到初始狀態
 function resetView() {
   const f = me();
@@ -79,11 +80,11 @@ export function newRound() {
   G.match.resetRound(); record.round(); fx.reset(); stage.reset?.(); live.laserSnd?.stop(0.05); live.laserSnd = null;
   live.auras.forEach((a, i) => a?.set(!!G.match.fighters[i]?.boss));
   for (const a of live.actors) { a.root.visible = true; a.oneShot = null; a.yawS = undefined; }
-  resetView(); makeBrains(); live.remote = newInput(); live.outbox = newInput(); live.replica?.clear();
+  resetView(); makeBrains(); clearRemotes(); live.replica?.clear();
   ui.setBlind(0); ui.setScope(false, 0); ui.toast(''); hush(); ui.clearFeed();
 }
 const foeScore = () => G.series.score[foes()[0].index], ours = () => G.match.ally(G.match.fighters[G.match.winner], me());
-const tagOf = i => i === G.me ? '你' : G.match.ally(G.match.fighters[i], me()) ? '隊友' : G.role ? '對手' : G.difficulty === 'shura' ? '修羅' : '電腦';
+const tagOf = i => i === G.me ? '你' : G.match.ally(G.match.fighters[i], me()) ? '隊友' : G.role ? (!G.people[i] ? '電腦' : G.rule === 'ffa' ? `玩家 ${i + 1}` : '對手') : G.difficulty === 'shura' ? '修羅' : '電腦';
 export const introTime = () => G.series.round === 1 ? INTRO_TIME : INTRO_AGAIN;
 export function setPhase(p) {
   if (!canGo(G.phase, p)) { console.warn('階段順序錯誤', G.phase, p); return; }
@@ -121,6 +122,6 @@ function showResult() {
   input.setActive(false); input.unlock();
   const rows = m.fighters.map((f, i) => ({ id: f.id, tag: tagOf(i), me: i === G.me, win: m.ally(f, w), dealt: s.dealt[i], hp: f.hp, maxHp: f.maxHp, kills: s.kills[i] })).sort((a, b) => b.win - a.win || b.kills - a.kills || b.dealt - a.dealt);
   const who = duo ? (win ? '我方' : '敵方') : `${mirror ? tagOf(w.index) + '的' : ''}${ui.charName(w.id)}`;
-  ui.showEnd({ win, title: ffa && !win ? `第 ${rows.findIndex(r => r.me) + 1} 名` : '', why: ffa ? `${who}${s.kills[w.index] >= FFA.kills ? `先拿下 ${FFA.kills} 次擊殺` : '撐到最後'}` : `${who}先拿下 ${s.wins} 回合`, char: G.char, time: s.time, rows, score: ffa ? '' : `${s.score[G.me]} : ${foeScore()}`, online: !!G.role });
+  ui.showEnd({ win, title: ffa && !win ? `第 ${rows.findIndex(r => r.me) + 1} 名` : '', why: ffa ? `${who}${s.kills[w.index] >= FFA.kills ? `先拿下 ${FFA.kills} 次擊殺` : '撐到最後'}` : `${who}先拿下 ${s.wins} 回合`, char: G.char, time: s.time, rows, score: ffa ? '' : `${s.score[G.me]} : ${foeScore()}`, online: !!G.role }); if (G.role) online.paint();
   record.matchEnd(win, ffa ? 0 : foeScore());
 }

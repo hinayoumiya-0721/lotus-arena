@@ -27,7 +27,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 export const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 900);
 export const audio = createAudio();
 
-export const G = { mode: 'loading', phase: PHASE.SELECT, phaseT: 0, rule: 'duel', role: null, series: null, brains: [], spots: [], match: null, me: 0, char: 'nailong', difficulty: 'normal', view: 'fp', blend: 0, yaw: 0, pitch: 0, acc: 0, timeScale: 1, hitstop: 0, paused: false, ended: false, fov: 75, dip: 0, dipV: 0, roll: 0, walk: 0, kick: 0, pending: {}, look: { x: 0, y: 0 }, freeCam: null };
+export const G = { mode: 'loading', phase: PHASE.SELECT, phaseT: 0, rule: 'duel', role: null, people: [], series: null, brains: [], spots: [], match: null, me: 0, char: 'nailong', difficulty: 'normal', view: 'fp', blend: 0, yaw: 0, pitch: 0, acc: 0, timeScale: 1, hitstop: 0, paused: false, ended: false, fov: 75, dip: 0, dipV: 0, roll: 0, walk: 0, kick: 0, pending: {}, look: { x: 0, y: 0 }, freeCam: null };
 export const gltfs = {};
 export const EDGES = ['primaryPressed', 'primaryReleased', 'secondaryPressed', 'shiftPressed', 'ePressed', 'fPressed', 'gPressed', 'rPressed', 'swapPressed', 'slot'];
 export const LAYOUTS = { lotus: layout, shinjuku: layoutShinjuku, sand_citadel: layoutSand, emerald_rift: layoutRift, training: TRAINING_LAYOUT }, fields = {}, vms = {}, menuPool = {};
@@ -36,6 +36,6 @@ export const intents = [0, 1, 2, 3].map(emptyIntent);
 export const me = () => G.match.fighters[G.me], foe = () => G.match.other(me()), others = () => G.match.fighters.filter(f => f.index !== G.me),
   foes = () => others().filter(f => !G.match.ally(f, me())), mates = () => others().filter(f => G.match.ally(f, me()));      // mates：2v2 的隊友
 // 會被多個檔案改寫的狀態集中放這裡
-export const live = { actors: [], auras: [], vm: null, laserSnd: null, bgTick: null, remote: newInput(), outbox: newInput(), replica: null, sendT: 0, snapT: 0, heardT: 0 };   // remote 以後為線上：對手的輸入、待送的輸入、客方的戰況
+export const live = { actors: [], auras: [], vm: null, laserSnd: null, bgTick: null, remotes: [], outbox: newInput(), replica: null, sendT: 0, snapT: 0, heard: [] };   // remotes 以後為線上：每位玩家的輸入、待送的輸入、客方的戰況
 export let ui = null, input = null, online = null;                      // 介面、操作、線上大廳：開機時由 main.js 建立一次
 export const setUI = v => { ui = v; }, setInput = v => { input = v; }, setOnline = v => { online = v; };

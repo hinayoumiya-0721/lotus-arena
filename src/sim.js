@@ -108,7 +108,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const n = createFighter(f.id, f.index, spawn); for (const k of ['def', 'view', 'dealt', 'kills', 'lives', 'bot']) delete n[k];
     Object.assign(f, n, { falling: false, gone: false });
     applyBoss(f);
-    emit('respawn', f);
+    emit('respawn', f, { yaw: f.yaw });
   }
 
   // 新回合：所有人回到出生點，清空場上物件，石門與掩體還原。回傳還原了哪些掩體
