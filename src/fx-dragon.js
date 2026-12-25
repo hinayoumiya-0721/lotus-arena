@@ -103,7 +103,7 @@ export function dragonFX(k) {
       const s = take(needles); if (!s) return { set() {} };
       return { set(on, pos, vel) {
         show(s, !!on); if (!on) return; const l = Math.hypot(vel.x, vel.y, vel.z) || 1;
-        s.mesh.position.set(pos.x, pos.y, pos.z); s.mesh.rotation.set(-Math.asin(clamp(vel.y / l, -1, 1)), Math.atan2(vel.x, vel.z), 0); s.mesh.scale.set(1, 1, 0.7 + l / 90); s.u.uLevel.value = 1.15; paint(s, col.core, col.token);
+        s.mesh.position.set(pos.x, pos.y, pos.z); s.mesh.rotation.set(-Math.asin(clamp(vel.y / l, -1, 1)), Math.atan2(vel.x, vel.z), 0); s.mesh.scale.set(1.45, 1.45, 0.7 + l / 90); s.u.uLevel.value = 1.15; paint(s, col.core, col.token);
         if (Math.random() < 0.5) spark(pos.x, pos.y, pos.z, (-vel.x / l) * 2, (-vel.y / l) * 2, (-vel.z / l) * 2, 0.045, 10, 0.16, col.token, 0, 2);
       } };
     },

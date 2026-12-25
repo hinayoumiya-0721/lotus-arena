@@ -5,7 +5,7 @@ import { facing } from './iron.js';
 
 const FIELD = { shrine: 1 };      // 範圍領域的切割擋不住
 // 拒答盾擋得掉傷害的遠程與直射攻擊；近身攻擊只擋擊退與打斷。爆炸類看爆心在哪一側（見 iron.js 的 PUSHED）
-const RANGED = { shot: 1, pistol: 1, ak: 1, deagle: 1, spray: 1, orb: 1, beam: 1, well: 1, bolt: 1, wall: 1, slash: 1, fuga: 1, mbolt: 1, meteor: 1, note: 1, chord: 1, finale: 1, token: 1 };
+const RANGED = { shot: 1, pistol: 1, ak: 1, deagle: 1, spray: 1, orb: 1, beam: 1, well: 1, bolt: 1, wall: 1, slash: 1, fuga: 1, mbolt: 1, meteor: 1, note: 1, chord: 1, finale: 1, token: 1, guitarOuter: 1, log: 1 };
 export const refusing = (f, from, kind, push) => f.state === 'refuse' && from !== f && !FIELD[kind] && facing(f, from, kind, push, f.def.refuse.cone);
 export const thinking = f => f.state === 'think' && f.phase === 0;
 // 還沒放出來的蓄力：會被脈衝打斷，對應的技能冷卻退一半

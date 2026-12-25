@@ -92,7 +92,7 @@ export const DEFS = {
     name: 'GPT娘（防禦龍）', hp: 120, r: 0.42, h: 1.82, eye: 1.66, speed: 5.7, jump: 8, weight: 1.35, armor: 0.15,      // armor：每次受傷固定減免的比例
     hover: { time: 1.1, fall: 1.5, drift: 1.12 },
     cd: { primary: 0.74, secondary: 6.5, e: 28 },
-    token: { count: 3, windup: 0.05, gap: 0.07, speed: 46, r: 0.13, life: 0.95, damage: 5.5, push: 0.5, parts: { head: 1.3, body: 1, limb: 0.85 }, ctxSpeed: 0.05, ctxMax: 6, ctxHold: 2.5 },      // ctx：連續命中同一人累積的上下文層數，每層彈速 +5%
+    token: { count: 3, windup: 0.05, gap: 0.07, speed: 46, r: 0.22, life: 0.95, damage: 5.5, push: 0.5, parts: { head: 1.3, body: 1, limb: 0.85 }, ctxSpeed: 0.05, ctxMax: 6, ctxHold: 2.5 },      // ctx：連續命中同一人累積的上下文層數，每層彈速 +5%
     refuse: { time: 1.3, cone: 0.2, cut: 0.85, quota: 24, heavy: 28, heal: [6, 8], tail: { at: 0.2, range: 2.7, damage: 15, push: 13, up: 4.2, stun: 0.3 } },      // cone：正面約 ±78°；quota／heavy：累計擋下多少或單次多重會回血
     think: { at: 0.9, time: 1.3, cut: 0.5, radius: 9, high: 3, damage: 24, cover: 0.6, coverRadius: 3.5, push: 6, up: 2.4, mute: 2 },
   },

@@ -281,6 +281,7 @@ export function uikaFX(k) {
     return grp;
   });
 
+  const pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
   let trailAcc = 0, dustAcc = 0, logTrailAcc = 0;
 
   function clearUika() {
@@ -293,9 +294,9 @@ export function uikaFX(k) {
   }
 
   return {
-    uikaStrum(pos, yaw, step, outerHit, pitch = 0) {
+    uikaStrum(pos, yaw, step, outerHit, pitch = 0, follow = null) {      // follow(o)：每幀把角色目前的位置與視角寫進 o，回傳 false 就停在原地
       const s = arcs.find(o => !o.on) || arcs[0];
-      s.on = true; s.age = 0; s.dur = outerHit ? 0.32 : 0.24;
+      s.on = true; s.age = 0; s.follow = follow; s.dur = outerHit ? 0.32 : 0.24;
       s.mesh.visible = true; s.u.uK.value = 0;
       s.mesh.position.set(pos.x, pos.y + 0.05, pos.z);
       s.mesh.rotation.set(-pitch, yaw, (step ? -1 : 1) * 0.08);
@@ -421,6 +422,7 @@ export function uikaFX(k) {
         if (!s.on) continue;
         s.age += dt;
         if (s.age >= s.dur) { s.on = false; s.mesh.visible = false; continue; }
+        if (s.follow && s.follow(pose)) { s.mesh.position.set(pose.x, pose.y + 0.05, pose.z); s.mesh.rotation.x = -pose.pitch; s.mesh.rotation.y = pose.yaw; } else s.follow = null;
         s.u.uK.value = s.age / s.dur;
       }
     },

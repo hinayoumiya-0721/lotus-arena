@@ -62,6 +62,12 @@ test('穿過 Dust2 中門木門剩 65% 傷害', () => {
 
 console.log('■ 政策拒答盾');
 const shielded = (foe = 'niko', gap = 6) => { const q = duel(foe, gap); q.run(0.3, SHIELD); assert.equal(q.a.state, 'refuse'); return q; };
+test('正面盾擋下初華的外圈掃弦與滾木：減傷、不沾夢塵、不昏睡；背後與內圈照樣吃', () => {
+  const go = (ib, gap, shield, back) => { const q = duel('misumi_uika', gap); if (back) q.ia.yaw += Math.PI; if (shield) q.run(0.02, SHIELD); let slept = false; q.m.step([{ ...q.ia }, { ...q.ib, ...ib }], DT); for (let i = 0; i < 50; i++) { q.m.step([{ ...q.ia }, { ...q.ib }], DT); slept ||= q.a.state === 'sleep'; } return { hurt: 120 - q.a.hp, dust: q.a.dust > 0, slept }; };
+  const G = { primaryPressed: true }, L = { ePressed: true }, a = go(G, 4.6, true), b = go(L, 4.6, true), c = go(L, 4.6, true, true), d = go(L, 4.6, false), e = go(G, 2.2, true);
+  assert(a.hurt <= 3 && !a.dust, JSON.stringify(a)); assert(b.hurt <= 3 && !b.dust && !b.slept, JSON.stringify(b)); assert(c.hurt >= 13 && c.slept, JSON.stringify(c)); assert(d.slept); assert(e.hurt >= 8, JSON.stringify(e));
+  return `掃弦 ${a.hurt}、滾木 ${b.hurt}、背後滾木 ${c.hurt}、內圈 ${e.hurt}`;
+});
 test('按下去的同一格就生效，1.3 秒後結束', () => { const q = duel(); q.run(DT, SHIELD); assert.equal(q.a.state, 'refuse'); q.m.hurt(q.a, 40, q.b, 'shot'); assert(120 - q.a.hp <= 6); q.run(1.25); assert.equal(q.a.state, 'refuse'); q.run(0.1); assert.equal(q.a.state, 'normal'); });
 test('正面遠程減 85%（再乘固定減傷）；近身只擋擊退；側背照常受傷', () => {
   let q = shielded(); q.m.hurt(q.a, 20, q.b, 'ak'); const front = 120 - q.a.hp; assert(front >= 2 && front <= 3, front);
