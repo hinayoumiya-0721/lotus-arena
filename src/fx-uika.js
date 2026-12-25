@@ -237,11 +237,11 @@ export function uikaFX(k) {
   const cIn = new THREE.Color(0x6d35b8), cOut = new THREE.Color(0xd832ff), cRim = new THREE.Color(0xff4a8a), cGold = new THREE.Color(0xffd66b), cMint = new THREE.Color(0x8ce8c4);
 
   // ── 掃弦弧光池 ──
-  const arcGeoObj = own(arcGeo(0.55, 6.32, 2.16));
+  const arcGeoObj = own(arcGeo(0.55, 5.82, 2.16));
   const arcs = Array.from({ length: 4 }, () => {
     const m = shader('fx-uika-strum', FLAT_VERT, STRUM_FRAG, {
       uIn: { value: cIn.clone() }, uOut: { value: cOut.clone() }, uRim: { value: cRim.clone() },
-      uK: { value: 0 }, uSweet0: { value: (3.1 - 0.55) / (6.32 - 0.55) },
+      uK: { value: 0 }, uSweet0: { value: (3.1 - 0.55) / (5.82 - 0.55) },
     }, { fog: false, side: THREE.DoubleSide });
     const mesh = addMesh(new THREE.Mesh(arcGeoObj, m), null, 14, 'fx-uika-strum');
     mesh.matrixAutoUpdate = true; mesh.visible = false; mesh.rotation.order = 'YXZ';
@@ -303,7 +303,7 @@ export function uikaFX(k) {
       // 外圈暗紫紅電流火花
       const n = qn(outerHit ? 14 : 7);
       for (let i = 0; i < n; i++) {
-        const a = yaw + rnd(-1.05, 1.05), r = rnd(3.3, 6.2);
+        const a = yaw + rnd(-1.05, 1.05), r = rnd(3.3, 5.7);
         spark(pos.x + Math.sin(a) * r, pos.y + Math.sin(pitch) * r + rnd(-0.1, 0.25), pos.z + Math.cos(a) * r,
           Math.sin(a) * rnd(0.8, 2.2), rnd(0.6, 2.4), Math.cos(a) * rnd(0.8, 2.2),
           0.055, 6, rnd(0.16, 0.32), i % 2 ? cOut : cRim, -4);
