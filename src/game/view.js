@@ -16,9 +16,11 @@ const intro = () => G.phase === PHASE.INTRO && G.phaseT < introTime() - 0.5;    
 export const vmVisible = () => G.match && !G.match.over && !intro() && !me().dead && me().id !== 'nailong' && G.blend < 0.25 && !(me().scoped && G.scopeT > 0.045) && !me().falling;
 // 對手躲在草叢裡，自己看不到（結束或陣亡觀戰時全部顯示）
 export const unseen = (m, p) => p.index !== G.me && !m.over && !me().dead && m.hidden(me(), p);
+// 惠惠放完爆裂趴在地上：第一人稱的眼睛會落在自己身體裡，所以拉到身後看爆炸，起身前再回到眼睛
+const flopped = f => f.state === 'collapse' && f.collapseT > 0.34;
 export function present(dt, sdt, al) {
   const m = G.match, f = me();
-  const tgt = G.view === 'tp' || m.over || f.dead ? 1 : 0, show = intro(), posing = show || (G.phase === PHASE.MATCH_END);
+  const tgt = G.view === 'tp' || m.over || f.dead || flopped(f) ? 1 : 0, show = intro(), posing = show || (G.phase === PHASE.MATCH_END);
   G.blend = clamp(G.blend + Math.sign(tgt - G.blend) * dt / 0.28, 0, 1); if (Math.abs(G.blend - tgt) < 0.02) G.blend = tgt;
   G.scopeT = f.scoped ? (G.scopeT || 0) + dt : 0;
   m.fighters.forEach((p, i) => {
@@ -73,7 +75,7 @@ function updateCamera(dt, sdt, f) {
   const yaw = G.yaw, pitch = clamp(G.pitch + G.kick, -1.5, 1.5);
   fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); right.set(-Math.cos(yaw), 0, Math.sin(yaw));
   const down = Math.max(0, Math.sin(-pitch));
-  eyeP.set(v.x, v.y + f.def.eye - (G.duck = damp(G.duck || 0, duckOf(f), 45, dt)) + G.dip - Math.abs(Math.cos(w)) * 0.055 * bob * wob, v.z).addScaledVector(fwd, 0.06 + (nl ? 0.20 : 0.12) * down).addScaledVector(right, Math.sin(w) * 0.05 * bob * wob);
+  eyeP.set(v.x, v.y + f.def.eye - (G.duck = damp(G.duck || 0, f.state === 'collapse' ? 0 : duckOf(f), 45, dt)) + G.dip - Math.abs(Math.cos(w)) * 0.055 * bob * wob, v.z).addScaledVector(fwd, 0.06 + (nl ? 0.20 : 0.12) * down).addScaledVector(right, Math.sin(w) * 0.05 * bob * wob);
   if (f.state === 'slamLand' || f.state === 'slamFall') eyeP.y += 0.12;
   G.lunge = damp(G.lunge || 0, f.state === 'charge' ? 1 : 0, 14, dt); eyeP.y += 0.30 * G.lunge * (nl ? 1 : 0);
   // 第三人稱

@@ -1,5 +1,6 @@
 // 新宿廢墟路口：黃昏光線、陰雲天空、結界、飄灰與餘燼、閃爍招牌
 import * as THREE from 'three';
+import { addSurface, setSurface } from './surface.js';
 
 const SUN_DIR = new THREE.Vector3(-0.60, 0.60, 0.42).normalize();
 const HAZE = new THREE.Color(0xc7a996);
@@ -50,7 +51,7 @@ export function createShinjukuStage(gltf, layout) {
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.08; scene.add(ground);
 
   // 場景模型
-  const breaks = [], rubbles = [], glows = {}, own = [];
+  const breaks = [], rubbles = [], rich = [], skin = {}, glows = {}, own = [];
   if (gltf) {
     const root = gltf.scene; scene.add(root);
     root.traverse(o => {
@@ -61,6 +62,8 @@ export function createShinjukuStage(gltf, layout) {
         o.material = glows[key] = new THREE.MeshBasicMaterial({ vertexColors: true }); own.push(o.material);
         o.castShadow = o.receiveShadow = false; return;
       }
+      const kind = !far && { City: { grain: 0.30, blot: 0.42, crack: 0.6, wet: 1, bump: 0.02 }, Paint: { grain: 0.10, blot: 0.30, crack: 0, dirt: 0.9, bump: 0, scale: 1.4 } }[o.material.name];
+      if (kind) { const n = o.material.name; if (!skin[n]) rich.push(skin[n] = addSurface(o.material.clone(), kind)); o.material = skin[n]; }      // 混凝土裂紋、柏油積水、車身泥塵
       o.castShadow = !far && o.name !== 'Arena_Floor' && !/^Rubble/.test(o.name); o.receiveShadow = !far;
     });
     for (let i = 0; i < 4; i++) { breaks.push(root.getObjectByName('Break_' + i)); rubbles.push(root.getObjectByName('Rubble_' + i)); }
@@ -132,7 +135,7 @@ export function createShinjukuStage(gltf, layout) {
     setQuality(high) {
       const s = high ? 2048 : 1024;
       if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-      ash.count = high ? N : 50; ember.count = high ? E : 18;
+      setSurface(rich, high); ash.count = high ? N : 50; ember.count = high ? E : 18;
     },
     update(dt, world, camera) {
       time += dt; veilMat.uniforms.hit.value.w += dt; veilMat.uniforms.t.value = skyMat.uniforms.t.value = time;

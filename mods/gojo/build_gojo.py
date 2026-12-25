@@ -21,6 +21,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import animekit as ak
 import rigkit as rk
 from rigkit import R, Rig, frame_from, keys, lerp, smoothstep, srgb
 
@@ -770,16 +771,8 @@ head.add((HV, HF), None, 'head', vcol=face_tone(HV), ao=0.75)
 FT = bvh_of((HV, HF))
 
 # 鼻子（俐落挺直）
-nz = np.array([
-    (0, -0.099, 1.648), (0, -0.111, 1.622), (0, -0.1295, 1.594), (0, -0.121, 1.586), (0, -0.100, 1.583),
-    (0.0062, -0.098, 1.638), (0.0100, -0.100, 1.616), (0.0110, -0.116, 1.592), (0.0150, -0.100, 1.590),
-    (-0.0062, -0.098, 1.638), (-0.0100, -0.100, 1.616), (-0.0110, -0.116, 1.592), (-0.0150, -0.100, 1.590),
-])
-nf = [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 7), (3, 4, 8, 7), (6, 7, 8)]
-nf += [tuple({5: 9, 6: 10, 7: 11, 8: 12}.get(i, i) for i in f)[::-1] for f in nf]
-nf = face_to(nz, nf, (0, -1, 0))[1]
-nv = [SKIN, (250, 228, 212), (252, 228, 212), SKIN_D, SKIN_D] + [SKIN, SKIN, SKIN_D, SKIN_D] * 2
-head.add((nz, nf), None, 'head', fix=False, vcol=nv, ao=0.35)
+nV, nF, nC = ak.nose(FT, cast, face_to, SKIN, 0.90, 1.05)
+head.add((nV, nF), None, 'head', fix=False, vcol=nC, ao=0.35)
 
 
 def fdecal(pts, off, col, mirror=False, b=head):
@@ -896,10 +889,10 @@ HRF = HRF + [(b0 + j, b0 + (j + 1) % N_R, top_i) for j in range(N_R)]
 head.add((HRV, HRF), None, 'head', vcol=vc_h, ao=0.55)
 
 # 基底頭/臉/鼻/髮帽樹（用於眼罩貼合與髮束生根）
-_n_all = [HV, nz, HRV]
+_n_all = [HV, nV, HRV]
 _f_all = []
 _off = 0
-for _vs, _fs in ((HV, HF), (nz, nf), (HRV, HRF)):
+for _vs, _fs in ((HV, HF), (nV, nF), (HRV, HRF)):
     _f_all += [tuple(i + _off for i in f) for f in _fs]
     _off += len(_vs)
 BF_TREE = BVHTree.FromPolygons([Vector(v) for v in np.concatenate(_n_all)], _f_all)

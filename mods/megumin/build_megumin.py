@@ -19,6 +19,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import animekit as ak
 import rigkit as rk
 from rigkit import R, Rig, frame_from, keys, lerp, smoothstep, srgb
 
@@ -58,6 +59,9 @@ LACE = (222, 172, 68)
 CHOKER = (28, 24, 28)
 ASYM_LEGS = True
 CHEVRON_BAND = True
+HAIR_T = (142, 88, 62)                                                     # 髮尾
+IRIS = ((112, 12, 26), (222, 34, 48), (255, 116, 92), (255, 206, 176), (58, 6, 14))   # 虹膜：外圈、主色、下緣亮、最亮、瞳孔
+LINE = (54, 28, 30)
 
 # ------------------------------------------------------------ 嬌小少女關節位置（左側，公尺 — 41 骨標準階層）
 ARM_A = math.radians(44)
@@ -369,7 +373,7 @@ def w_skirt(V):
     x, y, z = V.T
     k = smoothstep(0.0, 0.22, 0.87 - z)
     lr = smoothstep(-0.04, 0.04, x)
-    return mix({'hips': np.ones(len(V))}, {'thigh_L': lr, 'thigh_R': 1 - lr}, 0.72 * k)
+    return mix({'hips': np.ones(len(V))}, {'thigh_L': lr, 'thigh_R': 1 - lr}, 0.90 * k)
 
 
 def w_cape(V):
@@ -424,12 +428,12 @@ FRONT, BACK = (0, 1, 0), (0, -1, 0)
 
 # 脖子與項圈
 NECK = [(1.255, 0.012, 0.045), (1.290, 0.008, 0.041), (1.335, 0.003, 0.041), (1.375, 0.002, 0.043)]
-body.add(loft([sring((0, y, z), (1, 0, 0), (0, -1, 0), r, r * 1.02, 10, 2.0) for z, y, r in NECK]), SKIN, w_neck, ao=0.75)
-body.add(loft([sring((0, 0.006, z), (1, 0, 0), (0, -1, 0), r, r, 10, 2.0) for z, r in ((1.300, 0.046), (1.318, 0.046))]), CHOKER, 'neck', ao=0.4)
+body.add(loft([sring((0, y, z), (1, 0, 0), (0, -1, 0), r, r * 1.02, 16, 2.0) for z, y, r in NECK]), SKIN, w_neck, ao=0.75)
+body.add(loft([sring((0, 0.006, z), (1, 0, 0), (0, -1, 0), r, r, 18, 2.0) for z, r in ((1.300, 0.046), (1.318, 0.046))]), CHOKER, 'neck', ao=0.4)
 body.add(sphere((0, -0.041, 1.308), 0.006, 6, 4), GOLD, 'neck', ao=0.2)
 
 # 上身法師連身衣
-N_T = 18
+N_T = 30
 TORSO = [
     (0.840, 0.118, 0.088, 0.094), (0.895, 0.110, 0.082, 0.088), (0.955, 0.106, 0.080, 0.086),
     (1.020, 0.114, 0.088, 0.090), (1.095, 0.124, 0.096, 0.094), (1.165, 0.132, 0.096, 0.096),
@@ -446,31 +450,37 @@ for z0, z1 in ((1.145, 1.185), (1.185, 1.225), (1.225, 1.258)):
 for z0 in (1.145, 1.185, 1.225, 1.255):
     body.add(ribbon(TT, [(-0.026, 0, z0), (0.026, 0, z0)], FRONT, 0.005, 0.003, 0.015), LACE, w_torso, fix=False, ao=0.25)
 
-# 短裙（含金色鋸齒下擺飾邊）
-N_K = 18
-KZ = [(0.875, 0.118, 0.088, 0.094), (0.815, 0.138, 0.106, 0.112), (0.735, 0.162, 0.128, 0.134),
-      (0.655, 0.184, 0.148, 0.154), (0.618, 0.194, 0.156, 0.162), (0.612, 0.186, 0.148, 0.154)]
+# 短裙：百褶，下擺一圈鋸齒金邊
+N_K = 48
+KZ = [(0.875, 0.118, 0.088, 0.094), (0.815, 0.138, 0.106, 0.112), (0.735, 0.162, 0.128, 0.134), (0.664, 0.182, 0.146, 0.152),
+      (0.634, 0.190, 0.153, 0.159), (0.618, 0.194, 0.156, 0.162), (0.612, 0.186, 0.148, 0.154)]
+SAW = np.array([0.0, 0.9, 1.0, 0.25] * (N_K // 4))
 
 
 def skirt_color(i, c):
-    row = i // N_K
-    if row == 3:
-        return GOLD if ((i % N_K) % 2 == 0) else DRESS
-    if row == 4:
-        return GOLD
+    row, j = i // N_K, i % N_K
+    if row in (3, 4):
+        return GOLD if row == 4 else DRESS
     if row >= 5:
         return DRESS_D
-    return DRESS
+    return tuple(np.array(DRESS) * (1.0, 1.08, 0.94, 0.78)[j % 4])
 
 
-body.add(loft([sring((0, 0, z), (1, 0, 0), (0, -1, 0), hw, yf, N_K, 2.2, 0, yb) for z, hw, yf, yb in KZ], False, True),
-         skirt_color, w_skirt, ao=0.62)
+kr = []
+for k, (z, hw, yf, yb) in enumerate(KZ):
+    r = sring((0, 0, z), (1, 0, 0), (0, -1, 0), hw, yf, N_K, 2.2, 0, yb)
+    t = min(1.0, (0.875 - z) / 0.20)
+    r[:, :2] *= (1 + 0.075 * (SAW - 0.5) * t)[:, None]
+    if k == 4:
+        r[:, 2] += np.tile([0.014, 0.0, -0.008, 0.0], N_K // 4)              # 鋸齒交界
+    kr.append(r)
+body.add(loft(kr, False, True), skirt_color, w_skirt, ao=0.62)
 
 # 傾斜金色腰帶 + 方形扣環
 BELT_R = [(0.898, 0.126, 0.096, 0.102, 0.0), (0.898, 0.136, 0.104, 0.110, 0.0), (0.946, 0.128, 0.098, 0.104, 0.0), (0.946, 0.118, 0.090, 0.096, 0.0)]
 belt_rings = []
 for z, hw, yf, yb, _ in BELT_R:
-    r = sring((0, 0, z), (1, 0, 0), (0, -1, 0), hw, yf, 18, 2.2, 0, yb)
+    r = sring((0, 0, z), (1, 0, 0), (0, -1, 0), hw, yf, 32, 2.2, 0, yb)
     r[:, 2] += r[:, 0] * 0.22 - 0.015
     belt_rings.append(r)
 body.add(loft(belt_rings, False, False), BELT, w_torso, ao=0.45)
@@ -483,13 +493,15 @@ CAPE_PTS = [
     (1.225, 0.172, 0.125, 0.138),
     (1.135, 0.195, 0.145, 0.165),
     (0.990, 0.222, 0.160, 0.195),
+    (0.900, 0.239, 0.168, 0.211),
     (0.810, 0.254, 0.175, 0.225),
-    (0.640, 0.278, 0.185, 0.242),
+    (0.720, 0.267, 0.181, 0.234),
+    (0.634, 0.279, 0.186, 0.243),
     (0.612, 0.282, 0.188, 0.246),
 ]
 # 角度從 +56°（前左）繞經 +180°（背面）到 +304°（前右），正面敞開露出洋裝與金腰帶
-N_C = 14
-angs = np.linspace(math.radians(56), math.radians(304), N_C)
+angs = np.radians(np.concatenate([[56, 59.5], np.linspace(66, 294, 39), [300.5, 304]]))
+N_C = len(angs)
 outer, inner = [], []
 for z, hw, yf, yb in CAPE_PTS:
     ro, ri = [], []
@@ -497,8 +509,9 @@ for z, hw, yf, yb in CAPE_PTS:
         sa, ca = math.sin(a), math.cos(a)
         back_k = max(0.0, -ca)
         drop = 0.0 if z > 1.0 else (1.0 - z) * 0.22 * (1 - 0.65 * back_k)
-        x = sa * hw
-        y = -ca * (yf if ca > 0 else yb)
+        fold = 1 + (0.050 * math.sin(a * 11 + 0.6) + 0.022 * math.sin(a * 17)) * smoothstep(1.20, 0.75, z) if z < 1.20 else 1.0      # 垂墜的褶
+        x = sa * hw * fold
+        y = -ca * (yf if ca > 0 else yb) * fold
         ro.append((x, y, z - drop * 0.18))
         ri.append((x * 0.94, y * 0.92 + (0.008 if ca > 0 else -0.008), z - drop * 0.18 + 0.003))
     outer.append(ro)
@@ -539,15 +552,15 @@ CV, CF, CFC = cape_shell(outer, inner)
 body.add((CV, CF), lambda i, c: CFC[i], w_cape, fix=False, ao=0.58)
 # 領口披肩厚邊（立領）
 COLL = [(1.255, 0.145, 0.105, 0.112), (1.292, 0.118, 0.088, 0.098), (1.318, 0.072, 0.064, 0.074)]
-body.add(loft([sring((0, 0.008, z), (1, 0, 0), (0, -1, 0), hw, yf, 14, 2.1, 0, yb) for z, hw, yf, yb in COLL], False, True),
-         lambda i, c: GOLD if i >= 28 else CAPE, 'chest', ao=0.55)
+body.add(loft([sring((0, 0.008, z), (1, 0, 0), (0, -1, 0), hw, yf, 28, 2.1, 0, yb) for z, hw, yf, yb in COLL], False, True),
+         lambda i, c: GOLD if i >= 56 else CAPE, 'chest', ao=0.55)
 
 # 骨盆打底
 PELV = [(0.83, 0.108, 0.078, 0.086), (0.76, 0.118, 0.082, 0.092), (0.70, 0.100, 0.070, 0.082), (0.66, 0.056, 0.044, 0.052)]
 body.add(loft([sring((0, 0, z), (1, 0, 0), (0, -1, 0), hw, yf, 12, 2.3, 0, yb) for z, hw, yf, yb in PELV]), CHOKER, w_pelvis, ao=0.35)
 
 # 腿部（右腿深色過膝襪 / 左腿白色繃帶，中性版為對稱長襪）
-N_L = 10
+N_L = 16
 LEG = [(0.815, 0.056, 0.066), (0.750, 0.066, 0.074), (0.670, 0.070, 0.076), (0.560, 0.061, 0.066),
        (0.475, 0.052, 0.056), (0.435, 0.049, 0.053), (0.355, 0.050, 0.055), (0.275, 0.045, 0.049),
        (0.205, 0.039, 0.043), (0.145, 0.036, 0.040), (0.092, 0.035, 0.038), (0.052, 0.032, 0.036)]
@@ -568,7 +581,7 @@ def leg_color(is_left):
         if z > 0.565:
             return SKIN
         if is_left and ASYM_LEGS:
-            return (218, 210, 200) if (int(z * 28) % 2 == 0) else BAND_L
+            return BAND_L
         return SOCK_R
     return f
 
@@ -576,6 +589,23 @@ def leg_color(is_left):
 LV, LF = loft([sring(leg_c(z), (1, 0, 0), (0, -1, 0), rx, ry, N_L, 2.05) for z, rx, ry in LEG])
 body.add((LV, LF), leg_color(True), w_leg, ao=0.58)
 body.add((LV * (-1, 1, 1), [f[::-1] for f in LF]), leg_color(False), lambda V: {k.replace('_L', '_R'): v for k, v in w_leg(V).items()}, ao=0.58)
+# 左腿繃帶：一圈圈斜纏、層層相疊
+if ASYM_LEGS:
+    for k, z in enumerate(np.linspace(0.315, 0.545, 8)):
+        rx = np.interp(z, [r[0] for r in LEG[::-1]], [r[1] for r in LEG[::-1]]) + 0.0022
+        ry = np.interp(z, [r[0] for r in LEG[::-1]], [r[2] for r in LEG[::-1]]) + 0.0022
+        rs = []
+        for dz, e in ((-0.0135, 0.0008), (-0.012, 0.0024), (0.014, 0.0), (0.0145, -0.0022)):
+            q = sring(leg_c(z + dz), (1, 0, 0), (0, -1, 0), rx + e, ry + e, N_L, 2.05)
+            q[:, 2] += (q[:, 0] - leg_c(z)[0]) * (0.24 if k % 2 else -0.16)
+            rs.append(q)
+        body.add(loft(rs, False, False), (BAND_L, (214, 206, 194))[k % 2], w_leg, ao=0.5)
+# 靴筒綁帶與金釦
+for sg, bone in ((1, 'shin_L'), (-1, 'shin_R')):
+    for z in (0.150, 0.200):
+        rr_ = np.interp(z, [r[0] for r in LEG[::-1]], [r[2] for r in LEG[::-1]]) + 0.0035
+        body.add(loft([sring((leg_c(z) + (0, 0, dz)) * (sg, 1, 1), (1, 0, 0), (0, -1, 0), (rr_ + e) * sg, rr_ + e, N_L, 2.05) for dz, e in ((-0.007, -0.004), (-0.006, 0), (0.006, 0), (0.007, -0.004))], False, False), SOLE, bone, ao=0.4)
+        body.add(box_vf(leg_c(z) * (sg, 1, 1) + (sg * 0.010, -rr_ - 0.001, 0), 0.016, 0.006, 0.017), GOLD, bone, ao=0.25)
 # 靴口反折環
 for sg, bone in ((1, 'shin_L'), (-1, 'shin_R')):
     cuff = [sring(leg_c(z) * (sg, 1, 1), (1, 0, 0), (0, -1, 0), r * sg, r, N_L, 2.05) for z, r in ((0.252, 0.051), (0.295, 0.057), (0.308, 0.053))]
@@ -616,14 +646,17 @@ body.add(sole(), SOLE, 'foot_L', mirror=True, ao=0.45)
 arms_b = Build('A_Arms')
 
 
-def arm_ring(s, r, n=10, flat=1.0, p=2.0):
+N_A = 18
+
+
+def arm_ring(s, r, n=N_A, flat=1.0, p=2.0):
     return sring(S + AD * s, AT, AN, r * flat, r, n, p)
 
 
 SLV = [(-0.040, 0.022), (-0.012, 0.042), (0.040, 0.046), (0.130, 0.045), (0.230, 0.048),
        (0.320, 0.055), (0.390, 0.064), (0.425, 0.069), (0.432, 0.058), (0.390, 0.044)]
-arms_b.add(loft([arm_ring(s, r, 10) for s, r in SLV]),
-           lambda i, c: GOLD if i // 10 in (6, 7) else DRESS, w_arm, mirror=True, ao=0.6)
+arms_b.add(loft([arm_ring(s, r, N_A) for s, r in SLV]),
+           lambda i, c: GOLD if i // N_A in (6, 7) else DRESS, w_arm, mirror=True, ao=0.6)
 # 手腕露膚 + 無指手套
 ARM = [(0.380, 0.030), (0.440, 0.027), (0.464, 0.025)]
 arms_b.add(loft([arm_ring(s, r, 8, 1.04) for s, r in ARM]),
@@ -675,84 +708,38 @@ thumb()
 
 # ============================================================ A_Head：嬌小少女頭 + 鮑伯短髮 + 超大寬簷尖頂魔女帽
 head = Build('A_Head')
-N_H = 20
-HEAD = [
-    (1.318, 0.026, 0.072, -0.024, 2.0), (1.334, 0.056, 0.094, 0.012, 2.2), (1.362, 0.080, 0.102, 0.058, 2.3),
-    (1.398, 0.092, 0.104, 0.090, 2.3), (1.434, 0.094, 0.102, 0.100, 2.3), (1.466, 0.091, 0.098, 0.102, 2.25),
-    (1.494, 0.080, 0.086, 0.092, 2.2), (1.518, 0.056, 0.064, 0.068, 2.1), (1.530, 0.026, 0.032, 0.034, 2.0),
-]
+kit = ak.Kit(head, loft, sring, decal, ribbon, bvh_of, 0.0, SKIN, HAIR_L, HAIR_D, HAIR_T)
+kit.hat = 1.478
+FT = kit.face()
+EX, EZ = ak.EX, ak.EZ
+circ = ak.circ
+kit.eyes(*IRIS, LINE, HAIR_D, (176, 84, 84), 0.0030)
 
 
-def hring(z, hw, yf, yb, p, n=N_H):
-    a = 2 * np.pi * np.arange(n) / n
-    ca, sa = np.cos(a), np.sin(a)
-    x = np.sign(ca) * np.abs(ca) ** (2 / p) * hw
-    yc = max(0.0, -yb)
-    f = np.abs(sa) ** (2 / p)
-    y = np.where(sa >= 0, -yc - f * (yf - yc), -yc + f * (yb + yc))
-    return np.stack([x, y, np.full(n, z)], 1)
+def w_side(V):
+    a = 1 - smoothstep(1.17, 1.34, V[:, 2])
+    return {'head': 1 - a, 'chest': a}
 
 
-HV, HF = loft([hring(*r) for r in HEAD])
-head.add((HV, HF), SKIN, 'head', ao=0.78)
-FT = bvh_of((HV, HF))
-
-
-def fdecal(pts, off, col, mirror=False):
-    head.add(decal(FT, pts, [tuple(range(len(pts)))], FRONT, off, 0.018, 0.018), col, 'head', mirror=mirror, fix=False, ao=0.22)
-
-
-def circ(cx, cz, rx, rz, n):
-    return [(cx + rx * math.cos(a), cz + rz * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
-
-
-# 大而明亮的動漫眼眸（雙眼皆保留，方便切換眼罩露出）
-EX, EZ = 0.038, 1.404
-fdecal(circ(EX, EZ, 0.022, 0.024, 10), 0.0012, (248, 246, 244), mirror=True)
-fdecal(circ(EX, EZ - 0.001, 0.014, 0.018, 10), 0.0018, EYE_COL, mirror=True)
-fdecal(circ(EX, EZ - 0.001, 0.006, 0.008, 8), 0.0024, (32, 12, 18), mirror=True)
-fdecal(circ(EX + 0.005, EZ + 0.006, 0.0045, 0.0045, 6), 0.0029, (255, 255, 255), mirror=True)
-# 上眼線與微笑唇
-head.add(ribbon(FT, [(EX - 0.023, 0, EZ + 0.014), (EX, 0, EZ + 0.024), (EX + 0.023, 0, EZ + 0.012)], FRONT, 0.0065, 0.0026, 0.012, False), HAIR_D, 'head', mirror=True, fix=False, ao=0.2)
-head.add(ribbon(FT, [(-0.016, 0, 1.356), (0.0, 0, 1.351), (0.016, 0, 1.356)], FRONT, 0.0025, 0.002, 0.012, False), (168, 92, 88), 'head', fix=False, ao=0.3)
-
-# 鮑伯短髮（包覆後腦與兩側臉頰）
-N_R = 20
-HAIR_ROWS = [
-    (1.300, 0.118, 0.095, 0.125),
-    (1.365, 0.116, 0.098, 0.126),
-    (1.430, 0.112, 0.104, 0.124),
-    (1.490, 0.102, 0.104, 0.112),
-    (1.535, 0.072, 0.080, 0.082),
-]
-hair_rings = []
-for z, hw, yf, yb in HAIR_ROWS:
-    angs_h = np.linspace(math.radians(-140), math.radians(140), N_R) if z < 1.44 else np.linspace(0, 2 * math.pi, N_R + 1)[:-1]
-    if z < 1.44:
-        angs_h = np.linspace(math.radians(38), math.radians(322), N_R)
-    r = []
-    for a in angs_h:
-        s, c = math.sin(a), math.cos(a)
-        r.append((np.sign(s) * abs(s) ** 0.88 * hw, -np.sign(c) * abs(c) ** 0.88 * (yf if c > 0 else yb), z))
-    hair_rings.append(np.array(r))
-HV2, HF2 = loft(hair_rings[:3], cap0=False, cap1=False, closed=False)
-head.add((HV2, HF2), lambda i, c: HAIR_L if c[2] > 1.41 else HAIR_D, 'head', ao=0.55)
-HV3, HF3 = loft(hair_rings[2:], cap0=False, cap1=True, closed=True)
-# 直接用完整帽殼包住頭頂
-cap_rings = [sring((0, 0.008, z), (1, 0, 0), (0, -1, 0), hw, yf, 18, 2.2, 0, yb) for z, hw, yf, yb in
-             [(1.425, 0.108, 0.104, 0.122), (1.478, 0.104, 0.105, 0.116), (1.520, 0.086, 0.088, 0.094), (1.545, 0.048, 0.052, 0.056)]]
-head.add(loft(cap_rings, False, True), HAIR_L, 'head', ao=0.58)
-# 前額齊瀏海 + 兩側垂鬢
-for x, dx, ln, rx in [(-0.072, -0.015, 0.125, 0.022), (-0.040, -0.005, 0.108, 0.022), (-0.008, 0.002, 0.096, 0.021),
-                      (0.024, 0.005, 0.102, 0.022), (0.056, 0.010, 0.114, 0.022), (0.082, 0.016, 0.130, 0.020)]:
-    head.add(spike((x, -0.092, 1.500), (dx, -0.18, -0.96), ln, rx, 0.013, (dx * 0.5, 0.012, 0.0), 4), HAIR_L if abs(x) < 0.04 else HAIR_D, 'head', ao=0.45)
+# 鮑伯短髮：髮殼、瀏海、內彎的髮尾，兩側留長鬢髮並綁上髮飾
+kit.cap()
+for q in ((-0.090, 1.352, -0.008, 0.0200, 0.25), (-0.068, 1.392, 0.008, 0.0215, 0.0), (-0.046, 1.404, 0.004, 0.0190, 0.22), (-0.022, 1.394, 0.010, 0.0190, 0.05), (0.002, 1.410, -0.006, 0.0175, 0.28),
+          (0.024, 1.396, -0.008, 0.0185, 0.0), (0.046, 1.406, -0.004, 0.0195, 0.20), (0.068, 1.392, -0.008, 0.0215, 0.05), (0.090, 1.352, 0.008, 0.0200, 0.25), (0.012, 1.386, 0.006, 0.0090, 0.0)):
+    kit.bang(*q)
+for i, dg in enumerate(range(72, 289, 18)):
+    a = math.radians(dg)
+    d = np.array([math.sin(a), -math.cos(a), 0.0])
+    at = lambda r, z: d * (r * (1.0, 1.10)[abs(dg - 180) < 60]) + (0, 0.010, z)
+    kit.lock([at(0.040, 1.546), at(0.090, 1.505), at(0.108, 1.420), at(0.114, 1.350), at(0.112, 1.298 + 0.008 * (i % 2)), at(0.092, 1.268 + 0.010 * (i % 3))], 0.0245 if i % 2 else 0.0270, (0.05, 0.25, 0.12)[i % 3], 'head', 0.48, 6, 12, up=tuple(d + (0, 0, 0.05)))
 for sg in (1, -1):
-    head.add(spike((sg * 0.102, -0.050, 1.445), (sg * 0.08, -0.10, -0.98), 0.165, 0.024, 0.020, (-sg * 0.018, -0.008, 0.0), 4), HAIR_D, 'head', ao=0.45)
-    head.add(spike((sg * 0.095, 0.025, 1.380), (sg * 0.22, 0.16, -0.96), 0.105, 0.030, 0.022, (sg * 0.02, 0.01, 0.0), 4), HAIR_D, 'head', ao=0.5)
+    kit.lock([(sg * 0.046, -0.036, 1.540), (sg * 0.090, -0.056, 1.485), (sg * 0.104, -0.066, 1.400), (sg * 0.101, -0.076, 1.310), (sg * 0.094, -0.096, 1.225), (sg * 0.088, -0.112, 1.150)], 0.0190, 0.05, w_side, 0.6, 8, 15, prof=(0.5, 0.9, 1.05, 1.1, 1.0, 0.95, 0.85, 0.72, 0.9, 0.06))
+    kit.lock([(sg * 0.050, -0.020, 1.540), (sg * 0.096, -0.036, 1.480), (sg * 0.110, -0.042, 1.390), (sg * 0.112, -0.048, 1.310), (sg * 0.106, -0.062, 1.250)], 0.0125, 0.30, w_side, 0.55, 6, 11)
+    c0 = ak.spline([(sg * 0.101, -0.076, 1.310), (sg * 0.094, -0.096, 1.225), (sg * 0.088, -0.112, 1.150)], 0.62)
+    head.add(loft([sring(c0 + (0, -0.2 * dz, dz), (1, 0, 0), (0, 1, 0), r, r * 0.85, 10) for dz, r in ((-0.013, 0.0125), (-0.010, 0.0155), (0.010, 0.0155), (0.013, 0.0125))]), GOLD, w_side, ao=0.3)
 
 # 超大寬簷尖頂魔女帽（辨識度核心！）
 HAT_BASE_Z = 1.478
-HAT_N = 20
+HAT_N = 40
 BRIM = [
     (0.112, 0.118, HAT_BASE_Z + 0.010),
     (0.205, 0.215, HAT_BASE_Z - 0.014),
@@ -765,7 +752,7 @@ BRIM = [
 brim_rings = []
 for i, (rx, ry, z) in enumerate(BRIM):
     a = 2 * math.pi * np.arange(HAT_N) / HAT_N
-    wob = np.sin(a * 2 + 0.4) * 0.010 * (rx / 0.32)
+    wob = (np.sin(a * 2 + 0.4) * 0.012 + np.sin(a * 3 + 1.1) * 0.006) * (rx / 0.32) ** 1.4
     brim_rings.append(np.stack([np.cos(a) * rx, np.sin(a) * ry + 0.012, z + wob], 1))
 
 
@@ -777,6 +764,9 @@ def brim_col(i, c):
 
 
 head.add(loft(brim_rings, False, False), brim_col, 'head', ao=0.55)
+
+# 帽內襯：封住頭髮與帽簷之間的縫
+head.add(loft([sring((0, 0.012, HAT_BASE_Z + 0.013), (1, 0, 0), (0, 1, 0), 0.114, 0.120, HAT_N), sring((0, 0.012, HAT_BASE_Z + 0.015), (1, 0, 0), (0, 1, 0), 0.030, 0.030, HAT_N)], False, True), HAT_IN, 'head', ao=0.3)
 
 # 彎折尖頂帽冠
 CROWN = [
@@ -796,17 +786,31 @@ def crown_col(i, c):
     if row == 0:
         return GOLD
     if row == 1 and CHEVRON_BAND:
-        return GOLD if ((i % HAT_N) % 2 == 0) else HAT
-    return HAT
+        return GOLD if (i % HAT_N) % 4 < 2 else HAT
+    k = 0.5 + 0.5 * math.cos((i % HAT_N) * 0.9 + row * 0.8)          # 布面深淺
+    return tuple(np.array(HAT) * (0.90 + 0.14 * k))
 
 
-crown_rings = [sring(c, (1, 0, 0), (0, 1, 0), rx, ry, HAT_N, 2.0) for c, rx, ry in CROWN]
+# 帽冠下兩圈是帽帶，其上改用平滑曲線並加上自然皺褶
+cr_c, cr_x, cr_y = [np.array([r[k] for r in CROWN[1:]], float) for k in range(3)]
+crown_rings = [sring(c, (1, 0, 0), (0, 1, 0), rx, ry, HAT_N, 2.0) for c, rx, ry in CROWN[:1]]
+CR_U = np.linspace(0, 1, 19)
+for k, u in enumerate(np.concatenate([[0.0, 0.10], CR_U[2:]])):
+    c, x = ak.spline(cr_c, u), u * (len(cr_x) - 1)
+    d = ak.spline(cr_c, min(1, u + 0.04)) - ak.spline(cr_c, max(0, u - 0.04))
+    d /= np.linalg.norm(d)
+    tilt = smoothstep(0.25, 0.55, u)
+    up_ = np.array([0, 0, 1.0]) * (1 - tilt) + d * tilt
+    up_ /= np.linalg.norm(up_)
+    ay = np.cross(up_, (1, 0, 0))
+    wr = 1 + 0.055 * math.sin(k * 1.9) * smoothstep(0.12, 0.35, u) * (1 - smoothstep(0.85, 1.0, u))
+    crown_rings.append(sring(c, (1, 0, 0), ay / np.linalg.norm(ay), np.interp(x, range(len(cr_x)), cr_x) * wr, np.interp(x, range(len(cr_y)), cr_y) * wr, HAT_N, 2.0))
 head.add(loft(crown_rings, False, True), crown_col, 'head', ao=0.52)
 
 # 帽冠正面兩顆金色十字縫鈕扣（Megumin 標誌裝飾）
 for sx, sz in ((-0.038, HAT_BASE_Z + 0.165), (0.044, HAT_BASE_Z + 0.175)):
     bc = np.array([sx, -0.072, sz])
-    head.add(tube([bc + (0, 0.010, 0), bc + (0, -0.010, 0)], 0.022, 8, up=(0, 0, 1)), GOLD, 'head', ao=0.3)
+    head.add(tube([bc + (0, 0.010, 0), bc + (0, -0.010, 0)], 0.022, 14, up=(0, 0, 1)), GOLD, 'head', ao=0.3)
     head.add(box_vf(bc + (0, -0.011, 0), 0.028, 0.004, 0.005, R(y=45).to_3x3()), HAT_IN, 'head', ao=0.2)
     head.add(box_vf(bc + (0, -0.011, 0), 0.028, 0.004, 0.005, R(y=-45).to_3x3()), HAT_IN, 'head', ao=0.2)
 
@@ -815,7 +819,7 @@ head.add(spike((0.0, 0.246, HAT_BASE_Z + 0.245), (0.0, 0.30, -0.95), 0.068, 0.02
 
 # ============================================================ A_Eyepatch：可切換的左眼眼罩（詠唱時隱藏露出雙眼）
 patch_b = Build('A_Eyepatch')
-pdecal = decal(FT, circ(EX, EZ, 0.028, 0.025, 10), [tuple(range(10))], FRONT, 0.0045, 0.015, 0.015)
+pdecal = decal(FT, circ(EX, EZ, 0.0300, 0.0270, 18), [tuple(range(18))], FRONT, 0.0062, 0.015, 0.015)
 patch_b.add(pdecal, PATCH, 'head', fix=False, ao=0.2)
 # 眼罩細帶繞過額頭與太陽穴
 strap_pts = [
@@ -839,14 +843,14 @@ st_pt = lambda s: GRIP + STAFF_UP * s
 # 杖身（下端尖削 -> 中段淺色纏布 -> 上端分叉 U 型托）
 shaft_pts = [st_pt(-0.62), st_pt(-0.22), st_pt(-0.08), st_pt(0.24), st_pt(0.46), st_pt(0.58)]
 shaft_r = [0.009, 0.014, 0.016, 0.016, 0.018, 0.022]
-staff_b.add(tube(shaft_pts, shaft_r, 6, up=(1, 0, 0)),
-            lambda i, c: STAFF_WRAP if (1 <= i // 6 <= 2) else STAFF_WOOD, 'staff', ao=0.55)
+staff_b.add(tube(shaft_pts, shaft_r, 10, up=(1, 0, 0)),
+            lambda i, c: STAFF_WRAP if (1 <= i // 10 <= 2) else STAFF_WOOD, 'staff', ao=0.55)
 # 不對稱分叉托爪
 fork_c = st_pt(0.68)
 ORB_POS = fork_c + STAFF_UP * 0.012
 for side, hgt, bend in ((1, 0.165, 0.055), (-1, 0.115, 0.045)):
     pts = [st_pt(0.55), st_pt(0.60) + (side * 0.068, 0, 0), fork_c + (side * 0.072, 0, 0.02), fork_c + (side * bend, 0, hgt)]
-    staff_b.add(tube(pts, [0.020, 0.017, 0.015, 0.012], 5, up=(0, 1, 0)), STAFF_WOOD, 'staff', ao=0.5)
+    staff_b.add(tube(pts, [0.020, 0.017, 0.015, 0.008], 8, up=(0, 1, 0)), STAFF_WOOD, 'staff', ao=0.5)
 # 寶石外環金飾
 staff_b.add(loft([sring(ORB_POS + (0, 0, dz), (1, 0, 0), (0, 1, 0), r, r, 10) for dz, r in ((-0.078, 0.032), (-0.068, 0.040), (-0.058, 0.030))]), GOLD, 'staff', ao=0.35)
 # 懸浮發光水晶球
@@ -1268,10 +1272,10 @@ def fp_chant(t):
     fp_base(p)
     k = keys(s, (0, 0), (0.26, 1), (1.50, 1))
     trem = math.sin(s * 28) * 0.008 * smoothstep(0.5, 1.4, s)
-    hi = fpt(1, (0.195 + trem, -0.185 + trem * 0.5, 0.480), (-0.14, 0.55, 0.82), (-0.90, -0.25, 0.30), (0.85, -0.55, -0.1), FG_GRIP)
+    hi = fpt(1, (0.255 + trem, -0.200 + trem * 0.5, 0.480), (-0.14, 0.55, 0.82), (-0.90, -0.25, 0.30), (0.85, -0.55, -0.1), FG_GRIP)
     fput(p, '_R', blend(FP_R_REST, hi, k))
     fput(p, '_L', blend(FP_L_HIDE, fpt(-1, (0.16, -0.18, 0.42), (0.25, 0.25, 0.94), (0.88, -0.2, 0.3), (0.8, -0.7, 0), FG_OPEN), k))
-    orient_staff(p, (0.16 + trem * 4, -0.80, 0.58))
+    orient_staff(p, (0.02 + trem * 4, -0.84, 0.54))
     return p
 
 

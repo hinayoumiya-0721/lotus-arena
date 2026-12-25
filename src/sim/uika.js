@@ -98,25 +98,30 @@ export function createUika({ match, world, fighters, emit, setState, hurt, smash
     const g = f.def.guitar, fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
     const step = f.strumStep++ % 2;
     let innerHit = false, outerHit = false;
+    // 掃弦的平面跟著上下視角傾斜；平視時的上下範圍照舊保留，所以微微低頭不會變得更難打
+    const slope = Math.tan(Math.max(-1.1, Math.min(1.1, f.pitch))), lift = d => Math.max(-g.tilt, Math.min(g.tilt, slope * d));
+    const level = (y, d, band) => { const dy = y - f.pos.y, t = lift(d); return dy >= Math.min(0, t) - band && dy <= Math.max(0, t) + band; };
+    const reach = q => world.clear(f.pos.x, f.pos.y + 1.05, f.pos.z, q.pos.x, q.pos.y + 1.05, q.pos.z)
+      || (Math.abs(q.pos.y - f.pos.y) > 0.6 && world.clear(f.pos.x, f.pos.y + f.def.eye, f.pos.z, q.pos.x, q.pos.y + q.h * 0.85, q.pos.z));      // 高低差：從眼睛看得到就掃得到
     // 掃過敵方路障
     for (const b of match.barriers) {
       if (b.hp <= 0 || ally(f, fighters[b.owner])) continue;
       const dx = b.pos.x - f.pos.x, dz = b.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 0.01;
-      if (d > g.range + b.halfW * 0.6 || Math.abs(b.pos.y - f.pos.y) > 2.2) continue;
+      if (d > g.range + b.halfW * 0.6 || !level(b.pos.y, d, g.band + 0.1)) continue;
       if (Math.abs(wrap(Math.atan2(dx, dz) - f.yaw)) > g.halfAngle + 0.25) continue;
       damageBarrier(b, d >= g.inner ? g.outerDmg : g.innerDmg, f.index, 'guitar');
     }
     match.barriers = match.barriers.filter(b => b.hp > 0);
     // 掃碎可破壞木箱
-    for (const id of world.coversNear(f.pos.x + fx * (g.range * 0.65), f.pos.y + 0.9, f.pos.z + fz * (g.range * 0.65), g.range * 0.52)) {
+    for (const id of world.coversNear(f.pos.x + fx * (g.range * 0.65), f.pos.y + 0.9 + lift(g.range * 0.65), f.pos.z + fz * (g.range * 0.65), g.range * 0.52)) {
       if (world.isLight(id)) smash(id);
     }
     for (const foe of foesOf(f)) {
       if (foe.dead) continue;
       const dx = foe.pos.x - f.pos.x, dz = foe.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 0.01;
-      if (d > g.range + foe.r * 0.5 || Math.abs(foe.pos.y - f.pos.y) > 2.1) continue;
+      if (d > g.range + foe.r * 0.5 || !level(foe.pos.y, d, g.band)) continue;
       if (d > 0.7 && Math.abs(wrap(Math.atan2(dx, dz) - f.yaw)) > g.halfAngle) continue;
-      if (!world.clear(f.pos.x, f.pos.y + 1.05, f.pos.z, foe.pos.x, foe.pos.y + 1.05, foe.pos.z)) continue;
+      if (!reach(foe)) continue;
       const sweet = d >= g.inner;
       const pos = { x: foe.pos.x - (dx / d) * foe.r, y: foe.pos.y + 1.05, z: foe.pos.z - (dz / d) * foe.r };
       const dmg = (sweet ? g.outerDmg : g.innerDmg) * (f.boss ? 1.1 : 1);
@@ -132,7 +137,7 @@ export function createUika({ match, world, fighters, emit, setState, hurt, smash
     }
     emit('strum', f, {
       pos: { x: f.pos.x, y: f.pos.y + 1.02, z: f.pos.z },
-      yaw: f.yaw, step, inner: g.inner, range: g.range, halfAngle: g.halfAngle,
+      yaw: f.yaw, pitch: Math.max(-1.1, Math.min(1.1, f.pitch)), step, inner: g.inner, range: g.range, halfAngle: g.halfAngle,
       innerHit, outerHit,
     });
   }

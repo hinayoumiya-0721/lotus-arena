@@ -19,6 +19,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import animekit as ak
 import rigkit as rk
 from rigkit import R, Rig, frame_from, keys, lerp, smoothstep, srgb
 
@@ -738,14 +739,8 @@ def face_tone(V):
 head.add((HV, HF), None, 'head', vcol=face_tone(HV), ao=0.75)
 FT = bvh_of((HV, HF))
 # 鼻子
-nz = np.array([(0, -0.099, 1.648), (0, -0.1145, 1.622), (0, -0.1335, 1.593), (0, -0.122, 1.585), (0, -0.100, 1.583),
-               (0.0065, -0.098, 1.638), (0.0105, -0.100, 1.616), (0.0115, -0.118, 1.592), (0.0155, -0.100, 1.590),
-               (-0.0065, -0.098, 1.638), (-0.0105, -0.100, 1.616), (-0.0115, -0.118, 1.592), (-0.0155, -0.100, 1.590)])
-nf = [(0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 7), (3, 4, 8, 7), (6, 7, 8)]
-nf += [tuple({5: 9, 6: 10, 7: 11, 8: 12}.get(i, i) for i in f)[::-1] for f in nf]
-nf = face_to(nz, nf, (0, -1, 0))[1]
-nv = [SKIN, (246, 210, 186), (247, 210, 186), (222, 172, 148), (222, 172, 148)] + [SKIN, SKIN, (232, 186, 160), (228, 180, 154)] * 2
-head.add((nz, nf), None, 'head', fix=False, vcol=nv, ao=0.4)
+nV, nF, nC = ak.nose(FT, cast, face_to, SKIN, 1.0, 1.05)
+head.add((nV, nF), None, 'head', fix=False, vcol=nC, ao=0.4)
 
 
 def fdecal(pts, off, col, mirror=False, b=head):
@@ -915,7 +910,7 @@ mat = rk.material('MelodyMat', rough=0.72, vcol=True)
 mat_mic = rk.material('MelodyMic', rough=0.30, vcol=True)
 mat_glow = rk.material('MelodyGlow', rough=0.35, vcol=True, emission=GLOW)
 OBS = {}
-for b, ang, m_ in ((body, 40, mat), (head, 44, mat), (arms_b, 48, mat), (mic_b, 35, mat_mic), (micg_b, 30, mat_glow)):
+for b, ang, m_ in ((body, 40, mat), (head, 62, mat), (arms_b, 48, mat), (mic_b, 35, mat_mic), (micg_b, 30, mat_glow)):
     OBS[b.name] = b.finish(m_, ang)
 
 golden = np.pi * (3 - np.sqrt(5))

@@ -293,18 +293,18 @@ export function uikaFX(k) {
   }
 
   return {
-    uikaStrum(pos, yaw, step, outerHit) {
+    uikaStrum(pos, yaw, step, outerHit, pitch = 0) {
       const s = arcs.find(o => !o.on) || arcs[0];
       s.on = true; s.age = 0; s.dur = outerHit ? 0.32 : 0.24;
       s.mesh.visible = true; s.u.uK.value = 0;
       s.mesh.position.set(pos.x, pos.y + 0.05, pos.z);
-      s.mesh.rotation.set(0, yaw, (step ? -1 : 1) * 0.08);
+      s.mesh.rotation.set(-pitch, yaw, (step ? -1 : 1) * 0.08);
       s.mesh.scale.set(step ? -1 : 1, 1, 1);
       // 外圈暗紫紅電流火花
       const n = qn(outerHit ? 14 : 7);
       for (let i = 0; i < n; i++) {
         const a = yaw + rnd(-1.05, 1.05), r = rnd(3.3, 6.2);
-        spark(pos.x + Math.sin(a) * r, pos.y + rnd(-0.1, 0.25), pos.z + Math.cos(a) * r,
+        spark(pos.x + Math.sin(a) * r, pos.y + Math.sin(pitch) * r + rnd(-0.1, 0.25), pos.z + Math.cos(a) * r,
           Math.sin(a) * rnd(0.8, 2.2), rnd(0.6, 2.4), Math.cos(a) * rnd(0.8, 2.2),
           0.055, 6, rnd(0.16, 0.32), i % 2 ? cOut : cRim, -4);
       }
