@@ -6,6 +6,7 @@ import { later } from './loop.js';
 import { mods } from './assets.js';
 import { trainHit } from './practice.js';
 import { REFUSE_TEXT } from '../fx-dragon.js';
+import { voice, justEgg } from './voice.js';
 
 // ---------------------------------------------------------------- 事件
 export const P = V(), Q = V(), D = V();
@@ -21,6 +22,7 @@ export function onEvent(e) {
   const f = e.f >= 0 ? G.match.fighters[e.f] : null, a = e.f >= 0 ? live.actors[e.f] : null, mine = e.f === G.me, nl = f?.id === 'nailong';
   const pos = f ? f.pos : null, byMe = e.by === G.me, near = mine || byMe || e.on === G.me || G.match.fighters.length === 2;   // near：和自己有關，才停格
   fx.owner = f ? (e.type === 'hurt' ? G.match.fighters[e.by].id : f.id) : null;
+  voice(e);
   switch (e.type) {
     case 'jump': audio.play('jump', { pos, rate: nl ? 0.75 : 1.1 }); a.jolt(nl ? 3.6 : 1.2); fx.dust(pos, { count: nl ? 10 : 5, radius: 0.5, up: 0.6 }); break;
     case 'land': audio.play('land', { pos, gain: clamp(e.speed / 12, 0.3, 1), rate: nl ? 0.8 : 1.15 }); a.jolt(-(nl ? 0.42 : 0.14) * e.speed); fx.dust(pos, { count: nl ? 14 : 6, radius: 0.6, up: 0.5 }); if (mine) G.dipV -= e.speed * (nl ? 0.16 : 0.09); if (nl) fx.shake(0.12 * clamp(1 - dist2me(pos) / 14, 0, 1)); break;
@@ -125,7 +127,6 @@ export function onEvent(e) {
       break;
     case 'log':
       audio.play('uika_log_cast', { pos: e.pos });
-      if (mine || dist2me(e.pos) < 16) ui.toast('「復仇滾木——（cos 睦）」');
       if (mine) G.kick += 0.03; else heard(e.f, 1.4);
       break;
     case 'logHit':
@@ -150,7 +151,7 @@ export function onEvent(e) {
         if (byMe) ui.toast('打醒爆發！');
       }
       break;
-    case 'chantStart': audio.play('chant_build', { pos }); heard(e.f, 2.0); ui.toast(ui.quote(f.id, 'cast')); break;
+    case 'chantStart': audio.play('chant_build', { pos }); heard(e.f, 2.0); break;
     case 'interrupted': if (f.id === 'arcane_mage') { audio.play('chant_break', { pos }); ui.toast('詠唱被打斷！'); } else if (f.id === 'kangshen') { audio.play('chant_break', { pos, gain: 0.7 }); if (mine || G.match.fighters.length === 2) ui.toast(mine ? '瞄準被打斷！' : `${ui.charName(f.id)}的瞄準被打斷！`); } break;
     // 旋律歌者
     case 'encore': if (e.on) { if (!(mine && G.blend < 0.5)) fx.encoreReady(V(pos.x, pos.y, pos.z)); if (mine) audio.play('encore_ready'); } break;
@@ -159,7 +160,7 @@ export function onEvent(e) {
       else if (e.broke) { fx.aegisBreak(V(pos.x, pos.y, pos.z)); audio.play('aegis_break', { pos }); if (mine) ui.toast('護罩被打破了'); }
       break;
     case 'wardHit': fx.wardHit(V(e.pos.x, e.pos.y, e.pos.z)); audio.play('ward_hit', { pos }); aegisFx[e.f]?.flash(); if (byMe) ui.hitMarker({ amount: 0 }); break;
-    case 'finaleStart': if (!mine) heard(e.f, 1.6); audio.play('finale', { pos }); if (near || dist2me(pos) < 16) ui.toast(ui.quote(f.id, 'cast')); break;
+    case 'finaleStart': if (!mine) heard(e.f, 1.6); audio.play('finale', { pos }); break;
     case 'finale': fx.finaleOpen(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, e.big); fx.shake(mine ? 0.5 : 0.45 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); if (mine) G.kick += 0.03; break;
     case 'finaleEnd': break;
     case 'charm': fx.charmPop(V(pos.x, pos.y, pos.z), f.h); audio.play('charm_on', { pos: mine ? undefined : pos }); if (mine) { ui.toast(`被魅惑了：${e.time.toFixed(1)} 秒內不能出招`); ui.setScope(false, 0); } else if (byMe) ui.toast(`魅惑命中：${ui.charName(f.id)} ${e.time.toFixed(1)} 秒`); break;
@@ -168,8 +169,8 @@ export function onEvent(e) {
     case 'refuse': fx.refuseOpen(V(e.pos.x, e.pos.y, e.pos.z), e.yaw); audio.play('policy_on', { pos }); if (!mine) heard(e.f, 1); break;
     case 'refuseEnd': break;
     case 'tail': fx.tailSweep(V(e.pos.x, e.pos.y, e.pos.z), e.yaw, f.def.refuse.tail.range, e.hit); audio.play('tail_sweep', { pos }); if (e.hit) { audio.play('belly_hit', { pos, gain: 0.7, rate: 0.85 }); if (near) { fx.shake(0.5); G.hitstop = 0.05; } } else if (mine) fx.shake(0.12); break;
-    case 'refused': { const p = V(e.pos.x, e.pos.y, e.pos.z); if (!(mine && G.blend < 0.5)) fx.refused(p); audio.play('policy_heal', { pos }); if (mine || byMe || G.match.fighters.length === 2) ui.toast(`${REFUSE_TEXT}${mine && e.amount ? `（＋${e.amount}）` : ''}`); break; }
-    case 'think': if (!mine) heard(e.f, 2); audio.play('think', { pos }); if (near || dist2me(pos) < 16) ui.toast(ui.quote(f.id, 'cast')); break;
+    case 'refused': { const p = V(e.pos.x, e.pos.y, e.pos.z); const egg = justEgg(); if (!(mine && G.blend < 0.5)) fx.refused(p, !egg); audio.play('policy_heal', { pos }); if (egg) { if (mine && e.amount) ui.toast(`拒答成功（＋${e.amount}）`); } else if (mine || byMe || G.match.fighters.length === 2) ui.toast(`${REFUSE_TEXT}${mine && e.amount ? `（＋${e.amount}）` : ''}`); break; }
+    case 'think': if (!mine) heard(e.f, 2); audio.play('think', { pos }); break;
     case 'pulse': fx.domainPulse(V(e.pos.x, e.pos.y, e.pos.z), e.radius); audio.play('quota_pulse', { pos: e.pos }); fx.shake(mine ? 0.6 : 0.7 * clamp(1.3 - dist2me(e.pos) / 16, 0, 1)); if (mine) G.kick += 0.02; break;
     case 'muted': fx.mutePop(V(pos.x, pos.y, pos.z), f.h); audio.play('muted', { pos: mine ? undefined : pos }); if (mine) { ui.toast(`已達使用上限：${e.time.toFixed(1)} 秒內不能用右鍵技能和 E`); ui.setScope(false, 0); } else if (byMe) ui.toast(`沉默命中：${ui.charName(f.id)} ${e.time.toFixed(1)} 秒`); break;
     case 'unmuted': if (mine) audio.play('encore_ready', { gain: 0.6 }); break;
@@ -193,7 +194,7 @@ export function onEvent(e) {
     case 'ramWall': fx.dust(V(e.pos.x, e.pos.y - 0.8, e.pos.z), { count: 12, radius: 0.5, up: 0.7 }); fx.impact(e.pos, e.n); audio.play('land', { pos: e.pos }); a.jolt(1, -4); if (mine) fx.shake(0.35); break;
     case 'grab': fx.ironHit(V(e.pos.x, e.pos.y, e.pos.z), forward(f.yaw, 0), 1.3); audio.play('iron_clang', { pos: e.pos, rate: 0.8 }); if (near) { fx.shake(0.45); G.hitstop = 0.05; } break;
     case 'haulHit': fx.ironHit(V(e.pos.x, e.pos.y, e.pos.z), e.dir, e.slam ? 2 : 1.6, true); fx.dust(V(e.pos.x, e.pos.y - 0.9, e.pos.z), { count: 18, radius: 0.8, up: 0.7 }); audio.play('iron_quake', { pos: e.pos, rate: 1.15 }); if (near) { fx.shake(e.slam ? 0.85 : 0.6); G.hitstop = 0.06; } break;
-    case 'roar': audio.play('iron_roar', { pos }); if (near || dist2me(pos) < 12) ui.toast(ui.quote(f.id, 'cast')); break;
+    case 'roar': audio.play('iron_roar', { pos }); break;
     case 'rage': fx.rageBurst(V(e.pos.x, e.pos.y, e.pos.z)); fx.shake(mine ? 0.45 : 0.4 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break;
     case 'rageEnd': audio.play('iron_guard', { pos, rate: 0.8 }); if (mine) ui.toast('全盛姿態結束，重新架起恩托浮'); break;
     case 'explosion': fx.explosionBlast(V(e.pos.x, e.pos.y, e.pos.z), e.radius); audio.play('explosion', { pos: e.pos }); fx.shake(clamp(1.3 - dist2me(e.pos) / 28, 0.35, 1.0)); if (near) G.hitstop = 0.06; break;

@@ -33,9 +33,11 @@ mod_data = {
         'afterimage': '#ff2a3c',
     },
     'quotes': {
-        'cast': '吾乃惠惠！⋯⋯Explosion！',
-        'win': '今日一發，滿意！',
-        'exhausted': '魔力耗盡⋯⋯',
+        'select': '吾乃惠惠！紅魔族首屈一指的大魔法師！',
+        'cast': '黑より黒く……Explosion！！',
+        'win': '今日一發，心滿意足！',
+        'lose': '魔力耗盡……拜託誰來背我一下……',
+        'exhausted': '魔力耗盡……',
     },
     'glbBase64': glb_b64,
 }

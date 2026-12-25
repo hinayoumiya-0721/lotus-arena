@@ -1,10 +1,12 @@
 // 遊戲介面：載入、選角、戰鬥 HUD、暫停、結算。樣式在 style.css，由主程式自行注入。
 import { fillFoes } from './rules.js';
 import { createMatchUI } from './ui-match.js';
+import { createFeedbackUI } from './ui-feedback.js';
 import { createLobbyUI } from './ui-lobby.js';
 import { TEMPLATE, OVER, kbd, kbds, SIDES } from './ui/template.js';
 import { bindOf, codeName, keyName, keyList, keyText, setBind, resetBinds, isDefault, onKeys, allowed } from './keys.js';
 import { CHAR_IDS, CHARS, MODES, TRAIN_MAPS, MAPS, STORE, DIFFS, DUMMIES, MOVE_T, KEYS_TOUCH, TAIL_T, MOVE_D, KEYS_DESKTOP, TAIL_D, esc, RATE, DEFAULT_TEXT, SKILL_KEYS } from './ui/content.js';
+import { DIALOGUE_BANK, isAndy, isLoud, holdMs } from './ui/dialogue.js';
 import { getLang, setLang, onLang } from './i18n.js';
 import { idb, clamp01, fmtClock } from './ui/util.js';
 import { SKIN, ICONS, HP_ICON, GUNS, ART_DEFS, ART, KIND_SKILL } from './ui/icons.js';
@@ -348,6 +350,8 @@ export function createUI(rootEl, handlers = {}) {
     onew: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create'); },
     oleave: () => { sound('ui_click'); handlers.onLobby?.('leave'); },
     ocopy: () => { sound('ui_click'); ui.lobby.copy(); },
+    feedback: () => { sound('ui_click'); ui.feedback.open(); },
+    fbclose: () => { sound('ui_click'); ui.feedback.close(); },
     noticeok: () => { sound('ui_click'); ui.match.closeNotice(); },
     rot: () => { over.classList.add('rot-ok'); },
     keys: () => { sound('ui_click'); editKeys(!keyBox.classList.contains('editing')); },
@@ -670,6 +674,8 @@ export function createUI(rootEl, handlers = {}) {
   const promptEl = $('.prompt');
   const toastEl = $('.toast', over);
   let toastT = 0;
+  const lineEl = $('.line-say', over);
+  let lineT = 0;
 
   // ── 載入 ──
   const petals = $$('.load .front path');
@@ -697,7 +703,7 @@ export function createUI(rootEl, handlers = {}) {
     setMods(mods = {}) {
       modText = {};
       for (const id of CHAR_IDS) {
-        const c = CHARS[id], d = DEFAULT_TEXT[id], m = mods[id] || {}, sk = m.skillNames || {}, q = m.quotes || {}, map = {};
+        const c = CHARS[id], d = DEFAULT_TEXT[id], m = mods[id] || {}, sk = m.skillNames || {}, q = { ...(id === 'melody_support' && isAndy(m.displayName) ? DIALOGUE_BANK.andylau : null), ...m.quotes }, map = {};
         c.name = m.displayName || d.name;
         c.win = q.win || d.win; c.lose = q.lose || d.lose; c.cast = q.cast || d.cast; c.select = q.select || d.select; c.exhausted = q.exhausted || d.exhausted;
         c.skills.forEach((s, i) => { const v = sk[SKILL_KEYS[id][i]]; s.name = v || d.skills[i]; if (v) map[d.skills[i]] = v; });
@@ -898,6 +904,22 @@ export function createUI(rootEl, handlers = {}) {
       ui.onPrompt?.(str ? ui.promptLabel : null);
     },
 
+    // 角色台詞字幕，回傳停留毫秒數；不給文字就立刻清掉
+    say(id, text) {
+      clearTimeout(lineT);
+      lineEl.classList.remove('on', 'loud');
+      if (!text) { lineEl.classList.add('cut'); return 0; }
+      const ms = holdMs(text);
+      lineEl.dataset.char = id;
+      lineEl.firstElementChild.textContent = CHARS[id]?.name || '';
+      lineEl.lastElementChild.textContent = text;
+      void lineEl.offsetWidth;      // 重新播放進場動畫
+      lineEl.classList.remove('cut');
+      lineEl.classList.add('on');
+      lineEl.classList.toggle('loud', isLoud(text));
+      lineT = setTimeout(() => lineEl.classList.remove('on', 'loud'), ms - 250);
+      return ms;
+    },
     toast(text) {
       clearTimeout(toastT);
       if (!text) { toastEl.classList.remove('on'); return; }
@@ -960,6 +982,7 @@ export function createUI(rootEl, handlers = {}) {
     setSkillViews(map) { for (const k of ['primary', 'secondary', 'e', 'g']) views[k] = map[k] ? [mkView(map[k])] : []; },
   };
 
+  ui.feedback = createFeedbackUI({ $, root, over, sound, onOpen: () => { waiting = null; }, context: () => { const s = chosen(); return { char: screen === 'select' ? s.char : meChar, map: s.map, mode: s.mode, touch }; } });
   ui.match = createMatchUI({ $, root, over, chars: CHARS, esc, fmtClock, reduce });
   ui.lobby = createLobbyUI({ $, root, toast: (t) => ui.toast(t), handlers });
   markTouch();

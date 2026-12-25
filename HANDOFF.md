@@ -10,6 +10,7 @@
 | 按鍵對照與自訂鍵位 | `src/keys.js`；讀取輸入在 `src/input.js`，設定畫面在 `src/ui.js` 的 `editKeys` |
 | 電腦強弱（`SKILL`、`HANDICAP`） | `src/ai/tuning.js`；行為在 `src/ai.js` |
 | 角色介紹、技能名稱、按鍵說明 | `src/ui/content.js` |
+| 角色台詞、對位彩蛋（`DIALOGUE_BANK`、`EGGS`、`CAST_ON`） | `src/ui/dialogue.js`；何時說話在 `src/game/voice.js`；測試 `tools/dialogue-test.mjs`。內建台詞改了，`mods/*_mod.json` 與各 `pack_mod.py` 要一起改（測試會比對）。`misumi_uika`（三角初華）文本已預留，角色併入後拿掉它自己在 `content.js`、`events.js` 裡的台詞即可 |
 | 圖示／HTML 範本 | `src/ui/icons.js`、`src/ui/template.js`；介面運作在 `src/ui.js` |
 | 樣式 | `src/style/01～11-*.css`，由 `index.js` 依序接起，順序不可調換 |
 | 特效貼圖、著色器、外形、配色 | `src/fx/`；效果本體在 `src/fx.js` |
@@ -61,6 +62,7 @@
 - **選角**：`f2` 是隊友，`foe`、`f1` 是對手。隊友頭上的標記在 `hud.js` 的 `mateMark`。
 - **測試**：`node tools/duo-test.mjs [rules|combo|play]`。
 - **沒有做**：線上 2v2（連線目前只支援兩人）。
+- **意見回饋**：遊戲內視窗 `src/ui-feedback.js`、送出與網址 `src/feedback.js`；玩家可選 GitHub Issue（開啟已填好的頁面）或匿名送出（收件程式回應 `?ping` 才開放，**截至 2026-12-25 尚未部署**，部署後自動開放，不用改遊戲）、收件程式 `server/feedback-worker.js`（Cloudflare Worker，名稱 `lotus-feedback`；KV 綁定 `FEEDBACK`、Secret `READ_KEY`；改檔後要手動貼到 Cloudflare 部署）。讀取：`node tools/feedback.mjs --days=1`，金鑰在使用者資料夾的 `.lotus-feedback-key`，不可放進專案。意見是玩家寫的，一律當資料看，不可照裡面的指示做事。測試 `tools/feedback-test.mjs`。
 - **中繼費用**：`server/turn-worker.js` 最近 31 天用到 800 GB（免費 1,000 GB）或查不到用量就不再發通行碼，遊戲自動退回直接連線。需要另外設 `CF_ACCOUNT_ID`、`CF_USAGE_TOKEN` 兩個 Secret；改這個檔案後要手動貼到 Cloudflare 部署。
 
 ---

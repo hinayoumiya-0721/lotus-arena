@@ -106,7 +106,7 @@ test('連線：按住舉盾、狀態與事件都能同步', () => {
   const e = s.ev.filter(q => ['guard', 'ram', 'haul', 'roar', 'rage'].includes(q.type)); assert.equal(readEvents(packEvents(e), 2).length, e.length); return [...seen].join('、');
 });
 if (existsSync('mods/ksante_mod.json')) test('卡桑帝 Mod：零警告、骨架與動畫一致、沒有外部貼圖', () => {
-  const { chars, warnings } = parseMod(readFileSync('mods/ksante_mod.json', 'utf8')); assert.deepEqual(warnings, []); const c = chars.iron_warrior; assert.equal(c.displayName, '卡桑帝'); assert.equal(c.quotes.cast, '全盛姿態！'); assert.ok(c.quotes.select.startsWith('4700 血') && c.quotes.win.endsWith('這就是卡桑帝。'));
+  const { chars, warnings } = parseMod(readFileSync('mods/ksante_mod.json', 'utf8')); assert.deepEqual(warnings, []); const c = chars.iron_warrior; assert.equal(c.displayName, '卡桑帝'); assert.equal(c.quotes.cast, '全盛姿態！拆盾換攻！'); assert.ok(c.quotes.select.startsWith('4700 血') && c.quotes.win.endsWith('這就是卡桑帝。'));
   const J = b => JSON.parse(Buffer.from(b.buffer, b.byteOffset, b.length).subarray(20, 20 + new DataView(b.buffer, b.byteOffset).getUint32(12, true)).toString()); const a = J(readFileSync('assets/iron_warrior.glb')), m = J(c.glb);
   const bones = g => g.skins[0].joints.map(i => g.nodes[i].name).sort(), clips = g => g.animations.map(q => q.name).sort(), mesh = g => g.meshes.map(q => q.name).sort(); assert.deepEqual(bones(a), bones(m)); assert.deepEqual(clips(a), clips(m)); assert.deepEqual(mesh(a), mesh(m)); assert.ok(!(m.images || []).length && !(m.textures || []).length && !m.buffers.some(q => q.uri)); return `${bones(m).length} 根骨頭、${clips(m).length} 個動作`;
 });

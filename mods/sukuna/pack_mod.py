@@ -17,7 +17,7 @@ mod_data = {
     'id': 'slash_fighter',
     'name': '兩面宿儺 Mod',
     'version': '1.0.0',
-    'description': '將基礎角色「斬擊者」外觀、技能名稱與特效配色替換為兩面宿儺 (Ryomen Sukuna — 新宿決戰版)',
+    'description': '將基礎角色「斬擊者」外觀、技能名稱、台詞與特效配色替換為兩面宿儺 (Ryomen Sukuna — 新宿決戰版)',
     'displayName': '兩面宿儺',
     'skillNames': {
         'primary': '解',
@@ -30,6 +30,12 @@ mod_data = {
         'domain': '#4a000e',
         'fire': '#ff6a00',
         'afterimage': '#ff1e3c',
+    },
+    'quotes': {
+        'select': '12 月 24 日，剛好拿你來熱身。',
+        'cast': '領域展開——伏魔御廚子！',
+        'win': '你很強，我這輩子都不會忘記你。',
+        'lose': '魔虛羅！魔虛羅快救我啊！！',
     },
     'glbBase64': glb_b64,
 }

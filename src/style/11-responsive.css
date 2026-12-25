@@ -83,6 +83,7 @@
   .vs-ui .st { padding: .05em .45em; font-size: 10px; }
   .vs-ui .minimap { width: 128px; top: calc(var(--st) + 116px); }
   .vs-ui .toast { top: calc(var(--st) + 218px); }
+  .vs-ui .line-say { top: calc(var(--st) + 258px); padding: .4em 1em; }
   .vs-touch .tb-f { bottom: calc(var(--sb) + 212px); }
   .vs-ui.is-touch .dockhud { bottom: calc(var(--sb) + 274px); }
 }

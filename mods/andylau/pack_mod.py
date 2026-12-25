@@ -31,8 +31,10 @@ mod_data = {
         'afterimage': '#ffc23d',
     },
     'quotes': {
-        'cast': '我恭喜你發財！',
+        'select': '還沒過年我就先解凍來上班了。',
+        'cast': '我恭喜你發財！！（全場魅惑）',
         'win': '這杯忘情水，算我請客。',
+        'lose': '大潤發還沒打烊，我先回去了。',
     },
     'glbBase64': 'data:model/gltf-binary;base64,' + base64.b64encode(glb_bytes).decode('ascii'),
 }

@@ -44,8 +44,8 @@ test('mods/megumin_mod.json parses cleanly with warnings: []', () => {
   assert.equal(m.skillNames.primary, '赤紅魔彈');
   assert.equal(m.skillNames.secondary, '撤步閃爍');
   assert.equal(m.skillNames.e, '爆裂魔法 Explosion!!');
-  assert.equal(m.quotes.cast, '吾乃惠惠！⋯⋯Explosion！');
-  assert.equal(m.quotes.win, '今日一發，滿意！');
+  assert.equal(m.quotes.cast, '黑より黒く……Explosion！！');
+  assert.equal(m.quotes.win, '今日一發，心滿意足！');
   assert.ok(m.glb && m.glb.length > 50000);
   const sz = statSync('mods/megumin_mod.json').size;
   assert.ok(sz < 3_000_000, `JSON too large: ${sz}`);

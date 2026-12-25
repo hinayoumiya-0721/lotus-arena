@@ -12,6 +12,7 @@ import { menuGlow, menuActors } from './menu.js';
 import { newStat, dummyThink } from './practice.js';
 import { playMapSong } from './songs.js';
 import { runHidden, later } from './loop.js';
+import { greet, hush } from './voice.js';
 
 // ---------------------------------------------------------------- 對戰
 let starting = false;
@@ -23,7 +24,7 @@ export function clearMatch() {
   for (const a of live.auras) a?.dispose();
   live.actors = []; live.auras = []; for (const l of lasers) l.set(false); live.laserSnd?.stop(0.05); live.laserSnd = null;
   for (const m of nadeMeshes.values()) stage.scene.remove(m); nadeMeshes.clear(); for (const l of boxLines) l.visible = false;
-  fx.reset?.(); stage.reset?.(); ui.setBlind(0); ui.setScope(false, 0); ui.setPrompt(null); G.match = null;
+  fx.reset?.(); stage.reset?.(); ui.setBlind(0); ui.setScope(false, 0); ui.setPrompt(null); hush(); G.match = null;
 }
 export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 'kangshen' : 'nailong', mapId = G.map || 'lotus', train = null, opt = {}) {
   // opt：{ foes: 大亂鬥的三名對手 }、{ duo: true, foes: [隊友, 對手, 對手] } 或 { role: 'host'｜'guest' }（線上）；都沒有就是單機 BO3
@@ -77,7 +78,7 @@ export function newRound() {
   live.auras.forEach((a, i) => a?.set(!!G.match.fighters[i]?.boss));
   for (const a of live.actors) { a.root.visible = true; a.oneShot = null; a.yawS = undefined; }
   resetView(); makeBrains(); live.remote = newInput(); live.outbox = newInput(); live.replica?.clear();
-  ui.setBlind(0); ui.setScope(false, 0); ui.toast(''); ui.clearFeed();
+  ui.setBlind(0); ui.setScope(false, 0); ui.toast(''); hush(); ui.clearFeed();
 }
 const foeScore = () => G.series.score[foes()[0].index], ours = () => G.match.ally(G.match.fighters[G.match.winner], me());
 const tagOf = i => i === G.me ? '你' : G.match.ally(G.match.fighters[i], me()) ? '隊友' : G.role ? '對手' : G.difficulty === 'shura' ? '修羅' : '電腦';
@@ -89,7 +90,7 @@ export function setPhase(p) {
   if (G.role === 'host' && p !== PHASE.SELECT && !(p === PHASE.INTRO && s.round === 1)) online.net.send({ t: 'ph', p, round: s.round, w: m.winner, why: m.reason, score: s.score, dealt: s.dealt.map(Math.round), kills: s.kills, time: s.time });
   if (p === PHASE.INTRO) {
     m.frozen = true; paintScore();
-    if (s.round === 1) { ui.match.versus([m.fighters[G.me], ...mates(), ...foes()].map(f => ({ id: f.id, tag: tagOf(f.index) })), G.rule === 'duo'); audio.play('slam_up'); }
+    if (s.round === 1) { ui.match.versus([m.fighters[G.me], ...mates(), ...foes()].map(f => ({ id: f.id, tag: tagOf(f.index) })), G.rule === 'duo'); audio.play('slam_up'); later((INTRO_TIME - 0.5) * (1 - 1 / m.fighters.length), greet); }      // 鏡頭轉到自己時才開口
   } else if (p === PHASE.FIGHT) {
     m.frozen = false; G.pending = {};
     if (G.rule !== 'train') { audio.play('go'); later(0.45, () => ui.match.card('')); }
