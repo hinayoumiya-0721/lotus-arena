@@ -41,7 +41,7 @@ export function onEvent(e) {
     }
     case 'pistol': {
       const m = muzzlePos(e.f, Q).clone(), to = V(e.to.x, e.to.y, e.to.z);
-      fx.muzzle(m, e.dir, false, 0.45); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
+      fx.muzzle(m, e.dir, false, 0.45); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz }, 0.5);
       audio.play('pistol', { pos }); a.once('pshoot', 0.2); if (mine) { live.vm.once('fp_pshoot', 0.2); G.kick += 0.014; } else heard(e.f, 1.2);
       break;
     }
@@ -123,7 +123,7 @@ export function onEvent(e) {
     // NiKo
     case 'ak': case 'deagle': {
       const dg = e.type === 'deagle', m = muzzlePos(e.f, Q).clone(), to = V(e.to.x, e.to.y, e.to.z);
-      fx.muzzle(m, e.dir, false, dg ? 0.9 : 0.6); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
+      fx.muzzle(m, e.dir, false, dg ? 0.9 : 0.6); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz }, dg ? 0.6 : 0.4);
       audio.play(e.type, { pos }); a.once(dg ? 'pshoot' : 'shoot', dg ? 0.28 : 0.18); if (mine) live.vm.once(dg ? 'fp_pshoot' : 'fp_shoot', dg ? 0.28 : 0.18);
       if (mine) { G.kick += dg ? 0.06 : e.crit ? 0.016 : 0.011; fx.shake(dg ? 0.3 : 0.05); } else heard(e.f, 1.2);
       break;
@@ -131,7 +131,7 @@ export function onEvent(e) {
     // donk
     case 'spray': {
       const m = muzzlePos(e.f, Q).clone(), to = V(e.to.x, e.to.y, e.to.z), hot = f.frenzy > 0;
-      fx.muzzle(m, e.dir, false, 0.5, f.vel.x, f.vel.z); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz });
+      fx.muzzle(m, e.dir, false, 0.5, f.vel.x, f.vel.z); fx.tracer(m, to, false); if (e.wall) fx.impact(to, { x: e.wall.nx, y: e.wall.ny, z: e.wall.nz }, 0.4);
       audio.play('spray', { pos, rate: 1 + 0.012 * (f.ramp || 0) }); a.once('shoot', 0.13);
       if (mine) { live.vm.once('fp_shoot', 0.13); G.kick += hot ? 0.004 : 0.008; fx.shake(hot ? 0.025 : 0.045); } else heard(e.f, 1.2);
       break;
