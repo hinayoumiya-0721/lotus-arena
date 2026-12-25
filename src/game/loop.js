@@ -3,7 +3,7 @@ import { newInput, takeInput } from '../netplay.js';
 import { DT, emptyIntent } from '../sim.js';
 import { G, input, ui, audio, live, camera, online, intents } from './core.js';
 import { autoResolution } from './display.js';
-import { placeMenuCamera, menuActors, MENU, still } from './menu.js';
+import { placeMenuCamera, spinMenu, menuActors, MENU, still } from './menu.js';
 import { fx, stage } from './maps.js';
 import { draw } from './render.js';
 import { vmVisible, present } from './view.js';
@@ -34,11 +34,11 @@ export function runHidden() {
 }
 export function frame(dt) {
   if (G.mode === 'select') {
-    G.menuT += dt; G.menuPick = (G.menuPick || 0) + dt; placeMenuCamera(Math.min(1, dt * 5));
+    G.menuT += dt; G.menuPick = (G.menuPick || 0) + dt; const turn = spinMenu(dt); placeMenuCamera(Math.min(1, dt * 5));
     for (const m of menuActors) {
       const p = MENU[G.map];
       still.state = m.id === 'kangshen' && (G.menuPick % 5) < 1.15 && G.menuPick > 0.3 ? 'gesture' : 'normal';
-      m.update(dt, still, p.x, p.y || 0, p.z, -Math.PI / 2 + 0.12, { won: m.id === 'nailong', select: true });
+      m.update(dt, still, p.x, p.y || 0, p.z, -Math.PI / 2 + 0.12 + turn, { won: m.id === 'nailong', select: true });
     }
     fx.update(dt, camera); stage.update(dt, null, camera); draw(false);
     return;

@@ -1,4 +1,5 @@
 // 遊戲介面：載入、選角、戰鬥 HUD、暫停、結算。樣式在 style.css，由主程式自行注入。
+import { createRoster } from './ui-roster.js';
 import { fillFoes } from './rules.js';
 import { createMatchUI } from './ui-match.js';
 import { createFeedbackUI } from './ui-feedback.js';
@@ -231,7 +232,7 @@ export function createUI(rootEl, handlers = {}) {
   // ── 選角與選圖 ──
   let side = 'char';       // 目前分頁：正在選你或電腦
   let skill = 0;           // 右側分頁：0＝介紹，其餘為技能
-  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster');
+  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster'), rosterBar = createRoster($('.lp'));
   const showSkill = (i) => {
     const c = CHARS[pick[side]], s = c.skills[i - 1];
     $('.about h3 b').textContent = s ? s.name : '角色介紹';
@@ -276,6 +277,7 @@ export function createUI(rootEl, handlers = {}) {
       const pal = pick.mode === 'duo' && v === pick.f2; l.classList.toggle('is-mate', pal);
       $('.mk.foe', l).textContent = pal ? '隊友' : foeTag;
     }
+    rosterBar.show(id);
     $('.reroll').textContent = pick.mode === 'duo' ? '隨機換隊友和對手' : '隨機換一批對手';
     $$('input[name=vs-map]').forEach((r) => { r.checked = r.value === curMap(); });
     if (rp.dataset.char !== id) {
@@ -860,7 +862,7 @@ export function createUI(rootEl, handlers = {}) {
         paintSlot('g', me);
         setStatus(F.me, me);
         paintSkin(me, s);
-        put('gap', me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
+        put('gap', me.weapon === 'sniper' ? 3 : me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
         const prec = me.id === 'donk' ? me.frenzy > 0 : me.steady > 0 || me.still >= 0.15;
         if (prec !== last.prec) { last.prec = prec; aimer.classList.toggle('prec', prec); }
         const rel = me.reload > 0;

@@ -47,6 +47,20 @@ export function toMenu(sel = ui.selection) {
   clearMatch(); setPhase(PHASE.SELECT); G.train = null; G.role = null; live.replica = null; live.bgTick?.stop(); live.bgTick = null; G.mode = 'select'; G.paused = false; G.menuT = 0;
   menuPose(sel); input.setActive(false); input.unlock(); ui.showPause(false); ui.showSelect(sel); audio.music('menu');
 }
+// 在人物旁邊的空白處按住左右拖曳，可以轉動人物；放開後帶一點慣性，點兩下轉回正面
+export const spin = { yaw: 0, v: 0, x: 0, id: -1 };
+export function spinMenu(dt) {
+  if (spin.id < 0 && spin.v) { spin.yaw += spin.v * dt; spin.v *= Math.exp(-4 * dt); if (Math.abs(spin.v) < 0.02) spin.v = 0; }
+  return spin.yaw;
+}
+const onStage = e => G.mode === 'select' && (e.target?.id === 'ui' || e.target?.id === 'game');
+addEventListener('pointerdown', e => { if (!onStage(e) || !e.isPrimary || e.button > 0) return; Object.assign(spin, { id: e.pointerId, x: e.clientX, at: e.timeStamp, v: 0 }); });
+addEventListener('pointermove', e => {
+  if (e.pointerId !== spin.id) return; if (G.mode !== 'select' || (e.pointerType === 'mouse' && !(e.buttons & 1))) { spin.id = -1; spin.v = 0; return; }
+  const d = (e.clientX - spin.x) * 0.011, t = Math.max(0.008, (e.timeStamp - spin.at) / 1000); spin.x = e.clientX; spin.at = e.timeStamp; spin.yaw += d; spin.v = Math.max(-9, Math.min(9, spin.v * 0.6 + d / t * 0.4));
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId !== spin.id) return; spin.id = -1; if (e.timeStamp - spin.at > 80) spin.v = 0; });
+addEventListener('dblclick', e => { if (onStage(e)) spin.yaw = spin.v = 0; });
 export function placeMenuCamera(k) {
   if (G.camReset) { G.camReset = false; k = 1; }
   const t = G.menuT || 0, asp = camera.aspect, tall = asp < 1, big = menuActors[0]?.id === 'nailong' ? 1.18 : 1, p = MENU[G.map], gy = p.y || 0;

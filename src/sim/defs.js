@@ -12,10 +12,10 @@ export const DEFS = {
   kangshen: {
     name: '康神', hp: 100, r: 0.36, h: 1.78, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,
     cd: { primary: 0.95, secondary: 4.4, e: 10, g: 14 },
-    shot: { chargeTime: 0.65, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
+    shot: { chargeTime: 0.65, aimHold: 0.16, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
       pierce: { base: 0.8, charge: 1.8, loss: 0.22, least: 0.4 } },      // 穿牆：能穿的總厚度（公尺）＝base＋charge×蓄力；每公尺少 loss 傷害，最少剩 least
     pistol: { damage: 6, every: 0.2, mag: 12, reload: 1.4, spread: 0.008, moveSpread: 0.022, near: 9, far: 24, farMult: 0.5, parts: { head: 1.7, body: 1, limb: 0.7 } },
-    swap: 0.36,
+    swap: 0.36,      // shot：真人不用蓄力，每槍都是 max；按住超過 aimHold 秒才開鏡，點一下就是腰射。電腦仍要蓄力
     flash: { windup: 0.16, busy: 0.4, speed: 12, up: 3, fuse: 0.75, range: 18, blind: 2.4, self: 0.6 },
     dash: { time: 0.16, speed: 28 },
     gesture: { time: 1.1, at: 0.7, mult: 1.6, last: 8 },
@@ -120,8 +120,8 @@ export const DEFS = {
     cd: { primary: 0.46, secondary: 6.5, e: 20, g: 0 },
     bristle: { backCut: 0.40 },
     lamp: { windup: 0.12, every: 0.48, range: 2.75, cos: 0.28, damage: 14, push: 5.8, up: 1.6, stun: 0.12, coverRadius: 1.55, bonkBonus: 14, hitHold: 4.0 },
-    snip: { windup: 0.09, every: 0.40, range: 3.25, cos: 0.34, damage: 13, push: 2.4, up: 0.6, stun: 0, penBonus: 9 },
-    counter: { dur: 1.1, speed: 1.24, leapTime: 0.24, leapSpeed: 21, leapUp: 5.2, leapMinT: 0.12, radius: 3.1, damage: 16, push: 7.2, up: 3.2, stun: 0.8, cone: -0.35 },
+    snip: { time: 0.44, every: 0.52, ticks: [0.09, 0.21, 0.35], dmg: [5, 5, 10], range: 3.35, finalRange: 3.75, cos: 0.42, centerCos: 0.88, centerBonus: 6, push: 1.6, finalPush: 4.2, up: 1.2, penBonus: 9 },
+    counter: { dur: 1.1, speed: 1.24, leapTime: 0.24, leapSpeed: 21, leapUp: 5.2, leapMinT: 0.12, radius: 3.1, damage: 16, push: 7.2, up: 3.2, stun: 0.8, cone: -0.35, dodgeBonus: 0.20, dodgeMax: 5 },
     rising: { time: 0.72, dashSpeed: 15.5, ticks: [0.12, 0.30, 0.48, 0.64], tickDmg: 9, radius: 4.1, push: 8.5, up: 3.2, blindRadius: 11.5, blindDur: 0.6, blindCos: 0.25, buffDur: 5.0, buffDr: 0.20, buffAtk: 0.72 },
   },
 };
@@ -147,7 +147,7 @@ export function duckOf(f) {
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24, snip: 0.65 };   // 施放中仍可緩步移動的狀態與速度倍率
 
 export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 

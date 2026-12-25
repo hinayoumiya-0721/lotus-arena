@@ -43,7 +43,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (target.dead || match.over || target.safe > 0) return;
     if (target.ghost > 0 && from !== target) return emit('evaded', target, { kind, by: from.index });   // 極限閃現：攻擊直接穿過
     if (target.shield > 0) return emit('blocked', target, { kind, by: from.index, pos: at || { x: target.pos.x, y: target.pos.y + 1, z: target.pos.z } });
-    if (deflects(target, from, kind, push)) return emit('binDeflect', target, { kind, by: from.index, pos: at || { x: target.pos.x, y: target.pos.y + 1.2, z: target.pos.z } });   // Bin 反擊風暴：免疫正面與側面遠程子彈普攻
+    if (deflects(target, from, kind, push)) { target.binDodged = Math.min(target.def.counter?.dodgeMax || 5, (target.binDodged || 0) + 1); return emit('binDeflect', target, { kind, by: from.index, dodged: target.binDodged, pos: at || { x: target.pos.x, y: target.pos.y + 1.2, z: target.pos.z } }); }   // Bin 反擊風暴：免疫正面與側面遠程子彈普攻並疊加反擊增傷
     // 昏睡打醒爆發：受到初華外圈吉他或高傷攻擊立即醒來並觸發額外傷害
     let woke = false, wakeBonus = 0;
     if (target.state === 'sleep' && kind !== 'dust' && target.sleepGrace <= 0) {
@@ -61,7 +61,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const wall = refusing(target, from, kind, push), firm = wall || thinking(target);      // 防禦龍：正面拒答盾、讀條霸體，完全不會被推動
     const bristle = isBackHit(target, from, kind, push);      // Bin 剛背裝甲：背後半球減傷 40%
     const sunDr = target.sun > 0 && target.def.rising ? 1 - target.def.rising.buffDr : 1;      // Bin 太陽升起：全向減傷 20%
-    const shredBonus = kind === 'snip' && from.def.snip && (target.ward > 0 || target.state === 'guard' || target.state === 'ram' || target.state === 'refuse' || target.state === 'think' || target.def.armor > 0 || target.sun > 0) ? from.def.snip.penBonus : 0;      // Bin 大剪刀破盾穿透
+    const shredBonus = kind === 'snip' && from.def.snip && (target.ward > 0 || target.state === 'guard' || target.state === 'ram' || target.state === 'refuse' || target.state === 'think' || target.def.armor > 0 || target.sun > 0) ? (push?.final ? from.def.snip.penBonus : Math.round(from.def.snip.penBonus * 0.35)) : 0;      // Bin 大剪刀破盾穿透（末剪完整加成）
     const armored = firm || target.state === 'charge' || target.state === 'slamFall' || target.state === 'slamUp' || target.state === 'ram' || target.state === 'haul' || target.state === 'roar' || (block && (push?.stun || 0) <= target.def.guard.resist);
     const link = from !== target && from.def.chain;
     if (link) {
@@ -105,7 +105,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   // 訓練場：回到起點並清掉所有狀態
   function respawn(f, spawn = layout.spawns[f.index]) {
-    const n = createFighter(f.id, f.index, spawn); for (const k of ['def', 'view', 'dealt', 'kills', 'lives']) delete n[k];
+    const n = createFighter(f.id, f.index, spawn); for (const k of ['def', 'view', 'dealt', 'kills', 'lives', 'bot']) delete n[k];
     Object.assign(f, n, { falling: false, gone: false });
     applyBoss(f);
     emit('respawn', f, { yaw: f.yaw });
@@ -166,7 +166,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
   function nick(id, dmg) { if (!world.isLight(id)) return; const q = world.damageCover(id, dmg); if (q) emit('break', null, { id, ...q }); }
 
   function fire(f) {
-    const s = f.def.shot, buffed = f.buff > 0, power = f.charge;
+    const s = f.def.shot, buffed = f.buff > 0, power = f.bot ? f.charge : 1, hip = !f.scoped;
     const o = match.eyePos(f), d = forward(f.yaw, f.pitch);
     const { max: maxW, wall: wallW, spans } = pierceLine(o, d, power, s.pierce);
     const bar = uika.raycastBarrier(o.x, o.y, o.z, d.x, d.y, d.z, maxW, f.index);
@@ -177,7 +177,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     f.cd.primary = f.def.cd.primary; f.buff = 0; f.scoped = false; f.charge = 0; f.shotT = 0;
     const wood = gateCross(f, o, d, len), crossed = spans.filter(q => q.t1 < len), thick = crossed.reduce((n, q) => n + q.t1 - q.t0, 0), holes = {};
     crossed.slice(0, 3).forEach((q, i) => { for (const [k, at, n] of [['a', q.t0, q.a], ['b', q.t1, q.b]]) holes[k + i] = { x: o.x + d.x * at, y: o.y + d.y * at, z: o.z + d.z * at, nx: n[0], ny: n[1], nz: n[2] }; });
-    emit('shot', f, { from: o, to: end, dir: d, power, buffed, hit: t !== null, part: h?.part, ...(crossed.length ? { holes } : {}), wall: t === null && wall ? { nx: wall.nx, ny: wall.ny, nz: wall.nz, kind: wall.kind } : null });
+    emit('shot', f, { from: o, to: end, dir: d, power, hip, buffed, hit: t !== null, part: h?.part, ...(crossed.length ? { holes } : {}), wall: t === null && wall ? { nx: wall.nx, ny: wall.ny, nz: wall.nz, kind: wall.kind } : null });
     if (t === null && bar) { uika.damageBarrier(bar.barrier, s.min + (s.max - s.min) * power, f.index, 'shot'); match.barriers = match.barriers.filter(b => b.hp > 0); }
     else if (t === null && wall && (power >= 0.6 || world.isLight(wall.brk))) smash(wall.brk);
     if (power >= 0.6) for (const id of new Set(crossed.flatMap(q => q.parts.map(p => p.brk)))) smash(id);
@@ -805,20 +805,23 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
           else if (f.cd.primary <= 0.28) { f.fireBuf = 0.28; }
         } else if (it.primary) {
           // 拉栓期間不提前開鏡降速，等快完成才俐落入鏡
-          if (!f.scoped && f.cd.primary <= 0.12) { f.scoped = true; f.charge = 0; emit('scope', f, { on: true }); }
-          if (f.scoped && f.cd.primary <= 0) { const was = f.charge; f.charge = Math.min(1, f.charge + dt / (def.shot.chargeTime * (f.boss ? 0.75 : 1))); if (was < 1 && f.charge >= 1) emit('charged', f); }
+          f.aimT += dt;
+          if (!f.scoped && f.cd.primary <= 0.12 && (f.bot || f.aimT >= def.shot.aimHold)) { f.scoped = true; f.charge = 0; emit('scope', f, { on: true }); }
+          if (f.scoped && !f.bot) f.charge = 1;
+          else if (f.scoped && f.cd.primary <= 0) { const was = f.charge; f.charge = Math.min(1, f.charge + dt / (def.shot.chargeTime * (f.boss ? 0.75 : 1))); if (was < 1 && f.charge >= 1) emit('charged', f); }
         } else if (f.scoped) {
           // cancel：失焦、暫停或觸控中斷時收槍，不開火
           if (it.cancel) { f.scoped = false; f.charge = 0; emit('scope', f, { on: false }); }
           else if (f.cd.primary <= 0) { fire(f); }
           else if (f.cd.primary <= 0.28) { f.scoped = false; f.charge = 0; f.fireBuf = 0.28; emit('scope', f, { on: false }); }
           else { f.scoped = false; f.charge = 0; emit('scope', f, { on: false }); }
-        } else if (it.primaryReleased && !it.cancel && f.cd.primary <= 0.28) {
+        } else if (it.primaryReleased && !it.cancel && f.cd.primary <= 0.28) {      // 沒開鏡就放開：腰射
           if (f.cd.primary <= 0) fire(f);
           else f.fireBuf = 0.28;
         }
       }
     }
+    if (!it.primary) f.aimT = 0;
     if (f.scoped) speed *= def.shot.scopedSpeed;
     if (drift) speed *= drift;
     if (f.slow > 0) speed *= SLOW;
@@ -992,7 +995,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       case 'finale': case 'charm': break;      // 見 sim/melody.js
       case 'refuse': case 'think': break;      // 見 sim/dragon.js
       case 'log': case 'sleep': break;      // 見 sim/uika.js
-      case 'spin': case 'leap': case 'sun': break;      // 見 sim/bin.js
+      case 'spin': case 'leap': case 'sun': case 'snip': break;      // 見 sim/bin.js
       case 'stun': case 'dead': {
         if (f.onGround) { const k = Math.max(0, 1 - 6 * dt); f.vel.x *= k; f.vel.z *= k; }
         if (f.state === 'stun' && f.t >= f.stun) setState(f, 'normal');
