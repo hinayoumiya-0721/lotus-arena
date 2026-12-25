@@ -13,7 +13,16 @@ export const FFA_SPAWNS = {
   sand_citadel: [[-18.5, 9.5], [19, -12], [-18.5, -12], [18.5, 9.5]],
   emerald_rift: [[-18.5, 0, 0.4], [18.5, 0, 0.4], [16.6, -13, 0.4], [-16.6, 13, 0.4]],      // 第三個數字：地面高度
 };
-export const ffaLayout = (layout, id) => ({ ...layout, spawns: FFA_SPAWNS[id].map(([x, z, y = 0]) => ({ x, y, z, yaw: Math.atan2(-x, -z) })) });
+// 2v2：同隊不互傷，每回合一條命，對方兩人都倒下就拿下這回合；先贏兩回合獲勝。順序是 [你, 隊友, 對手, 對手]
+export const DUO = { lives: 1, kills: Infinity, wait: 0, safe: 0, teams: [0, 0, 1, 1], hold: 1.6, tough: 1.2 };      // 連續暈眩累積 hold 秒後，免疫暈眩 tough 秒
+export const DUO_SPAWNS = {
+  lotus: [[-18.5, -1.6], [-18.5, 1.6], [18.5, -1.6], [18.5, 1.6]],
+  shinjuku: [[-18.5, -1.6], [-18.5, 1.6], [18.5, -1.6], [18.5, 1.6]],
+  sand_citadel: [[-18.5, 0.6], [-18.5, 3.6], [18.5, 0.6], [18.5, 3.6]],
+  emerald_rift: [[-18.5, -1.6, 0.4], [-18.5, 1.6, 0.4], [18.5, -1.6, 0.4], [18.5, 1.6, 0.4]],
+};
+export const duoLayout = (layout, id) => ffaLayout(layout, id, DUO_SPAWNS);
+export const ffaLayout = (layout, id, table = FFA_SPAWNS) => ({ ...layout, spawns: table[id].map(([x, z, y = 0]) => ({ x, y, z, yaw: Math.atan2(-x, -z) })) });
 
 // 一場對戰的比分與累計數據；wins：先拿幾回合獲勝
 export function createSeries(n, wins = WINS) {
@@ -22,7 +31,8 @@ export function createSeries(n, wins = WINS) {
     // 回合結束時呼叫一次；回傳是否已分出整場勝負
     finish(match) {
       match.fighters.forEach((f, i) => { s.dealt[i] += f.dealt; s.kills[i] += f.kills; });
-      s.time += match.time; s.score[match.winner]++;
+      s.time += match.time; const w = match.fighters[match.winner];
+      match.fighters.forEach((f, i) => { if (i === match.winner || match.ally?.(f, w)) s.score[i]++; });      // 同隊一起加分
       if (s.score[match.winner] >= wins) s.winner = match.winner;
       return s.winner >= 0;
     },

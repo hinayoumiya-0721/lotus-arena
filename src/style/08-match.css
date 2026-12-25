@@ -3,21 +3,33 @@
 .vs-ui .modes { gap: calc(var(--u) * 1.7); }
 .vs-ui .modes span { white-space: nowrap; }
 .vs-ui .duel button:is([data-side=f1], [data-side=f2]), .vs-ui :is(.reroll, .lob) { display: none; }
-.vs-ui[data-pmode=ffa] .duel { grid-template-rows: repeat(3, 1fr); gap: 4px; height: calc(var(--u) * 12.6); }
-.vs-ui[data-pmode=ffa] .duel button { display: block; clip-path: none; margin: 0; }
-.vs-ui[data-pmode=ffa] .duel button[data-side=char] { grid-row: 1 / -1; }
-.vs-ui[data-pmode=ffa] .duel button:not([data-side=char]) .fc { left: 38%; }
-.vs-ui[data-pmode=ffa] .duel button:not([data-side=char]) .fc::after { background: linear-gradient(90deg, var(--fb), transparent 60%); }
-.vs-ui[data-pmode=ffa] .duel button { --fb: color-mix(in srgb, var(--c), #0a0a0d 45%); background: var(--fb); }
-.vs-ui[data-pmode=ffa] .duel button:not([data-side=char]) .fc .i { object-position: 50% 22%; }
-.vs-ui[data-pmode=ffa] .duel button:not([data-side=char]) .tx { bottom: 50%; transform: translateY(50%); text-align: left; }
-.vs-ui[data-pmode=ffa] .duel button.on::after { top: 0; bottom: 0; right: auto; width: 4px; height: auto; }
-.vs-ui[data-pmode=ffa] .duel .vs { display: none; }
-.vs-ui[data-pmode=ffa] .reroll { display: block; min-height: 32px; margin: calc(var(--u) * -.6) 0; padding: 0; justify-self: end; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel { grid-template-rows: repeat(3, 1fr); gap: 4px; height: calc(var(--u) * 12.6); }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button { display: block; clip-path: none; margin: 0; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button[data-side=char] { grid-row: 1 / -1; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .fc { left: 38%; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .fc::after { background: linear-gradient(90deg, var(--fb), transparent 60%); }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button { --fb: color-mix(in srgb, var(--c), #0a0a0d 45%); background: var(--fb); }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .fc .i { object-position: 50% 22%; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .tx { bottom: 50%; transform: translateY(50%); text-align: left; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button.on::after { top: 0; bottom: 0; right: auto; width: 4px; height: auto; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel .vs { display: none; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .reroll { display: block; min-height: 32px; margin: calc(var(--u) * -.6) 0; padding: 0; justify-self: end; }
 .vs-ui .duel button:is(#vs-tab-foe) { clip-path: polygon(calc(var(--u) * 1.5) 0, 100% 0, 100% 100%, 0 100%); margin-left: calc(var(--u) * -.65); }
-.vs-ui[data-pmode=ffa] .duel button#vs-tab-foe { clip-path: none; margin: 0; }
-.vs-ui:not([data-pmode=ffa]) .duel button#vs-tab-foe .tx { text-align: right; }
-.vs-ui[data-pmode=ffa] .maps label[data-map=training], .vs-ui[data-pmode=online] .maps label[data-map=training], .vs-ui:is([data-pmode=ffa], [data-pmode=online]) .o-dummy, .vs-ui[data-pmode=online] .o-diff { display: none; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button#vs-tab-foe { clip-path: none; margin: 0; }
+.vs-ui:not([data-pmode=ffa], [data-pmode=duo]) .duel button#vs-tab-foe .tx { text-align: right; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .maps label[data-map=training], .vs-ui[data-pmode=online] .maps label[data-map=training], .vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-pmode=online]) .o-dummy, .vs-ui[data-pmode=online] .o-diff { display: none; }
+/* 2v2：左邊你和隊友，右邊兩名對手 */
+.vs-ui[data-pmode=duo] .duel { grid-template: 1fr 1fr / 1fr 1fr; gap: 4px calc(var(--u) * .9); }
+.vs-ui[data-pmode=duo] .duel button[data-side=char] { grid-area: 1 / 1; }
+.vs-ui[data-pmode=duo] .duel button[data-side=f2] { grid-area: 2 / 1; }
+.vs-ui[data-pmode=duo] .duel button[data-side=foe] { grid-area: 1 / 2; }
+.vs-ui[data-pmode=duo] .duel button[data-side=f1] { grid-area: 2 / 2; }
+.vs-ui[data-pmode=duo] .duel button[data-side=char] .fc { left: 38%; }
+.vs-ui[data-pmode=duo] .duel button[data-side=char] .fc::after { background: linear-gradient(90deg, var(--fb), transparent 60%); }
+.vs-ui[data-pmode=duo] .duel button[data-side=char] .fc .i { object-position: 50% 22%; }
+.vs-ui[data-pmode=duo] .duel button[data-side=char] .tx { bottom: 50%; transform: translateY(50%); }
+.vs-ui[data-pmode=duo] .duel .vs { display: block; top: 50%; }
+.vs-ui .is-mate .mk.foe { color: #06231a; background: #7dffd0; }
 .vs-ui .duel button:disabled { cursor: default; }
 .vs-ui .duel button[data-char=""] { --cl: #1c1f24; --ch: #59616b; }
 .vs-ui .duel button[data-char=""] b { font-size: max(12px, calc(var(--u) * .98)); font-weight: 500; color: var(--dim); }
@@ -58,8 +70,8 @@
 .vs-ui .rn { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; font-size: max(11px, calc(var(--u) * .8)); font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 5px #000; }
 .vs-ui[data-rule=train] :is(.pips, .rn) { display: none; }
 .vs-ui .foes3 { display: none; }
-.vs-ui[data-rule=ffa] .fighter.foe { display: none !important; }
-.vs-ui[data-rule=ffa] .foes3 { display: flex; gap: calc(var(--u) * .5); }
+.vs-ui:is([data-rule=ffa], [data-rule=duo]) .fighter.foe { display: none !important; }
+.vs-ui:is([data-rule=ffa], [data-rule=duo]) .foes3 { display: flex; gap: calc(var(--u) * .5); }
 .vs-ui .f3 { display: flex; align-items: center; gap: calc(var(--u) * .4); min-width: 0; flex: 0 1 calc(var(--u) * 9.6); padding: 3px calc(var(--u) * .45) 3px 3px; background: linear-gradient(90deg, rgba(10, 13, 13, .8), rgba(10, 13, 13, .5)); box-shadow: inset 3px 0 0 var(--c); }
 .vs-ui .f3 u { flex: none; width: calc(var(--u) * 2.7); height: calc(var(--u) * 2.7); overflow: hidden; text-decoration: none; }
 .vs-ui .f3 u .i { object-fit: cover; }
@@ -70,9 +82,15 @@
 .vs-ui .f3 .fk { font-size: max(11px, calc(var(--u) * .7)); font-weight: 500; white-space: nowrap; color: rgba(255, 255, 255, .86); }
 .vs-ui .f3.down u { filter: grayscale(1) brightness(.6); }
 .vs-ui .f3.out { opacity: .55; }
+.vs-ui .f3.ally { box-shadow: inset 3px 0 0 #7dffd0; } .vs-ui .f3.ally .fk { color: #a9ffe0; }
+.vs-ui[data-rule=duo] .f3.ally { margin-right: calc(var(--u) * .7); }
+.vs-ui .mate { position: absolute; display: none; justify-items: center; translate: -50% -100%; line-height: 1.15; font-size: max(12px, calc(var(--u) * .84)); color: #7dffd0; text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, .8); pointer-events: none; }
+.vs-ui[data-phase=FIGHT] .mate.on { display: grid; }
+.vs-ui .mate span { font: 500 .86em / 1.15 var(--fn); color: #fff; }
+.vs-ui .mate svg { width: 1.15em; margin-top: 2px; fill: #7dffd0; stroke: #06231a; stroke-width: 1.4; stroke-linejoin: round; }
 .vs-ui .st.safe { background: #fff; color: #1a120d; }
 .vs-ui .is-safe .st.safe { display: block; }
-.vs-ui[data-hud=lol][data-rule=ffa] .foes3 { order: -1; }
+.vs-ui[data-hud=lol]:is([data-rule=ffa], [data-rule=duo]) .foes3 { order: -1; }
 .vs-ui[data-hud=lol] .pips { padding: 0 2px; }
 .vs-ui[data-hud=cs] .top { gap: calc(var(--u) * .5); }
 
@@ -101,6 +119,7 @@
 .vs-ui .vsb.four .vc:nth-child(2) { animation-delay: .07s; } .vs-ui .vsb.four .vc:nth-child(3) { animation-delay: .14s; } .vs-ui .vsb.four .vc:nth-child(4) { animation-delay: .21s; }
 .vs-ui .vsb.four .vc > div { padding: 0 calc(var(--u) * .7); } .vs-ui .vsb.four .vc b { font-size: max(14px, calc(var(--u) * 1.7)); }
 @keyframes vs-inup { from { transform: translateY(160%); } }
+.vs-ui .vsb.team .vc:nth-child(2) { margin-right: calc(var(--u) * 2.5); } .vs-ui .vsb.team .vc:nth-child(3) { margin-left: calc(var(--u) * 2.5); } .vs-ui .vsb.team .vx span { font-size: calc(var(--u) * 4.4); -webkit-text-stroke-width: calc(var(--u) * .34); }
 .vs-ui .rt { display: none; position: absolute; left: 0; right: 0; bottom: 13%; padding: calc(var(--u) * .9) 0 calc(var(--u) * 1); justify-content: center; align-items: baseline; gap: calc(var(--u) * 1.6); color: #fff; background: linear-gradient(90deg, transparent, rgba(9, 9, 12, .86) 24%, rgba(9, 9, 12, .86) 76%, transparent); }
 .vs-ui .rt::before, .vs-ui .rt::after { content: ""; position: absolute; left: 12%; right: 12%; height: 2px; background: linear-gradient(90deg, transparent, var(--rc, #f0c565) 25%, var(--rc, #f0c565) 75%, transparent); animation: vs-line .4s cubic-bezier(.2, .8, .2, 1) both; }
 .vs-ui .rt::before { top: 0; } .vs-ui .rt::after { bottom: 0; }

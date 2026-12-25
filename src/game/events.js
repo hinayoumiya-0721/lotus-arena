@@ -108,7 +108,7 @@ export function onEvent(e) {
     case 'ram': case 'haul': {
       const d = { x: e.dir.x, y: 0, z: e.dir.z }, big = e.type === 'haul';
       audio.play('iron_ram', { pos, rate: big ? 0.86 : 1.08 - 0.12 * e.power }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), d, true); fx.dust(pos, { count: big ? 18 : 12, radius: 0.6, up: 0.6 }); a.jolt(-1, 1.8);
-      if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods.iron_warrior?.vfxColors?.afterimage || 0xffb070, life: 0.36, count: big ? 5 : 3, interval: 0.05 });
+      if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods.iron_warrior?.vfxColors?.afterimage || 0x4fd8cc, life: 0.36, count: big ? 5 : 3, interval: 0.05 });
       if (!mine) heard(e.f, 1); break;
     }
     case 'ramHit': fx.ironHit(V(e.pos.x, e.pos.y, e.pos.z), e.dir, 1.2 + 0.5 * e.power); audio.play('iron_clang', { pos: e.pos, gain: 0.8 + 0.2 * e.power }); if (near) { fx.shake(0.4 + 0.35 * e.power); G.hitstop = 0.04 + 0.04 * e.power; } break;
@@ -117,7 +117,7 @@ export function onEvent(e) {
     case 'haulHit': fx.ironHit(V(e.pos.x, e.pos.y, e.pos.z), e.dir, e.slam ? 2 : 1.6, true); fx.dust(V(e.pos.x, e.pos.y - 0.9, e.pos.z), { count: 18, radius: 0.8, up: 0.7 }); audio.play('iron_quake', { pos: e.pos, rate: 1.15 }); if (near) { fx.shake(e.slam ? 0.85 : 0.6); G.hitstop = 0.06; } break;
     case 'roar': audio.play('iron_roar', { pos }); if (near || dist2me(pos) < 12) ui.toast(ui.quote(f.id, 'cast')); break;
     case 'rage': fx.rageBurst(V(e.pos.x, e.pos.y, e.pos.z)); fx.shake(mine ? 0.45 : 0.4 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break;
-    case 'rageEnd': audio.play('iron_guard', { pos, rate: 0.8 }); if (mine) ui.toast('狂怒結束，重新架起護盾'); break;
+    case 'rageEnd': audio.play('iron_guard', { pos, rate: 0.8 }); if (mine) ui.toast('全盛姿態結束，重新架起恩托浮'); break;
     case 'explosion': fx.explosionBlast(V(e.pos.x, e.pos.y, e.pos.z), e.radius); audio.play('explosion', { pos: e.pos }); fx.shake(clamp(1.3 - dist2me(e.pos) / 28, 0.35, 1.0)); if (near) G.hitstop = 0.06; break;
     case 'collapse': fx.collapseDust(V(pos.x, pos.y, pos.z)); audio.play('collapse_flop', { pos }); if (mine) ui.toast(ui.quote(f.id, 'exhausted')); break;
     // NiKo
@@ -193,7 +193,7 @@ export function onEvent(e) {
     case 'abyss': fx.abyss(V(e.pos.x, -12.5, e.pos.z)); live.actors[e.f].root.visible = false; break;
     case 'death':
       if (near) fx.shake(0.6);
-      if (G.rule === 'ffa') { const by = e.by >= 0 ? G.match.fighters[e.by].id : null; ui.match.kill(by, f.id, e.reason, mine ? 'foe' : byMe ? 'mine' : ''); if (mine) G.killer = e.by; }
+      if (G.rule === 'ffa' || G.rule === 'duo') { const by = e.by >= 0 ? G.match.fighters[e.by].id : null; ui.match.kill(by, f.id, e.reason, byMe ? 'mine' : G.match.ally(f, G.match.fighters[G.me]) ? 'foe' : ''); if (mine) G.killer = e.by; }
       break;
   }
 }

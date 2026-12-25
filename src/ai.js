@@ -11,6 +11,7 @@ const HN = 64;
 
 export function createAI(match, index, difficulty = 'normal', rng = Math.random) {
   const me = match.fighters[index], world = match.world, def = me.def, crowd = match.fighters.length > 2, hasVeil = world.layout.boxes.some(q => q.kind === 'veil');
+  const friend = i => match.ally(me, match.fighters[i]);
   let foe = crowd ? match.other(me) : match.fighters[1 - index], pickT = 0;
   const sk = SKILL[me.id][difficulty] || SKILL[me.id].normal, isFrog = me.id === 'nailong', isSniper = me.id === 'kangshen', isBrawler = me.id === 'jiyue', isMage = me.id === 'faker', isSlasher = me.id === 'slash_fighter', isRusher = me.id === 'donk', isArcane = me.id === 'arcane_mage', isIron = me.id === 'iron_warrior';
   let melee, flee, regain, quick, ez = 1;
@@ -58,8 +59,9 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     if ((pickT -= dt) > 0 && !foe.dead) return;
     pickT = 0.6; let best = null, bs = 1e9;
     for (const q of match.fighters) {
-      if (q === me || q.dead || (q !== foe && match.hidden(me, q))) continue;
-      const s = Math.hypot(q.pos.x - me.pos.x, q.pos.z - me.pos.z) + 12 * (q.hp / q.maxHp) + (q.safe > 0 ? 8 : 0) - (q === foe ? 3 : 0) - (q.index === me.lastFrom && me.sinceHurt < 2 ? 4 : 0);
+      if (match.ally(me, q) || q.dead || (q !== foe && match.hidden(me, q))) continue;
+      const s = Math.hypot(q.pos.x - me.pos.x, q.pos.z - me.pos.z) + 12 * (q.hp / q.maxHp) + (q.safe > 0 ? 8 : 0) - (q === foe ? 3 : 0) - (q.index === me.lastFrom && me.sinceHurt < 2 ? 4 : 0)
+        - (match.ffa.teams ? (q.state === 'stun' ? 4 : 0) + (q.sinceHurt < 1.5 && q.lastFrom >= 0 && q.lastFrom !== index && friend(q.lastFrom) ? 4 : 0) : 0);      // 2v2：跟著隊友集火、接暈眩
       if (s < bs) { bs = s; best = q; }
     }
     if (!best || best === foe) return;
@@ -132,7 +134,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     for (const o of match.orbs) {
       const oDef = match.fighters[o.owner].def;
       const oLife = o.kind === 'bolt' ? oDef.bolt.life : o.kind === 'slash' ? oDef.slash.life : o.kind === 'fuga' ? oDef.shrine.fugaLife : o.kind === 'mbolt' ? oDef.mbolt.life : oDef.orb.life;
-      if (o.owner === index || o.id === dodgeId || oLife - o.t < sk.react * 0.8) continue;
+      if (friend(o.owner) || o.id === dodgeId || oLife - o.t < sk.react * 0.8) continue;
       const rx = me.pos.x - o.pos.x, rz = me.pos.z - o.pos.z, v = Math.hypot(o.vel.x, o.vel.z) || 1, fx = o.vel.x / v, fz = o.vel.z / v, along = rx * fx + rz * fz, side = rx * fz - rz * fx;
       if (along < 0 || along > 26 || Math.abs(side) > 1.4) continue;
       dodgeId = o.id;
@@ -140,20 +142,20 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
       if (rng() < sk.respond) { const k = side >= 0 ? 1 : -1; dodgeT = Math.min(0.5, along / v + 0.05); dodgeX = fz * k; dodgeZ = -fx * k; guardHeat += 0.6; }
     }
     for (const w of match.walls) {      // 禁軍之牆：往側邊跑出推進範圍
-      if (w.owner === index || w.id === wallSeen) continue;
+      if (friend(w.owner) || w.id === wallSeen) continue;
       const rx = me.pos.x - w.pos.x, rz = me.pos.z - w.pos.z, along = rx * w.dir.x + rz * w.dir.z, side = rx * w.dir.z - rz * w.dir.x;
       wallSeen = w.id;
       if (along > 1 && along < 11 && Math.abs(side) < 2.8 && (raw || real < 6) && rng() < sk.respond) { const k = side >= 0 ? 1 : -1; dodgeT = 0.7; dodgeX = w.dir.z * k; dodgeZ = -w.dir.x * k; }
     }
     for (const w of match.wells) {      // 引力點：反應過來就往外跑
-      if (w.owner === index) continue;
+      if (friend(w.owner)) continue;
       const s = match.fighters[w.owner].def.well, dx = me.pos.x - w.pos.x, dz = me.pos.z - w.pos.z, l = Math.hypot(dx, dz) || 0.1;
       if (l > s.radius + 0.4 || s.time - w.t < sk.react) continue;
       if (w.id !== Math.abs(wellId)) wellId = rng() < sk.respond ? w.id : -w.id;
       if (wellId > 0) { dodgeT = 0.1; dodgeX = dx / l; dodgeZ = dz / l; if (!isFrog && me.cd.secondary <= 0 && l < 3) { evadeT = 0.2; evadeKind = 3; } }
     }
     for (const g of match.nades) {
-      if (g.owner === index || g.id === avertId || match.fighters[g.owner].def.flash.fuse - g.t < sk.react) continue;
+      if (friend(g.owner) || g.id === avertId || match.fighters[g.owner].def.flash.fuse - g.t < sk.react) continue;
       const dx = g.pos.x - me.pos.x, dz = g.pos.z - me.pos.z;
       if (Math.hypot(dx, dz) > 15 || Math.abs(wrap(Math.atan2(dx, dz) - yaw)) > 1.1) continue;
       avertId = g.id;
@@ -496,7 +498,7 @@ export function createAI(match, index, difficulty = 'normal', rng = Math.random)
     restyle(dt); evadeAge += dt; aimWait -= dt; brawlT -= dt;
     if (me.onGround) glide = rng() < 0.5; else if (glide && !brawl && me.vel.y < 0 && !mover.linking && b.y < me.pos.y + 0.5) it.jump = true;
     const spent = melee && (sinceCharge < 2.3 || p.state === CODE.stun || p.state === CODE.slamLand), effD = pathDist(), combo = me.sincePunch < 0.7;
-    const pulled = match.wells.some(w => w.owner === index), armor = me.shield > 0.25;
+    const pulled = match.wells.some(w => friend(w.owner)), armor = me.shield > 0.25;
     // 受威脅時先開緩衝場
     if (visible && !combo && d < (melee ? sk.near : 0) && evadeT <= 0 && !spent && (nearRoll -= dt) <= 0) { nearRoll = 0.3; if (rng() < sk.respond * 0.5) { evadeT = 0.35; evadeKind = 3; evadeAge = 0; } }
     if (me.cd.secondary <= 0 && me.shield <= 0) {

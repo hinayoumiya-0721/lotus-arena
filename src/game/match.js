@@ -1,11 +1,11 @@
 // 對戰流程與賽制階段
 import { createMatch } from '../sim.js';
-import { ffaLayout, FFA, createSeries, WINS, PHASE, INTRO_TIME, INTRO_AGAIN, canGo, KO_SCALE, KO_TIME } from '../rules.js';
+import { ffaLayout, duoLayout, FFA, DUO, createSeries, WINS, PHASE, INTRO_TIME, INTRO_AGAIN, canGo, KO_SCALE, KO_TIME } from '../rules.js';
 import { createReplica, newInput } from '../netplay.js';
 import { createTicker } from '../net.js';
 import { Actor } from '../actor.js';
 import { createAI } from '../ai.js';
-import { audio, G, live, nadeMeshes, ui, LAYOUTS, vms, gltfs, input, foes, me, online } from './core.js';
+import { audio, G, live, nadeMeshes, ui, LAYOUTS, vms, gltfs, input, foes, mates, others, me, online } from './core.js';
 import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, lasers, boxLines, fx, useMap } from './maps.js';
 import { mapKey, ensureGlb, makeArt } from './assets.js';
 import { menuGlow, menuActors } from './menu.js';
@@ -25,7 +25,7 @@ export function clearMatch() {
   fx.reset?.(); stage.reset?.(); ui.setBlind(0); ui.setScope(false, 0); ui.setPrompt(null); G.match = null;
 }
 export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 'kangshen' : 'nailong', mapId = G.map || 'lotus', train = null, opt = {}) {
-  // opt：{ foes: 大亂鬥的三名對手 } 或 { role: 'host'｜'guest' }（線上）；都沒有就是單機 BO3
+  // opt：{ foes: 大亂鬥的三名對手 }、{ duo: true, foes: [隊友, 對手, 對手] } 或 { role: 'host'｜'guest' }（線上）；都沒有就是單機 BO3
   if (starting) return;
   starting = true;
   try {
@@ -35,13 +35,13 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   finally { starting = false; }
   menuGlow.hide(); clearMatch(); useMap(mapId); G.foe = foeId; makeArt([char, foeId, ...(opt.foes || [])]);
   for (const a of menuActors) a.root.visible = false;
-  Object.assign(G, { mode: 'play', char, difficulty, paused: false, opt, role: opt.role || null, rule: train ? 'train' : opt.foes ? 'ffa' : 'duel', timers: [], jumpWas: false });
+  Object.assign(G, { mode: 'play', char, difficulty, paused: false, opt, role: opt.role || null, rule: train ? 'train' : opt.duo ? 'duo' : opt.foes ? 'ffa' : 'duel', timers: [], jumpWas: false });
   G.me = opt.role === 'guest' ? 1 : 0;
-  const ids = opt.foes ? [char, ...opt.foes] : opt.role === 'guest' ? [foeId, char] : [char, foeId], ffa = G.rule === 'ffa';
+  const ids = opt.foes ? [char, ...opt.foes] : opt.role === 'guest' ? [foeId, char] : [char, foeId], ffa = G.rule === 'ffa', duo = G.rule === 'duo';
   G.train = train ? { ...train, brain: null, stat: newStat() } : null;
   const bossIdx = !opt.role && difficulty === 'shura' && (!train || train.dummy === 'fight')
-    ? ids.map((_, i) => i).filter(i => i !== G.me) : null;
-  G.match = createMatch(ffa ? ffaLayout(LAYOUTS[mapId], mapId) : LAYOUTS[mapId], ids, train ? { noCd: train.noCd } : null, ffa ? FFA : null, bossIdx);
+    ? ids.map((_, i) => i).filter(i => i !== G.me && !(duo && DUO.teams[i] === DUO.teams[G.me])) : null;
+  G.match = createMatch(ffa ? ffaLayout(LAYOUTS[mapId], mapId) : duo ? duoLayout(LAYOUTS[mapId], mapId) : LAYOUTS[mapId], ids, train ? { noCd: train.noCd } : null, ffa ? FFA : duo ? DUO : null, bossIdx);
   G.series = createSeries(ids.length, ffa || train ? 1 : WINS); resetView();
   live.replica = opt.role === 'guest' ? createReplica(G.match, 1) : null; live.remote = newInput(); live.outbox = newInput(); live.sendT = live.snapT = 0; live.heardT = performance.now();
   if (vms[char]) live.vm = vms[char];
@@ -51,7 +51,7 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   fx.groundY = (x, y, z) => { const g = G.match?.world.groundAt(x, z, 0.1, y + 0.5); return Number.isFinite(g) ? g : null; };
   live.auras = live.actors.map((a, i) => { const au = ids[i] === 'kangshen' || ids[i] === 'donk' || G.match.fighters[i].boss ? fx.aura(a.root, ids[i] === 'donk' && !G.match.fighters[i].boss ? 0x5fb4ff : undefined) : null; if (au && G.match.fighters[i].boss) au.set(true); return au; });
   input.setCharacter(char); input.setActive(true); input.lock();
-  ui.showPause(false); ui.showHUD(char, foeId, G.train, { mode: G.rule, foes: foes(), wins: WINS, goal: FFA.kills, online: !!G.role, boss: !!bossIdx?.length });
+  ui.showPause(false); ui.showHUD(char, foeId, G.train, { mode: G.rule, foes: others().map(f => ({ id: f.id, ally: G.match.ally(f, me()) })), wins: WINS, goal: FFA.kills, online: !!G.role, boss: !!bossIdx?.length });
   audio.music(train ? 'menu' : mapId === 'shinjuku' ? 'shinjuku' : 'battle');
   setPhase(PHASE.SELECT); setPhase(train ? PHASE.FIGHT : PHASE.INTRO);
 }
@@ -61,7 +61,7 @@ function makeBrains() {
   const m = G.match;
   if (G.rule === 'train') G.brains = [null, { think: dummyThink }];
   else if (G.role) G.brains = [];
-  else G.brains = m.fighters.map((f, i) => i === G.me ? null : createAI(m, i, G.difficulty));
+  else G.brains = m.fighters.map((f, i) => i === G.me ? null : createAI(m, i, G.difficulty === 'shura' && m.ally(f, me()) ? 'hard' : G.difficulty));      // 修羅只強化對手
 }
 // 每回合開始時，玩家視角與暫存操作都回到初始狀態
 function resetView() {
@@ -78,7 +78,8 @@ export function newRound() {
   resetView(); makeBrains(); live.remote = newInput(); live.outbox = newInput(); live.replica?.clear();
   ui.setBlind(0); ui.setScope(false, 0); ui.toast(''); ui.clearFeed();
 }
-const tagOf = i => i === G.me ? '你' : G.role ? '對手' : G.difficulty === 'shura' ? '修羅' : '電腦';
+const foeScore = () => G.series.score[foes()[0].index], ours = () => G.match.ally(G.match.fighters[G.match.winner], me());
+const tagOf = i => i === G.me ? '你' : G.match.ally(G.match.fighters[i], me()) ? '隊友' : G.role ? '對手' : G.difficulty === 'shura' ? '修羅' : '電腦';
 export const introTime = () => G.series.round === 1 ? INTRO_TIME : INTRO_AGAIN;
 export function setPhase(p) {
   if (!canGo(G.phase, p)) { console.warn('階段順序錯誤', G.phase, p); return; }
@@ -87,17 +88,17 @@ export function setPhase(p) {
   if (G.role === 'host' && p !== PHASE.SELECT && !(p === PHASE.INTRO && s.round === 1)) online.net.send({ t: 'ph', p, round: s.round, w: m.winner, why: m.reason, score: s.score, dealt: s.dealt.map(Math.round), kills: s.kills, time: s.time });
   if (p === PHASE.INTRO) {
     m.frozen = true; paintScore();
-    if (s.round === 1) { ui.match.versus([m.fighters[G.me], ...foes()].map(f => ({ id: f.id, tag: tagOf(f.index) }))); audio.play('slam_up'); }
+    if (s.round === 1) { ui.match.versus([m.fighters[G.me], ...mates(), ...foes()].map(f => ({ id: f.id, tag: tagOf(f.index) })), G.rule === 'duo'); audio.play('slam_up'); }
   } else if (p === PHASE.FIGHT) {
     m.frozen = false; G.pending = {};
     if (G.rule !== 'train') { audio.play('go'); later(0.45, () => ui.match.card('')); }
   } else if (p === PHASE.ROUND_END) {
     G.timeScale = KO_SCALE; G.hitstop = 0; live.laserSnd?.stop(0.1); live.laserSnd = null; ui.match.note(''); paintScore();
     const w = m.fighters[m.winner], l = m.fighters.length === 2 ? m.fighters[1 - m.winner] : m.fighters.find(f => f.dead && f.index !== m.winner);
-    ui.match.card('K.O.!', G.rule === 'ffa' ? `${ui.charName(w.id)} 稱霸全場` : `${ui.charName(w.id)} ${m.reason === 'fall' ? '把對手打落懸崖' : m.reason === 'edge' ? `獲勝，${ui.charName(l?.id)} 倒在結界前` : `擊倒 ${ui.charName(l?.id)}`}　${s.score[G.me]} : ${s.score[1 - G.me]}`, 'ko'); audio.play('slam_land', { rate: 0.6 });
-  } else if (p === PHASE.MATCH_END) { G.timeScale = 1; ui.match.card(''); G.endCam = null; audio.music('off'); audio.play(m.winner === G.me ? 'win' : 'lose'); if (G.menuOpen) { G.menuOpen = false; ui.showPause(false); } }
+    ui.match.card('K.O.!', G.rule === 'ffa' ? `${ui.charName(w.id)} 稱霸全場` : G.rule === 'duo' ? `${ours() ? '我方' : '敵方'}拿下這一回合　${s.score[G.me]} : ${foeScore()}` : `${ui.charName(w.id)} ${m.reason === 'fall' ? '把對手打落懸崖' : m.reason === 'edge' ? `獲勝，${ui.charName(l?.id)} 倒在結界前` : `擊倒 ${ui.charName(l?.id)}`}　${s.score[G.me]} : ${s.score[1 - G.me]}`, 'ko'); audio.play('slam_land', { rate: 0.6 });
+  } else if (p === PHASE.MATCH_END) { G.timeScale = 1; ui.match.card(''); G.endCam = null; audio.music('off'); audio.play(ours() ? 'win' : 'lose'); if (G.menuOpen) { G.menuOpen = false; ui.showPause(false); } }
 }
-function paintScore() { if (G.rule === 'duel') ui.match.score(G.series.round, G.series.score[G.me], G.series.score[1 - G.me]); }
+function paintScore() { if (G.rule === 'duel' || G.rule === 'duo') ui.match.score(G.series.round, G.series.score[G.me], foeScore()); }
 // 每一幀推進階段；線上時由房主決定何時換階段，客方只負責演出
 export function phaseTick(dt) {
   G.phaseT += dt; const s = G.series, lead = G.role !== 'guest';
@@ -111,9 +112,9 @@ export function phaseTick(dt) {
   } else if (G.phase === PHASE.MATCH_END && G.phaseT > 0.9 && !G.ended) { G.ended = true; showResult(); }
 }
 function showResult() {
-  const m = G.match, s = G.series, win = m.winner === G.me, ffa = G.rule === 'ffa', w = m.fighters[m.winner], mirror = !ffa && G.char === G.foe;
+  const m = G.match, s = G.series, win = ours(), ffa = G.rule === 'ffa', duo = G.rule === 'duo', w = m.fighters[m.winner], mirror = !ffa && !duo && G.char === G.foe;
   input.setActive(false); input.unlock();
-  const rows = m.fighters.map((f, i) => ({ id: f.id, tag: tagOf(i), me: i === G.me, win: i === m.winner, dealt: s.dealt[i], hp: f.hp, maxHp: f.maxHp, kills: s.kills[i] })).sort((a, b) => b.win - a.win || b.kills - a.kills || b.dealt - a.dealt);
-  const who = `${mirror ? tagOf(w.index) + '的' : ''}${ui.charName(w.id)}`;
-  ui.showEnd({ win, title: ffa && !win ? `第 ${rows.findIndex(r => r.me) + 1} 名` : '', why: ffa ? `${who}${s.kills[w.index] >= FFA.kills ? `先拿下 ${FFA.kills} 次擊殺` : '撐到最後'}` : `${who}先拿下 ${s.wins} 回合`, char: G.char, time: s.time, rows, score: ffa ? '' : `${s.score[G.me]} : ${s.score[1 - G.me]}`, online: !!G.role });
+  const rows = m.fighters.map((f, i) => ({ id: f.id, tag: tagOf(i), me: i === G.me, win: m.ally(f, w), dealt: s.dealt[i], hp: f.hp, maxHp: f.maxHp, kills: s.kills[i] })).sort((a, b) => b.win - a.win || b.kills - a.kills || b.dealt - a.dealt);
+  const who = duo ? (win ? '我方' : '敵方') : `${mirror ? tagOf(w.index) + '的' : ''}${ui.charName(w.id)}`;
+  ui.showEnd({ win, title: ffa && !win ? `第 ${rows.findIndex(r => r.me) + 1} 名` : '', why: ffa ? `${who}${s.kills[w.index] >= FFA.kills ? `先拿下 ${FFA.kills} 次擊殺` : '撐到最後'}` : `${who}先拿下 ${s.wins} 回合`, char: G.char, time: s.time, rows, score: ffa ? '' : `${s.score[G.me]} : ${foeScore()}`, online: !!G.role });
 }

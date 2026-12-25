@@ -43,8 +43,9 @@ export function createUI(rootEl, handlers = {}) {
   const lob = () => (pick.mode === 'online' ? ui.lobby.state : null);
   const curMap = () => (pick.mode === 'train' ? pick.tmap : lob()?.stage === 'room' ? lob().map : pick.map);
   const idOf = (k) => (k !== 'char' && lob() ? lob().foe?.char || null : pick[k]);      // 線上時對手由對方決定，還沒加入就是 null
-  const chosen = () => ({ char: pick.char, foe: pick.foe, foes: [pick.foe, pick.f1, pick.f2], map: curMap(), mode: pick.mode });
-  const FOUR = ['char', 'foe', 'f1', 'f2'];
+  const chosen = () => ({ char: pick.char, foe: pick.foe, foes: pick.mode === 'duo' ? [pick.f2, pick.foe, pick.f1] : [pick.foe, pick.f1, pick.f2], map: curMap(), mode: pick.mode });
+  const FOUR = ['char', 'foe', 'f1', 'f2'], TEAM = ['char', 'f2', 'foe', 'f1'];      // TEAM：2v2 的顯示順序，f2 是隊友
+  const four = () => pick.mode === 'ffa' || pick.mode === 'duo', isMate = (k) => pick.mode === 'duo' && k === 'f2';
   // 大亂鬥四個角色不重複：選到別人用的就互換
   const spread = (was, o) => {
     for (const k of FOUR) if (o?.[k]) { const j = FOUR.find((q) => q !== k && pick[q] === pick[k]); if (j) pick[j] = was[k]; }
@@ -255,11 +256,11 @@ export function createUI(rootEl, handlers = {}) {
     root.dataset.pmode = pick.mode;
     selEl.dataset.char = id;
     const foeTag = L ? '對手' : pick.mode === 'train' ? '木樁' : difficulty === 'shura' ? '修羅' : '電腦';
-    $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
+    $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', duo: '開始組隊戰', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
     $('.start').disabled = !!L && !!L.count; root.classList.toggle('picklock', room && (L.me.ready || !!L.count)); root.classList.toggle('maplock', room && L.role === 'guest');
     $$('input[name=vs-mode]').forEach((r) => { r.checked = r.value === pick.mode; });
     for (const [k] of SIDES) {
-      const pid = idOf(k), p = CHARS[pid] || { name: '等待加入', face: '' }, tag = k === 'char' ? '你' : foeTag;
+      const pid = idOf(k), p = CHARS[pid] || { name: '等待加入', face: '' }, tag = k === 'char' ? '你' : isMate(k) ? '隊友' : foeTag;
       for (const b of $$(`.sel [data-side=${k}]`)) {
         b.dataset.char = pid || ''; b.disabled = !!L; $('small', b).textContent = room ? `${tag}　${(k === 'char' ? L.me : L.foe).ready ? '已準備' : '選角中'}` : tag; b.classList.toggle('rdy', room && (k === 'char' ? L.me : L.foe).ready);
         b.classList.toggle('on', k === side || !!L);
@@ -269,14 +270,16 @@ export function createUI(rootEl, handlers = {}) {
         b.setAttribute('aria-selected', k === side); b.tabIndex = k === side ? 0 : -1;
       }
     }
-    roster.setAttribute('aria-label', side === 'char' ? '選擇你的角色' : `選擇${foeTag}`);
+    roster.setAttribute('aria-label', side === 'char' ? '選擇你的角色' : `選擇${isMate(side) ? '隊友' : foeTag}`);
     for (const l of roster.children) {
       const v = l.dataset.char;
       $('input', l).checked = v === id;
       l.classList.toggle('is-me', v === pick.char);
-      l.classList.toggle('is-foe', v === idOf('foe') || (pick.mode === 'ffa' && (v === pick.f1 || v === pick.f2)));
-      $('.mk.foe', l).textContent = foeTag;
+      l.classList.toggle('is-foe', v === idOf('foe') || (four() && (v === pick.f1 || v === pick.f2)));
+      const pal = pick.mode === 'duo' && v === pick.f2; l.classList.toggle('is-mate', pal);
+      $('.mk.foe', l).textContent = pal ? '隊友' : foeTag;
     }
+    $('.reroll').textContent = pick.mode === 'duo' ? '隨機換隊友和對手' : '隨機換一批對手';
     $$('input[name=vs-map]').forEach((r) => { r.checked = r.value === curMap(); });
     if (rp.dataset.char !== id) {
       rp.dataset.char = id;
@@ -295,9 +298,9 @@ export function createUI(rootEl, handlers = {}) {
     if (lob()?.stage === 'room' && ((o?.char && root.classList.contains('picklock')) || (o?.map && (lob().role === 'guest' || lob().count)))) { paintPick(); return; }
     setPick(o);
     if (pick.mode !== was.mode && was.mode === 'online') handlers.onLobby?.('leave');
-    if (pick.mode === 'ffa') spread(was, o);
+    if (four()) spread(was, o);
     if (FOUR.includes(o?.side)) side = o.side;
-    if (pick.mode === 'online' || (pick.mode !== 'ffa' && side.length === 2)) side = 'char';
+    if (pick.mode === 'online' || (!four() && side.length === 2)) side = 'char';
     if (pick.mode === 'online') { handlers.onLobby?.('pick', pick.char); if (o?.map || lob().stage !== 'room') handlers.onLobby?.('map', pick.map); }
     paintPick();
     handlers.onSelect?.({ ...chosen(), show: pick[side] });
@@ -393,7 +396,7 @@ export function createUI(rootEl, handlers = {}) {
         n.focus({ preventScroll: true });
       } else if (e.code === 'KeyA' || (arrows && dir === -1)) { used(); step(side, CHAR_IDS, -1); }
       else if (e.code === 'KeyD' || (arrows && dir === 1)) { used(); step(side, CHAR_IDS, 1); }
-      else if (e.code === 'KeyQ') { used(); if (pick.mode === 'ffa') setSide(FOUR[(FOUR.indexOf(side) + 1) % 4]); else if (pick.mode !== 'online') setSide(side === 'char' ? 'foe' : 'char'); }
+      else if (e.code === 'KeyQ') { used(); if (four()) { const l = pick.mode === 'duo' ? TEAM : FOUR; setSide(l[(l.indexOf(side) + 1) % 4]); } else if (pick.mode !== 'online') setSide(side === 'char' ? 'foe' : 'char'); }
       else if (e.code === 'KeyM') { used(); step('map', (pick.mode === 'train' ? TRAIN_MAPS : MAPS).map(([v]) => v), 1); }
       else if (e.code === 'KeyT') { used(); step('mode', MODES.map(([v]) => v), 1); }
       else if (e.code === 'Enter' && t.tagName !== 'BUTTON') { used(); start(); }
@@ -472,7 +475,7 @@ export function createUI(rootEl, handlers = {}) {
       skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
         <div class="lo-face">${c.face}</div>
         <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}${kbd(by[k].keys[0])}<span class="sn">${esc(by[k].name.replace(/(\S)\s+[\x20-\x7e]+$/, "$1"))}</span></div>`).join('')}</div>
-          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${iw ? '舉盾蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
         <div class="lo-items"><div class="ab v-pun">${iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
       for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
@@ -505,7 +508,7 @@ export function createUI(rootEl, handlers = {}) {
       put('regf', rg, (v) => K.reg.classList.toggle('few', v));
       put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
       put('zone', 1, () => { K.zone.style.display = 'none'; });
-      put('rhyT', rg ? '狂怒' : up ? '舉盾蓄力' : cd > 0 ? '盾衝冷卻' : '盾衝就緒', (v) => { $('b', K.rhy).textContent = v; });
+      put('rhyT', rg ? '全盛姿態' : up ? '開闢蓄力' : cd > 0 ? '開闢冷卻' : '開闢就緒', (v) => { $('b', K.rhy).textContent = v; });
       put('rhy', Math.round(clamp01(rg ? me.rage / d.rage.time : up ? me.charge : 1 - cd / (me.cdMax?.secondary || 1)) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
       put('hot', rg || (up && me.charge >= 1), (v) => K.rhy.classList.toggle('hot', v));
       paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
@@ -706,7 +709,7 @@ export function createUI(rootEl, handlers = {}) {
       choose({ side: 'char' });
     },
 
-    // opt：{ mode: 'duel'|'ffa'|'train', foes: [{ id }], online }
+    // opt：{ mode: 'duel'|'ffa'|'duo'|'train', foes: [{ id, ally }], online }
     showHUD(char, foe, tr = null, opt = {}) {
       closePanel();
       if (tr) root.dataset.train = '1'; else delete root.dataset.train;
