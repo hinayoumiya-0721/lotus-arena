@@ -857,7 +857,7 @@ export function createUI(rootEl, handlers = {}) {
         paintSlot('g', me);
         setStatus(F.me, me);
         paintSkin(me, s);
-        put('gap', me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
+        put('gap', me.weapon === 'sniper' ? 3 : me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
         const prec = me.id === 'donk' ? me.frenzy > 0 : me.steady > 0 || me.still >= 0.15;
         if (prec !== last.prec) { last.prec = prec; aimer.classList.toggle('prec', prec); }
         const rel = me.reload > 0;

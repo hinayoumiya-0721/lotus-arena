@@ -10,7 +10,7 @@ export function createFighter(id, index, spawn) {
     hp: def.hp, maxHp: def.hp, dead: false,
     state: 'normal', t: 0,          // normal charge slamUp slamFall slamLand dash gesture stun dead
     cd: { primary: 0, secondary: 0, e: 0, g: 0, p: 0 }, cdMax: def.cd,
-    charge: 0, scoped: false, buff: 0, fireBuf: 0, dir: { x: 0, z: 1 }, hitDone: false, stun: 0, air: 0, move: { x: 0, y: 0 }, lastHitBy: null,
+    charge: 0, scoped: false, aimT: 0, bot: false, buff: 0, fireBuf: 0, dir: { x: 0, z: 1 }, hitDone: false, stun: 0, air: 0, move: { x: 0, y: 0 }, lastHitBy: null,
     weapon: id === 'kangshen' ? 'sniper' : id === 'niko' || id === 'donk' ? 'ak' : null, ammo: (def.pistol || def.ak)?.mag ?? 0, mags: id === 'niko' ? { ak: def.ak.mag, deagle: def.deagle.mag } : id === 'kangshen' ? { pistol: def.pistol.mag } : id === 'donk' ? { ak: def.ak.mag } : null, reload: 0, swapT: 0, busy: 0, throwT: 0, blind: 0, blindMax: 1, shots: 0, pBuf: 0, slapCd: 0,
     shield: 0, ghost: 0, shoved: 0, slow: 0, steady: 0, still: 0, heat: 0, sinceShot: 9, hover: def.hover?.time ?? 0, gliding: false, phase: 0, sincePunch: 9, sinceHurt: 9, combo: 0, rush: 0, punchBuf: 0, chain: 0, chainT: 0, chainKind: '', slashStep: 0, shrineTick: 0, dashCleave: false, frenzy: 0, ramp: 0, rampT: 0, rampOn: -1,
     castPos: { x: 0, y: 0, z: 0 }, chantMax: def.meteor?.chant ?? 1.5, collapseT: 0,

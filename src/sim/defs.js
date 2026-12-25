@@ -12,10 +12,10 @@ export const DEFS = {
   kangshen: {
     name: '康神', hp: 100, r: 0.36, h: 1.78, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,
     cd: { primary: 0.95, secondary: 4.4, e: 10, g: 14 },
-    shot: { chargeTime: 0.65, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
+    shot: { chargeTime: 0.65, aimHold: 0.16, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
       pierce: { base: 0.8, charge: 1.8, loss: 0.22, least: 0.4 } },      // 穿牆：能穿的總厚度（公尺）＝base＋charge×蓄力；每公尺少 loss 傷害，最少剩 least
     pistol: { damage: 6, every: 0.2, mag: 12, reload: 1.4, spread: 0.008, moveSpread: 0.022, near: 9, far: 24, farMult: 0.5, parts: { head: 1.7, body: 1, limb: 0.7 } },
-    swap: 0.36,
+    swap: 0.36,      // shot：真人不用蓄力，每槍都是 max；按住超過 aimHold 秒才開鏡，點一下就是腰射。電腦仍要蓄力
     flash: { windup: 0.16, busy: 0.4, speed: 12, up: 3, fuse: 0.75, range: 18, blind: 2.4, self: 0.6 },
     dash: { time: 0.16, speed: 28 },
     gesture: { time: 1.1, at: 0.7, mult: 1.6, last: 8 },
