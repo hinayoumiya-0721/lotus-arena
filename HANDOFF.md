@@ -34,6 +34,7 @@
 - **選角**：`f2` 是隊友，`foe`、`f1` 是對手。隊友頭上的標記在 `hud.js` 的 `mateMark`。
 - **測試**：`node tools/duo-test.mjs [rules|combo|play]`。
 - **沒有做**：線上 2v2（連線目前只支援兩人）。
+- **中繼費用**：`server/turn-worker.js` 最近 31 天用到 800 GB（免費 1,000 GB）或查不到用量就不再發通行碼，遊戲自動退回直接連線。需要另外設 `CF_ACCOUNT_ID`、`CF_USAGE_TOKEN` 兩個 Secret；改這個檔案後要手動貼到 Cloudflare 部署。
 
 ---
 # 前一版（2026-12-25，鋼鐵戰士／卡桑帝 Mod、召喚峽谷、自訂鍵位）

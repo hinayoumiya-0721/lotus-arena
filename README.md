@@ -21,7 +21,7 @@
 - **線上對戰**：建立房間後把 6 碼房號給朋友。兩邊要用同一版 `index.html`
 - **訓練場**：練技能、看傷害
 
-線上對戰是兩台電腦直接連線，**對手有辦法看到你的 IP**，請只跟認識的人玩。不能直連的網路會改走 Cloudflare 中繼；從下載的檔案直接開啟時沒有中繼。自己架站要另外部署 [`server/turn-worker.js`](server/turn-worker.js)，並把網址填進 `src/net.js` 的 `ICE_URL`。
+線上對戰是兩台電腦直接連線，**對手有辦法看到你的 IP**，請只跟認識的人玩。不能直連的網路會改走 Cloudflare 中繼（快用完每月免費額度時會自動停用，只剩直接連線）；從下載的檔案直接開啟時沒有中繼。自己架站要另外部署 [`server/turn-worker.js`](server/turn-worker.js)，並把網址填進 `src/net.js` 的 `ICE_URL`。
 
 ## 操作
 
