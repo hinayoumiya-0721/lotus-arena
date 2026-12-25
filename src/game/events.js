@@ -193,7 +193,7 @@ export function onEvent(e) {
     case 'abyss': fx.abyss(V(e.pos.x, -12.5, e.pos.z)); live.actors[e.f].root.visible = false; break;
     case 'death':
       if (near) fx.shake(0.6);
-      if (G.rule === 'ffa') { const by = e.by >= 0 ? G.match.fighters[e.by].id : null; ui.match.kill(by, f.id, e.reason, mine ? 'foe' : byMe ? 'mine' : ''); if (mine) G.killer = e.by; }
+      if (G.rule === 'ffa' || G.rule === 'duo') { const by = e.by >= 0 ? G.match.fighters[e.by].id : null; ui.match.kill(by, f.id, e.reason, byMe ? 'mine' : G.match.ally(f, G.match.fighters[G.me]) ? 'foe' : ''); if (mine) G.killer = e.by; }
       break;
   }
 }

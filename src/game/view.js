@@ -1,7 +1,7 @@
 // 每一幀的角色呈現與攝影機
 import { PHASE } from '../rules.js';
 import { forward, hitPart, duckOf } from '../sim.js';
-import { V, G, me, clamp, lerp, live, damp, wrap, camera, audio, foes } from './core.js';
+import { V, G, me, clamp, lerp, live, damp, wrap, camera, audio, foes, mates } from './core.js';
 import { introTime } from './match.js';
 import { still } from './menu.js';
 import { lasers, fx, stage } from './maps.js';
@@ -81,7 +81,7 @@ function updateCamera(dt, sdt, f) {
   if (f.scoped) { dist = 1.9; side = 0.6; }
   // 收尾時的主角：K.O. 看倒下的人（掉下去就看贏家），整場結束看贏家；大亂鬥被擊倒時跟著擊倒自己的人
   const wn = m.over ? m.fighters[m.winner] : null, end = m.over && G.phase !== PHASE.FIGHT, watch = !m.over && f.dead ? spectated() : null;
-  if (m.over) { const l = m.fighters.find(q => q.dead && q !== wn && !q.gone && !q.falling), g = G.phase === PHASE.MATCH_END || !l ? wn : l, p = g.view || g.pos; pivot.set(p.x, Math.max(p.y, 0) + (G.phase === PHASE.MATCH_END ? 0.55 : 0.75), p.z); }
+  if (m.over) { const last = m.fighters[m.loser], l = G.rule === 'duo' && last && !last.gone && !last.falling ? last : m.fighters.find(q => q.dead && !m.ally(q, wn) && !q.gone && !q.falling), g = G.phase === PHASE.MATCH_END || !l ? wn : l, p = g.view || g.pos; pivot.set(p.x, Math.max(p.y, 0) + (G.phase === PHASE.MATCH_END ? 0.55 : 0.75), p.z); }
   else if (watch) pivot.set(watch.view.x, watch.view.y + 1.45, watch.view.z);
   else pivot.set(v.x, v.y + high + G.dip * 0.4 - G.duck * 0.4, v.z);
   G.tpDist = damp(G.tpDist || dist, dist, 10, dt); G.tpSide = damp(G.tpSide ?? side, side, 10, dt);
@@ -111,12 +111,13 @@ function updateCamera(dt, sdt, f) {
 }
 // 倒地等待復活或觀戰時看的對象
 export function spectated() {
+  const pal = mates().find(q => !q.dead); if (pal) return pal;      // 2v2：看隊友
   const k = G.match.fighters[G.killer]; if (k && !k.dead && k !== me()) return k;
   return G.match.fighters.find(q => q !== me() && !q.dead) || me();
 }
 // 開場特寫：先對手、最後自己；每一鏡緩慢推近
 function introCam(m) {
-  const list = [...foes(), me()].slice(G.series.round > 1 ? -1 : 0), T = introTime() - 0.5, n = list.length, k = Math.min(n - 1, Math.floor(G.phaseT / T * n)), t = clamp(G.phaseT / T * n - k, 0, 1), f = list[k], p = f.view || f.pos;
+  const list = [...foes(), ...mates(), me()].slice(G.series.round > 1 ? -1 : 0), T = introTime() - 0.5, n = list.length, k = Math.min(n - 1, Math.floor(G.phaseT / T * n)), t = clamp(G.phaseT / T * n - k, 0, 1), f = list[k], p = f.view || f.pos;
   const big = f.id === 'nailong' ? 1.12 : 1, tall = camera.aspect < 1 ? 1.5 : 1, e = 1 - (1 - t) ** 2, a = f.yaw + (k % 2 ? 1 : -1) * lerp(0.62, 0.3, e), r = lerp(3.5, 2.75, e) * big * tall;
   pivot.set(p.x, p.y + 0.72 * big, p.z); tpP.set(p.x + Math.sin(a) * r, p.y + 1.15, p.z + Math.cos(a) * r); clipCam(m.world, pivot, tpP);
   camera.position.copy(tpP); camera.up.set(0, 1, 0); camera.lookAt(pivot); camera.fov = 46; camera.updateProjectionMatrix(); G.fov = 75;

@@ -17,7 +17,7 @@ export const kbds = (keys) => `<span class="keys">${keys.map(kbd).join('')}</spa
 
 // 地圖橫幅：遊戲場景的實拍縮圖
 const MAP_ART = Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, sand_citadel: shotSand, emerald_rift: shotRift, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`]));
-export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2', '電腦']];   // f1、f2 只用在大亂鬥
+export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2', '電腦']];   // f1、f2 只用在大亂鬥與 2v2；2v2 時 f2 是隊友
 
 const barHTML = (who) => `<div class="fighter ${who}"><div class="face"></div>
   <div class="info"><div class="line"><strong class="name"></strong><span class="tag"></span><span class="hpn"><b>0</b><i>/ 0</i></span></div>
