@@ -27,6 +27,14 @@
 - 公開專案：https://github.com/hinayoumiya-0721/lotus-arena（使用者 2026-12-24 要求開源，MIT）。試玩網址 https://hinayoumiya-0721.github.io/lotus-arena/ 由 GitHub Pages 直接提供 `main` 的 `index.html`，推送後自動更新。
 - 已知舊問題：`node tools/build.mjs --stubs` 在拆檔前就因替身缺少 `CHAR_IDS`、`MAPS` 而無法打包，未處理。
 
+# 奶蛙改成坦克（2026-12-25）
+
+- 技能組參考墨菲特：左鍵衝撞、G 滾石、E 大地震擊、右鍵泰山壓頂、被動花崗岩皮。規則在 `src/sim/frog.js`，數值在 `src/sim/defs.js`，特效在 `src/fx-frog.js`，測試 `tools/frog-test.mjs`。
+- 被動：`hide: 0.8` 是常駐減傷 80%（使用者指定常駐，因為太容易被風箏），`grit: 0.8` 是血量見底時傷害多 80%。舊的 `belly`、`brace` 已移除。
+- 血量從 150 降到 50：減傷後等於要打 250 傷害，單下傷害也調低。原本的 150 血加減傷，電腦互打平均勝率約 95%。
+- 普通難度對 12 個角色的平均勝率（每組 12～20 場，誤差大）：古城 48%、新宿 52%、Dust2 約 54%、峽谷約 72%（Dust2 與峽谷用 48 血測）；改版前是 53%、60%、54%、61%。對 Bin 仍很弱，對康神仍很強，這兩組改版前就這樣。
+- 連線版本 `VERSION` 是 10（9 是線上四人大亂鬥那條分支）。
+
 # 最新狀態（2026-12-25，GPT娘／防禦龍）
 
 - **GPT娘（`defense_dragon`）**：內建角色，沒有外部 Mod。技能在 `src/sim/dragon.js`，數值在 `DEFS.defense_dragon`，畫面在 `src/fx-dragon.js`，音效在 `src/audio/sounds-dragon.js`（程式合成）。

@@ -197,6 +197,7 @@ export class Actor {
     else if (ctx.won) lo = up = 'win';
     else if (ctx.select && hasClip('select')) lo = up = 'select';
     else if (nl && f.state === 'charge') { lo = up = 'charge'; fade = 0.08; }
+    else if (f.state === 'pound') { lo = up = f.t < 0.24 ? 'slam_up' : 'slam_land'; fade = 0.05; r = 1.3; }
     else if (f.state === 'slamUp') { lo = up = 'slam_up'; fade = 0.06; r = 1.1; }
     else if (f.state === 'slamFall') { lo = up = 'slam_fall'; fade = 0.1; }
     else if (f.state === 'slamLand') { lo = up = 'slam_land'; fade = 0.03; }

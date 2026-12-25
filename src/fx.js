@@ -15,6 +15,7 @@ import { melodyFX } from './fx-melody.js';
 import { dragonFX } from './fx-dragon.js';
 import { uikaFX } from './fx-uika.js';
 import { binFX } from './fx-bin.js';
+import { frogFX } from './fx-frog.js';
 import { makeAtlas, makeCrackTexture } from './fx/textures.js';
 import { SPACE, ORB_VERT, ORB_FRAG, SHIELD_VERT, SHIELD_FRAG, TIDE_VERT, TIDE_FRAG, MOON_VERT, MOON_FRAG, WELL_VERT, WELL_FRAG, POLY_VERT, POLY_FRAG } from './fx/shaders-magic.js';
 import { NOOP, TAU, PAL, rnd, T, BILLBOARD, clamp, smooth, STRETCH, PLANE, tinted, MODCOL, TINT } from './fx/palette.js';
@@ -963,6 +964,7 @@ export function createFX(scene) {
   Object.assign(fx, dragonFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, poly, rnd, clamp, qn, floorAt, camPos }));
   Object.assign(fx, mageFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, basis, v1, v2, v3, camPos, qn, floorAt }));
   Object.assign(fx, uikaFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, qn, floorAt }));
+  Object.assign(fx, frogFX({ addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, poly, rnd, clamp, qn, floorAt, puff, chips }));
   Object.assign(fx, binFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, poly, rnd, clamp, qn, floorAt }));
 
   // 依角色套用外部配色。沒有主人的特效由 fx.owner 指明是誰放的

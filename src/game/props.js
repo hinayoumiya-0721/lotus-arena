@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
 import { gltfs, G, nadeMeshes, ui, live } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, binSpinFx, binSunFx, fx, boxLines } from './maps.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, binSpinFx, binSunFx, rockFx, fx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -45,6 +45,10 @@ export function drawMagic(m, dt = 1 / 60) {
   // 防禦龍：能量針、對話框護盾、領域陣；沉默提示框任何人頭上都可能出現
   const tokens = m.orbs.filter(b => b.kind === 'token');
   for (let i = 0; i < tokenFx.length; i++) { const b = tokens[i]; tokenFx[i].set(!!b, b?.pos, b?.vel); }
+  // 奶蛙：滾石、加速時腳邊揚塵
+  const stones = m.orbs.filter(b => b.kind === 'rock');
+  for (let i = 0; i < rockFx.length; i++) { const b = stones[i]; rockFx[i].set(!!b, b?.pos, b?.vel); }
+  for (const f of m.fighters) if (f.haste > 0 && f.onGround && !f.dead && Math.random() < 0.5) fx.hasteDust(f.view);
   let pn = 0; m.fighters.forEach((f, i) => {
     const mine = i === G.me && G.blend < 0.5, up = !f.dead && !f.gone && f.pos.y > -3;
     muteFx[i]?.set(up && f.mute > 0 && !mine && !f.unseen, f.view, f.h, f.mute);

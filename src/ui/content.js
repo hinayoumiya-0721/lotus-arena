@@ -5,14 +5,18 @@ import { linesOf } from './dialogue.js';
 // ───────────────────────── 角色與技能文字 ─────────────────────────
 export const CHARS = {
   nailong: {
-    name: '奶蛙', role: '近戰衝撞型', intro: '圓肚子就是武器：衝刺撞飛、躍起重摔。越靠近，對手越頭痛。', face: FACES.nailong,
+    name: '奶蛙', role: '近戰坦克', intro: '皮硬到子彈像在搔癢：頂著火力走過去，丟石頭、踩地板、整隻砸下來。快倒下的時候最痛。', face: FACES.nailong,
     skills: [
       { icon: 'charge', name: '大肚衝撞', keys: ['左鍵', 'Shift'], desc: '短暫蓄勢後高速衝刺，可撞碎掩體、衝上矮階，並把對手撞飛。' },
-      { icon: 'slam', name: '泰山壓頂', keys: ['右鍵'], desc: '高高躍起再重重摔下，起跳後可用方向鍵微調落點，震波掃過四周，落地後短暫減傷 30%。' },
-      { icon: 'belly', name: '厚肚皮', keys: ['被動'], desc: '衝撞與壓頂途中，受到的狙擊傷害減半。' },
+      { icon: 'rock', name: '滾石', keys: ['G', '4'], desc: '往前滾出一顆大石頭，貼著地面走。砸中會讓對手變慢 1 秒，自己加速 0.8 秒，專門對付愛拉開距離的人。' },
+      { icon: 'pound', name: '大地震擊', keys: ['E', '3'], desc: '原地重踏，身邊約 4 公尺的對手受傷並變慢，也會震碎身旁的掩體。' },
+      { icon: 'slam', name: '泰山壓頂', keys: ['右鍵'], desc: '高高躍起，往前飛一大段再重重摔下，途中打不斷。起跳後可用方向鍵微調落點，震波把四周的人震飛。' },
+      { icon: 'belly', name: '花崗岩皮', keys: ['被動'], desc: '受到的所有傷害減少 80%。血量越低，自己造成的傷害越高，最多增加 80%。掉下深淵還是會輸。' },
     ],
     slots: [
       { slot: 'primary', icon: 'charge', name: '大肚衝撞', keys: ['左鍵', 'Shift'] },
+      { slot: 'g', icon: 'rock', name: '滾石', keys: ['G', '4'] },
+      { slot: 'e', icon: 'pound', name: '大地震擊', keys: ['E', '3'] },
       { slot: 'secondary', icon: 'slam', name: '泰山壓頂', keys: ['右鍵'] },
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
@@ -135,7 +139,7 @@ export const CHARS = {
       { icon: 'smash', name: '恩托浮打擊', keys: ['1', '左鍵'], desc: '前兩下大範圍橫掃，可砸碎身前掩體；第三下踏步砸地，往前推出一道會把人震飛的直線震波。' },
       { icon: 'bulwark', name: '開闢之路', keys: ['2', '右鍵', 'Shift'], desc: '按住舉盾：正面傷害減少 68%，也不怕輕微控場，但側面、背後擋不住，走路變慢。放開衝撞，蓄越久撞越遠，能打斷詠唱和狙擊瞄準。' },
       { icon: 'rampage', name: '全盛姿態 All Out', keys: ['3', 'E'], desc: '短突進抓住對手，一路拖行摔出去；接著進入全盛姿態 6.5 秒：跑得更快、雙刃連斬不停、附帶無視減傷的真實傷害，但自己受到的傷害也多 25%。' },
-      { icon: 'ironbody', name: '納祖瑪之傲', keys: ['被動'], desc: '生命值 145，僅次於奶蛙；未開全盛姿態時，被擊退的距離也比較短。' },
+      { icon: 'ironbody', name: '納祖瑪之傲', keys: ['被動'], desc: '生命值 145，全場最高；未開全盛姿態時，被擊退的距離也比較短。' },
     ],
     slots: [
       { slot: 'primary', icon: 'smash', name: '恩托浮打擊', keys: ['1'] },
@@ -206,7 +210,7 @@ export const CHARS = {
   },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
-export const SKILL_KEYS = { nailong: ['primary', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'], bin_toplaner: ['primary', 'secondary', 'e', 'passive'] };
+export const SKILL_KEYS = { nailong: ['primary', 'g', 'e', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'], bin_toplaner: ['primary', 'secondary', 'e', 'passive'] };
 for (const id of Object.keys(CHARS)) Object.assign(CHARS[id], linesOf(id));      // 台詞統一寫在 dialogue.js
 export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, select: c.select || '', cast: c.cast || '', exhausted: c.exhausted || '' }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -223,7 +227,7 @@ export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 
 export const MOVE_D = [['WASD', '移動'], ['滑鼠', '轉動視角']];
 export const TAIL_D = [['F', '轉動石門（靠近時）', 'lotus'], ['F', '檢查 C4（A 點包區）', 'sand_citadel'], ['F', '引爆球果、摘蜜果、符文石打問號（靠近時）', 'emerald_rift'], ['V', '切換第一／第三人稱'], ['M', '下一首歌'], ['N', '上一首歌'], ['H', '顯示／隱藏碰撞箱'], ['Esc', '暫停']];
 export const KEYS_DESKTOP = {
-  nailong: [['左鍵、Shift', '大肚衝撞'], ['右鍵', '泰山壓頂'], ['空白鍵', '跳躍']],
+  nailong: [['左鍵、Shift', '大肚衝撞'], ['G、4', '滾石：砸中讓對手變慢、自己加速'], ['E、3', '大地震擊：身邊的人受傷並變慢'], ['右鍵', '泰山壓頂：往前飛撲重摔，途中打不斷'], ['空白鍵', '跳躍']],
   kangshen: [['左鍵', '大狙：按住蓄力，放開射擊；手槍：連點'], ['右鍵、Shift', '側向瞬移'], ['1／2／Q', '換大狙、手槍（滾輪也可以）'], ['R', '手槍換彈'], ['4、G', '閃光彈'], ['E', '招牌手勢，下一發狙擊增傷'], ['空白鍵', '跳躍']],
   jiyue: [['左鍵', '近身出拳（按住連拳），遠距推出術式反轉・赫'], ['抓準時機', '節奏條走到金色區再按左鍵：黑閃，第三拳收尾打飛'], ['1', '術式反轉・赫：不論遠近直接推出'], ['2、右鍵、Shift', '無下限術式：瞬移，並展開 1 秒緩衝場'], ['3、G', '術式順轉・蒼：把附近的對手拉過去'], ['4、E', '無量空處 / 虛式・茈：減速後射出光束'], ['空白鍵', '跳躍，空中按住可緩降']],
   niko: [['左鍵', 'AK：按住連射；沙鷹：半自動點射，停步精準'], ['右鍵、Shift', '急停橫移，之後 0.8 秒精準'], ['E／1／2／Q', '切換 AK、沙鷹（滾輪也可以）'], ['R', '換彈'], ['空白鍵', '跳躍']],
@@ -240,7 +244,7 @@ export const KEYS_DESKTOP = {
 export const MOVE_T = [['左側搖桿', '移動'], ['右側滑動', '轉動視角']];
 export const TAIL_T = [['石門鈕', '轉動石門（靠近時出現）', 'lotus'], ['C4 鈕', '檢查 C4（靠近時出現）', 'sand_citadel'], ['互動鈕', '引爆球果、摘蜜果、符文石打問號（靠近時出現）', 'emerald_rift'], ['視角鈕', '切換第一／第三人稱']];
 export const KEYS_TOUCH = {
-  nailong: [['衝撞鈕', '大肚衝撞'], ['壓頂鈕', '泰山壓頂'], ['跳躍鈕', '跳躍']],
+  nailong: [['衝撞鈕', '大肚衝撞'], ['滾石鈕', '砸中讓對手變慢、自己加速'], ['震擊鈕', '身邊的人受傷並變慢'], ['壓頂鈕', '泰山壓頂：往前飛撲重摔'], ['跳躍鈕', '跳躍']],
   kangshen: [['攻擊鈕', '大狙：按住瞄準，放開射擊；手槍：連點'], ['換槍鈕', '換大狙、手槍（打完自動換彈）'], ['閃光鈕', '閃光彈'], ['瞬移鈕', '側向瞬移'], ['手勢鈕', '招牌手勢，下一發狙擊增傷'], ['跳躍鈕', '跳躍']],
   jiyue: [['體術鈕', '近身出拳，遠距推出術式反轉・赫；剛收拳時再按是黑閃'], ['無下限鈕', '瞬移，並展開 1 秒緩衝場'], ['蒼鈕', '把附近的對手拉過去'], ['茈鈕', '減速後射出光束'], ['跳躍鈕', '跳躍，空中按住可緩降']],
   donk: [['連射鈕', '按住掃射，邊跑邊打最準（打完自動換彈）'], ['滑步鈕', '朝搖桿方向滑出，可同時開火'], ['瞬閃鈕', '丟出馬上就爆的閃光彈，自己進入狂熱'], ['咆哮鈕', '嘲諷'], ['跳躍鈕', '跳躍']],

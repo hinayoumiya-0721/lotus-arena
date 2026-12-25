@@ -4,10 +4,12 @@ export const DT = 1 / 60;
 export const GRAVITY = 22;
 export const DEFS = {
   nailong: {
-    name: '奶蛙', hp: 150, r: 0.52, h: 1.95, eye: 1.74, speed: 5.75, jump: 7.8, weight: 1.25, belly: 0.5,   // belly：衝撞、壓頂途中受到狙擊的傷害倍率（厚肚皮）
-    cd: { primary: 2.6, secondary: 5.0, e: 0 },
-    charge: { windup: 0.14, time: 0.55, speed: 17, damage: 26, push: 10.5, up: 4.6 },
-    slam: { up: 13.8, forward: 8.0, steer: 18, fall: 27, radius: 5, max: 30, min: 10, push: 9, lift: 7.5, recover: 0.45, high: 1.8, brace: { time: 0.9, cut: 0.3 } },   // high：震波打得到比落點高多少的人；brace：落地後 time 秒內受到的傷害少 cut
+    name: '奶蛙', hp: 50, r: 0.52, h: 1.95, eye: 1.74, speed: 5.75, jump: 7.8, weight: 1.25, hide: 0.8, grit: 0.8,   // hide：花崗岩皮，常駐減傷；grit：越殘越痛，血量見底時傷害多多少
+    cd: { primary: 2.6, secondary: 8, e: 10, g: 9 },
+    rock: { windup: 0.22, speed: 19, r: 0.42, life: 1.3, damage: 6, push: 2, slow: 1, haste: 0.8, fast: 1.3 },      // 滾石：打中後對手變慢 slow 秒，自己加速 haste 秒（倍率 fast）
+    pound: { at: 0.24, time: 0.5, radius: 4.2, damage: 8, push: 2.5, slow: 0.8 },
+    charge: { windup: 0.14, time: 0.55, speed: 17, damage: 10, push: 10.5, up: 4.6 },
+    slam: { up: 13.8, forward: 11.0, steer: 18, fall: 27, radius: 5, max: 14, min: 5, push: 9, lift: 7.5, recover: 0.45, high: 1.8, stun: 0.35 },   // high：震波打得到比落點高多少的人
   },
   kangshen: {
     name: '康神', hp: 100, r: 0.36, h: 1.78, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,

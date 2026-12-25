@@ -21,7 +21,7 @@ export function readInput(dt) {
 // 預先輸入：技能差一點才能用時先記住，條件一到就放出來；冷卻還很久則回饋「還不能用」
 const BUFFER = 0.2, dodgeKey = i => i.secondaryPressed || i.shiftPressed;
 const SKILLS = {   // 技能欄: [是否按下, 送出方式]
-  nailong: { primary: [i => i.primaryPressed || i.shiftPressed, 'primaryPressed'], secondary: [i => i.secondaryPressed, 'secondaryPressed'] },
+  nailong: { primary: [i => i.primaryPressed || i.shiftPressed, 'primaryPressed'], secondary: [i => i.secondaryPressed, 'secondaryPressed'], e: [i => i.ePressed || i.slot === 3, 'ePressed'], g: [i => i.gPressed || i.slot === 4, 'gPressed'] },
   kangshen: { secondary: [dodgeKey, 'secondaryPressed'], g: [i => i.gPressed || i.slot === 4, 'gPressed'], e: [i => i.ePressed, 'ePressed'] },
   jiyue: { primary: [i => i.slot === 1, 1], secondary: [i => dodgeKey(i) || i.slot === 2, 2], g: [i => i.gPressed || i.slot === 3, 3], e: [i => i.ePressed || i.slot === 4, 4] },
   niko: { secondary: [dodgeKey, 'secondaryPressed'] },
@@ -60,7 +60,7 @@ export function playerIntent(it) {
   if (G.jumpBuf > 0) { G.jumpBuf -= DT; if (f.onGround) { it.jump = true; G.jumpBuf = 0; } }   // 落地前一刻按跳也算
   it.cancel = f.scoped && !i.primary && !it.primaryReleased && !G.pending.primaryReleased && f.fireBuf <= 0;
   // 第三人稱狙擊／投擲／技能：讓彈道或技能落在準星指向的位置
-  if (f.id !== 'nailong' && (i.primary || f.throwT > 0 || f.state === 'tide' || f.state === 'wall' || f.state === 'shrine' || f.state === 'chant' || f.state === 'finale' || f.burst > 0 || f.state === 'refuse' || f.state === 'log' || f.state === 'spin' || f.state === 'sun' || f.scoped || it.primaryPressed || it.primaryReleased || f.fireBuf > 0 || ((f.id === 'jiyue' || f.id === 'faker' || f.id === 'slash_fighter' || f.id === 'arcane_mage' || f.id === 'iron_warrior' || f.id === 'melody_support' || f.id === 'defense_dragon' || f.id === 'misumi_uika' || f.id === 'bin_toplaner') && (it.gPressed || it.slot))) && G.blend > 0.5) {
+  if ((f.id !== 'nailong' || f.throwT > 0 || it.gPressed || it.slot === 4) && (i.primary || f.throwT > 0 || f.state === 'tide' || f.state === 'wall' || f.state === 'shrine' || f.state === 'chant' || f.state === 'finale' || f.burst > 0 || f.state === 'refuse' || f.state === 'log' || f.state === 'spin' || f.state === 'sun' || f.scoped || it.primaryPressed || it.primaryReleased || f.fireBuf > 0 || ((f.id === 'jiyue' || f.id === 'faker' || f.id === 'slash_fighter' || f.id === 'arcane_mage' || f.id === 'iron_warrior' || f.id === 'melody_support' || f.id === 'defense_dragon' || f.id === 'misumi_uika' || f.id === 'bin_toplaner' || f.id === 'nailong') && (it.gPressed || it.slot))) && G.blend > 0.5) {
     camera.getWorldDirection(camDir); const o = camera.position, w = G.match.world.raycast(o.x, o.y, o.z, camDir.x, camDir.y, camDir.z, 90);
     let t = w ? w.t : 90;
     for (const e of foes()) { if (e.dead || G.match.hidden(f, e)) continue; const tx = e.pos.x - o.x, ty = e.pos.y + 1 - o.y, tz = e.pos.z - o.z, along = tx * camDir.x + ty * camDir.y + tz * camDir.z;

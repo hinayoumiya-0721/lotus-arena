@@ -57,7 +57,7 @@ test('穿過 Dust2 中門木門剩 65% 傷害', () => {
   const g = flat.boxes.find(b => b.kind === 'gate'), sum = wood => { const m = createMatch(flat, ['defense_dragon', 'nailong']); m.frozen = false; const [a, b] = m.fighters; let n = 0;
     if (wood) { at(a, g.x - 3, g.z); at(b, g.x + 3, g.z); a.yaw = Math.PI / 2; } else { const o = open(m, 6); Object.assign(a.pos, { x: o.x, y: o.y, z: o.z }); Object.assign(b.pos, { x: o.x + o.dx * 6, y: o.y, z: o.z + o.dz * 6 }); a.yaw = o.a; }
     for (let i = 0; i < 260; i++) { m.step([{ ...emptyIntent(), yaw: a.yaw, pitch: -0.1, primary: true }, { ...emptyIntent(), yaw: 0 }], DT); b.hp = b.maxHp; Object.assign(b.vel, { x: 0, z: 0 }); for (const e of m.drain()) if (e.type === 'hurt' && e.f === 1) { n++; assert(!!e.through === wood); assert.equal(e.amount, Math.round(D.token.damage * D.token.parts[e.part] * (wood ? 0.65 : 1))); } } return n; };
-  const direct = sum(false), wood = sum(true); assert(wood > 3 && direct > 3, `${wood} ${direct}`); return `穿門命中 ${wood} 發`;
+  const hide = DEFS.nailong.hide; DEFS.nailong.hide = 0; let direct, wood; try { direct = sum(false); wood = sum(true); } finally { DEFS.nailong.hide = hide; }      // 這裡只看木門，先拿掉奶蛙的減傷 assert(wood > 3 && direct > 3, `${wood} ${direct}`); return `穿門命中 ${wood} 發`;
 });
 
 console.log('■ 政策拒答盾');
@@ -71,7 +71,7 @@ test('正面盾擋下初華的外圈掃弦與滾木：減傷、不沾夢塵、�
 test('按下去的同一格就生效，1.3 秒後結束', () => { const q = duel(); q.run(DT, SHIELD); assert.equal(q.a.state, 'refuse'); q.m.hurt(q.a, 40, q.b, 'shot'); assert(120 - q.a.hp <= 6); q.run(1.25); assert.equal(q.a.state, 'refuse'); q.run(0.1); assert.equal(q.a.state, 'normal'); });
 test('正面遠程減 85%（再乘固定減傷）；近身只擋擊退；側背照常受傷', () => {
   let q = shielded(); q.m.hurt(q.a, 20, q.b, 'ak'); const front = 120 - q.a.hp; assert(front >= 2 && front <= 3, front);
-  q = shielded('nailong', 3.2); q.a.vel.x = q.a.vel.z = 0; q.m.hurt(q.a, 40, q.b, 'charge', { x: 14, z: 14, y: 6, stun: 0.5 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'refuse'); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.01 && q.a.onGround);
+  q = shielded('nailong', 3.2); q.b.hp = q.b.maxHp; q.a.vel.x = q.a.vel.z = 0; q.m.hurt(q.a, 40, q.b, 'charge', { x: 14, z: 14, y: 6, stun: 0.5 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'refuse'); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.01 && q.a.onGround);
   q = shielded(); q.ia.yaw += Math.PI; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak', { x: 5, z: 0, y: 0, stun: 0.3 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'stun');
   q = shielded(); q.ia.yaw += Math.PI / 2 + 0.1; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak'); assert.equal(120 - q.a.hp, 34); return `正面 20 → ${front}、背後 40 → 34`;
 });

@@ -33,7 +33,7 @@ const run = (s, t, fn) => { for (let i = 0; i < Math.round(t / DT); i++) { for (
 const has = (s, t, f) => s.ev.some(e => e.type === t && (f === undefined || e.f === f));
 const guard = (s, t) => run(s, t, (u, it) => { it[0].secondary = true; if (u === 0) it[0].secondaryPressed = true; });
 
-test('血量 145，只輸給奶蛙、和防禦龍一樣', () => { assert.equal(D.hp, 145); for (const [k, d] of Object.entries(DEFS)) if (k !== 'iron_warrior' && k !== 'nailong' && k !== 'defense_dragon') assert.ok(d.hp < 145, k + d.hp); });
+test('血量 145，全角色最高', () => { assert.equal(D.hp, 145); for (const [k, d] of Object.entries(DEFS)) if (k !== 'iron_warrior') assert.ok(d.hp < 145, k + d.hp); });
 test('舉盾：正面減傷 65～70%，背後與側面全額', () => {
   const out = [];
   for (const [name, turn, cut] of [['正面', 0, true], ['斜前 60 度', Math.PI / 3, true], ['側面', Math.PI / 2, false], ['背後', Math.PI, false]]) {
