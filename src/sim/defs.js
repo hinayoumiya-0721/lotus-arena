@@ -129,9 +129,9 @@ export const DEFS = {
   // 初音未來：高機動甩蔥游擊／音浪連射角（世界第一的節奏 4 命中加速、音階衝刺高跳、1.6s 超高速電子音浪）
   hatsune_miku: {
     name: '初音未來', hp: 95, r: 0.38, h: 1.66, eye: 1.50, speed: 6.75, jump: 8.6, weight: 0.92,
-    cd: { primary: 0.42, secondary: 4.2, e: 20, g: 0 },
+    cd: { primary: 0.48, secondary: 4.2, e: 20, g: 0 },
     rhythm: { hits: 4, dur: 2.5, hold: 5.0, speedMult: 1.14, projMult: 1.28, dmgMult: 1.20 },
-    leek: { windup: 0.08, speed: 38, r: 0.20, life: 1.35, gravity: 2.2, arcUp: 0.025, damage: 12, push: 2.0, parts: { head: 1.3, body: 1, limb: 0.85 } },
+    leek: { windup: 0.08, speed: 34, r: 0.17, life: 1.35, gravity: 2.2, arcUp: 0.025, damage: 11, push: 2.0, parts: { head: 1.3, body: 1, limb: 0.85 } },
     dash: { time: 0.17, speed: 26, hopDur: 1.5, hopMult: 1.28 },
     sonic: { dur: 1.6, startAt: 0.14, tickEvery: 0.16, range: 22, radius: 0.62, damage: 6, ampDamage: 7, push: 4.5, slow: 0.35, coverChip: 0.55 },
   },
