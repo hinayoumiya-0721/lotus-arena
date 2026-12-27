@@ -3,6 +3,20 @@
 /* 共用：react 反應秒數、lead 延遲補償、noise/noiseMove 瞄準誤差（弧度／隨目標角速度）、turn 最大轉速、
    respond 對威脅有反應的機率、recover 掉出場外時自救機率、pause 停頓間隔、sound 聽音誤差（公尺） */
 export const SKILL = {
+  // smiteP／godP：每秒交暗裔利刃／天神下凡的積極度；range：劍還沒好時想維持的距離
+  theshy_top: {
+    easy: { react: 0.56, lead: 0.2, noise: 0.095, noiseMove: 0.11, turn: 2.3, respond: 0.18, recover: 0.36, pause: 2.2, sound: 4.5, tol: 1.65, aimDelay: 0.9, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.2, range: 6.5, avert: 0.05, smiteP: 1, godP: 0.25 },
+    normal: { react: 0.32, lead: 0.56, noise: 0.044, noiseMove: 0.054, turn: 4.2, respond: 0.55, recover: 0.76, pause: 4.4, sound: 2.6, tol: 1.2, aimDelay: 0.35, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.45, range: 6, avert: 0.28, smiteP: 5, godP: 1 },
+    hard: { react: 0.17, lead: 0.91, noise: 0.02, noiseMove: 0.026, turn: 6.9, respond: 0.93, recover: 0.95, pause: 10, sound: 1.35, tol: 1, aimDelay: 0.09, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.65, range: 5.6, avert: 0.65, smiteP: 11, godP: 2 },
+    shura: { react: 0.115, lead: 0.965, noise: 0.011, noiseMove: 0.015, turn: 8.5, respond: 0.98, recover: 0.98, pause: 16, sound: 0.88, tol: 0.85, aimDelay: 0.04, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.75, range: 5.4, avert: 0.85, smiteP: 14, godP: 2.6 },
+  },
+  // jumpP 投籃前先跳起來（後仰增傷）的機率、elbowP／dunkP 每秒交肘擊／墜擊的積極度
+  lao_da: {
+    easy: { react: 0.56, lead: 0.2, noise: 0.09, noiseMove: 0.1, turn: 2.3, respond: 0.15, recover: 0.35, pause: 2.4, sound: 4.5, tol: 1.75, aimDelay: 1.1, near: 2.4, flee: 4.5, regain: 8, edgeFear: 0.15, range: 10, avert: 0.05, jumpP: 0.35, elbowP: 0.5, dunkP: 0.12 },
+    normal: { react: 0.33, lead: 0.55, noise: 0.042, noiseMove: 0.052, turn: 4, respond: 0.48, recover: 0.75, pause: 4.8, sound: 2.7, tol: 1.25, aimDelay: 0.4, near: 3, flee: 5.5, regain: 9.5, edgeFear: 0.45, range: 9.5, avert: 0.28, jumpP: 0.65, elbowP: 1.8, dunkP: 0.45 },
+    hard: { react: 0.17, lead: 0.92, noise: 0.02, noiseMove: 0.026, turn: 6.6, respond: 0.92, recover: 0.95, pause: 11, sound: 1.4, tol: 1, aimDelay: 0.1, near: 3.8, flee: 5.5, regain: 10, edgeFear: 0.7, range: 9, avert: 0.65, jumpP: 0.9, elbowP: 5, dunkP: 1.3 },
+    shura: { react: 0.12, lead: 0.97, noise: 0.011, noiseMove: 0.015, turn: 8.2, respond: 0.97, recover: 0.98, pause: 16, sound: 0.9, tol: 0.85, aimDelay: 0.04, near: 4.2, flee: 5.5, regain: 10, edgeFear: 0.75, range: 9, avert: 0.85, jumpP: 0.95, elbowP: 8, dunkP: 2.2 },
+  },
   nailong: {
     easy: { react: 0.56, lead: 0.2, noise: 0.095, noiseMove: 0.068, turn: 2.4, respond: 0.15, recover: 0.35, pause: 2.4, sound: 4.5, chargeR: 4.8, chargeP: 0.12, slamP: 0.03, slamMiss: 3.6, zig: 1.1, zigAmp: 0.25, cover: 0, expose: 0, edgeIQ: 0, combo: 0.05, avert: 0.05 },
     normal: { react: 0.33, lead: 0.55, noise: 0.042, noiseMove: 0.036, turn: 4.0, respond: 0.48, recover: 0.72, pause: 4.8, sound: 2.7, chargeR: 6.4, chargeP: 0.28, slamP: 0.1, slamMiss: 2.9, zig: 0.7, zigAmp: 0.6, cover: 0.35, expose: 0.5, edgeIQ: 0.4, combo: 0.4, avert: 0.25 },

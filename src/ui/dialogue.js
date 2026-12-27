@@ -17,10 +17,14 @@ export const DIALOGUE_BANK = {
   // 三角初華：角色尚未併入，文本先預留；ID 出現在角色清單後會自動生效
   misumi_uika: { select: '小心初華……我會一直看著你的喔。', cast: '復仇滾木——（cos 睦）！', win: '節奏跟不上的話，就先睡一下吧。', lose: '……弦斷掉了，小黃瓜也掉了。' },
   bin_toplaner: { select: '我是世一上，沒意見吧？', cast: '當太陽升起，就把昨天忘掉！！', win: '對面打野不來抓？那這把直接結束。', lose: '只是手還沒熱，明天太陽還是會升起的。' },
+  lao_da: { select: 'Man! What can I say! 見過凌晨四點的召喚峽谷嗎？', cast: '孩子們，這不好笑——制空權降臨！！', win: 'Mamba Out! 再來一瓶冰紅茶！', lose: '沒事，明天凌晨四點，球場見。' },
+  theshy_top: { select: '我喜歡發育，所以我選長手……順便把你壓出經驗區。', cast: '河道劍魔——天神下凡，一錘四！！', win: '對面不抓我？那這把遊戲結束了。', lose: '沒事，0-5 只是為了讓隊友更好發揮。' },
 };
 
 // 哪個事件算「開大／招牌技」
-export const CAST_ON = { faker: 'wallStart', jiyue: 'tideStart', slash_fighter: 'shrineStart', niko: 'steady', kangshen: 'gesture', donk: 'slide', nailong: 'slamUp', arcane_mage: 'chantStart', iron_warrior: 'roar', melody_support: 'finaleStart', defense_dragon: 'think', misumi_uika: 'log', bin_toplaner: 'binSun' };
+export const CAST_ON = { faker: 'wallStart', jiyue: 'tideStart', slash_fighter: 'shrineStart', niko: 'steady', kangshen: 'gesture', donk: 'slide', nailong: 'slamUp', arcane_mage: 'chantStart', iron_warrior: 'roar', melody_support: 'finaleStart', defense_dragon: 'think', misumi_uika: 'log', bin_toplaner: 'binSun', lao_da: 'soar', theshy_top: 'godStart' };
+// 招牌技以外、命中時會說的話
+export const HIT_LINE = { lao_da: { elbowHit: '想防我？先吃我一記肘擊！' } };
 
 // 對位彩蛋：id 存進玩家的圖鑑紀錄（不要改）；hint 是圖鑑裡的提示；on 為事件；by 出手的人、to 承受的人；who 由誰開口（預設出手的人）；when 為額外條件
 export const EGGS = [
@@ -30,6 +34,7 @@ export const EGGS = [
   { id: 'encore', hint: '用劉德華魅惑卡桑帝', on: 'charm', by: 'melody_support', to: 'iron_warrior', when: (e, c) => !!c.andy, text: '4700 血？先來聽我唱完這首《恭喜發財》！' },
   { id: 'log', hint: '用三角初華的滾木撞到對手', on: 'hurt', by: 'misumi_uika', when: (e) => e.kind === 'log', text: '睦，幫我撞飛他！（滾木無語中）' },
   { id: 'solofaker', hint: '用 Bin 擊倒 Faker', on: 'death', by: 'bin_toplaner', to: 'faker', text: '這波我單殺飛科，世一上含金量拉滿！' },
+  { id: 'toprival', hint: '用 TheShy 擊倒 Bin', on: 'death', by: 'theshy_top', to: 'bin_toplaner', text: '世一上？在河道前面，還是得看天神下凡吧。' },
 ];
 
 /** 旋律歌者目前是不是劉德華外觀（看 Mod 的顯示名稱） */
@@ -49,6 +54,7 @@ export function lineFor(e, c) {
   const f = c.fighters[e.f], by = c.fighters[e.by];
   if (!f) return null;
   if (by && by !== f) for (const g of EGGS) if (g.on === e.type && g.by === by.id && (!g.to || g.to === f.id) && (!g.when || g.when(e, c, f))) return { who: g.who === 'to' ? e.f : e.by, text: g.text, egg: true, id: g.id, rank: 3 };
+  const jab = Object.hasOwn(HIT_LINE, f.id) && HIT_LINE[f.id][e.type]; if (jab) return c.near(f) ? { who: e.f, text: jab, rank: 0 } : null;
   if (e.type === 'death') {
     // 自己在多人模式倒下、或沒有人擊殺：倒下的人說敗北台詞；其餘由擊殺者說
     if (!by || by === f || (e.f === c.me && c.fighters.length > 2)) return c.near(f) ? { who: e.f, key: 'lose', rank: 2 } : null;
