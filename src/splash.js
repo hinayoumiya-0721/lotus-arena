@@ -1,4 +1,4 @@
-// 電競賽事扁平 2D 全身透明立繪資源（全部 14 位由 Gemini Web 生成並去背為透明 WebP；僅自訂 Mod 角色由 renderSplash 產生備援立繪）
+// 電競賽事扁平 2D 全身透明立繪資源（全部 16 位由 Gemini Web 生成並去背為透明 WebP；僅自訂 Mod 角色由 renderSplash 產生備援立繪）
 import nailong from '../assets/splash-nailong.webp';
 import kangshen from '../assets/splash-kangshen.webp';
 import jiyue from '../assets/splash-jiyue.webp';
@@ -13,6 +13,8 @@ import defense_dragon from '../assets/splash-defense_dragon.webp';
 import misumi_uika from '../assets/splash-misumi_uika.webp';
 import bin_toplaner from '../assets/splash-bin_toplaner.webp';
 import hatsune_miku from '../assets/splash-hatsune_miku.webp';
+import lao_da from '../assets/splash-lao_da.webp';
+import theshy_top from '../assets/splash-theshy_top.webp';
 import face_nailong from '../assets/face-nailong.webp';
 import face_kangshen from '../assets/face-kangshen.webp';
 import face_jiyue from '../assets/face-jiyue.webp';
@@ -27,9 +29,11 @@ import face_defense_dragon from '../assets/face-defense_dragon.webp';
 import face_misumi_uika from '../assets/face-misumi_uika.webp';
 import face_bin_toplaner from '../assets/face-bin_toplaner.webp';
 import face_hatsune_miku from '../assets/face-hatsune_miku.webp';
+import face_lao_da from '../assets/face-lao_da.webp';
+import face_theshy_top from '../assets/face-theshy_top.webp';
 
 // 立繪裁成的頭像（tools/face-tachie.mjs 產生）；沒有立繪的角色用 3D 模型算
-export const FACE_ART = { nailong: face_nailong, kangshen: face_kangshen, jiyue: face_jiyue, niko: face_niko, faker: face_faker, slash_fighter: face_slash_fighter, donk: face_donk, arcane_mage: face_arcane_mage, iron_warrior: face_iron_warrior, melody_support: face_melody_support, defense_dragon: face_defense_dragon, misumi_uika: face_misumi_uika, bin_toplaner: face_bin_toplaner, hatsune_miku: face_hatsune_miku };
+export const FACE_ART = { nailong: face_nailong, kangshen: face_kangshen, jiyue: face_jiyue, niko: face_niko, faker: face_faker, slash_fighter: face_slash_fighter, donk: face_donk, arcane_mage: face_arcane_mage, iron_warrior: face_iron_warrior, melody_support: face_melody_support, defense_dragon: face_defense_dragon, misumi_uika: face_misumi_uika, bin_toplaner: face_bin_toplaner, hatsune_miku: face_hatsune_miku, lao_da: face_lao_da, theshy_top: face_theshy_top };
 
 const BASE_SPLASH = {
   nailong,
@@ -46,6 +50,8 @@ const BASE_SPLASH = {
   misumi_uika,
   bin_toplaner,
   hatsune_miku,
+  lao_da,
+  theshy_top,
 };
 
 export const SPLASH = { ...BASE_SPLASH };

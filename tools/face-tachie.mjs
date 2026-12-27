@@ -6,14 +6,13 @@ import { existsSync } from 'node:fs';
 const OUT = 320, SS = 2, N = OUT * SS;
 // [中心 x, 中心 y, 邊長]（原圖 1530×2720 的像素）, 底色亮, 底色暗
 const CROP = {
-  nailong: [735, 930, 900, '#c98a1e', '#3a2206'], kangshen: [770, 370, 560, '#9c2233', '#1d070c'], jiyue: [775, 380, 580, '#0b5ed7', '#060c24'],
-  niko: [765, 380, 570, '#3b7d4c', '#08190e'], faker: [738, 370, 560, '#a81c2c', '#1a0508'], slash_fighter: [760, 380, 570, '#8e1424', '#160206'],
-  donk: [765, 620, 580, '#7d879c', '#0b0d13'], arcane_mage: [790, 710, 700, '#b82a2a', '#1c0810'], iron_warrior: [775, 500, 600, '#8a6a48', '#120d0a'],
-  melody_support: [750, 400, 560, '#9e2024', '#1a0608'], defense_dragon: [698, 460, 680, '#6a55a8', '#120d22'], misumi_uika: [792, 430, 640, '#6d44b8', '#181028'],
-  bin_toplaner: [752, 540, 570, '#226c8c', '#0b1922'], hatsune_miku: [738, 570, 680, '#1f8f8a', '#06201f'],
+  nailong: [610, 570, 800, '#c98a1e', '#3a2206'], kangshen: [775, 375, 570, '#9c2233', '#1d070c'], jiyue: [775, 380, 580, '#0b5ed7', '#060c24'],
+  niko: [775, 385, 560, '#3b7d4c', '#08190e'], faker: [770, 360, 560, '#a81c2c', '#1a0508'], slash_fighter: [760, 380, 570, '#8e1424', '#160206'],
+  donk: [775, 490, 620, '#7d879c', '#0b0d13'], arcane_mage: [790, 710, 700, '#b82a2a', '#1c0810'], iron_warrior: [775, 500, 600, '#8a6a48', '#120d0a'],
+  melody_support: [757, 460, 560, '#9e2024', '#1a0608'], defense_dragon: [698, 460, 680, '#6a55a8', '#120d22'], misumi_uika: [775, 510, 640, '#6d44b8', '#181028'],
+  bin_toplaner: [755, 490, 560, '#226c8c', '#0b1922'], hatsune_miku: [738, 570, 680, '#1f8f8a', '#06201f'],
+  lao_da: [765, 400, 560, '#5b2a9e', '#150a26'], theshy_top: [775, 470, 560, '#a3202e', '#16060a'],
 };
-// 被頭髮或手臂圍住、碰不到邊緣的白底：額外的填色起點（0～1 的比例，附近 4% 內的白點都算）
-const HOLES = { hatsune_miku: [[0.24, 0.72], [0.28, 0.85], [0.81, 0.72], [0.84, 0.85]], misumi_uika: [[0.03, 0.9], [0.06, 0.8], [0.97, 0.8]] };
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 
 for (const [id, [cx, cy, size, hi, lo]] of Object.entries(CROP)) {
@@ -23,8 +22,18 @@ for (const [id, [cx, cy, size, hi, lo]] of Object.entries(CROP)) {
   const bg = new Uint8Array(N * N), q = [], white = i => { const r = px[i * 3], g = px[i * 3 + 1], b = px[i * 3 + 2], m = Math.min(r, g, b); return m >= 238 && Math.max(r, g, b) - m <= 16; };
   const push = i => { if (!bg[i] && white(i)) { bg[i] = 1; q.push(i); } };
   for (let i = 0; i < N; i++) { push(i); push(i * N); push(i * N + N - 1); }
-  for (const [u, v] of HOLES[id] || []) { const R = Math.round(N * 0.04), x0 = Math.round(u * N), y0 = Math.round(v * N); for (let y = Math.max(0, y0 - R); y < Math.min(N, y0 + R); y++) for (let x = Math.max(0, x0 - R); x < Math.min(N, x0 + R); x++) push(y * N + x); }
   while (q.length) { const i = q.pop(), x = i % N; if (x) push(i - 1); if (x < N - 1) push(i + 1); if (i >= N) push(i - N); if (i < N * (N - 1)) push(i + N); }
+  // 被頭髮、手臂或武器圍住的背景：夠大塊的純白也算（白衣服沒有這麼白；GPT娘的盔甲是純白，所以跳過）
+  const seen = new Uint8Array(N * N), pure = i => { const r = px[i * 3], g = px[i * 3 + 1], b = px[i * 3 + 2], m = Math.min(r, g, b); return m >= 249 && Math.max(r, g, b) - m <= 10; };
+  for (let s = 0; id !== 'defense_dragon' && s < N * N; s++) {
+    if (bg[s] || seen[s] || !pure(s)) continue;
+    const c = [s]; seen[s] = 1;
+    for (let k = 0; k < c.length; k++) { const i = c[k], x = i % N; for (const j of [x ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (j >= 0 && j < N * N && !bg[j] && !seen[j] && pure(j)) { seen[j] = 1; c.push(j); } }
+    if (c.length < 240) continue;
+    for (const i of c) bg[i] = 1;
+    // 往外吃幾格，清掉邊緣的 JPEG 雜點
+    for (let step = 0, from = 0; step < 10; step++) for (const end = c.length; from < end; from++) for (const j of [c[from] - 1, c[from] + 1, c[from] - N, c[from] + N]) if (j >= 0 && j < N * N && !bg[j] && Math.min(px[j * 3], px[j * 3 + 1], px[j * 3 + 2]) >= 222) { bg[j] = 1; c.push(j); }
+  }
   // 邊緣柔化：離背景 3 格內的亮像素依白的程度變透明，並扣掉混進去的白
   let near = bg; const depth = new Uint8Array(N * N);
   for (let k = 1; k <= 3; k++) { const next = near.slice(); for (let i = N; i < N * (N - 1); i++) if (!near[i] && (near[i - 1] || near[i + 1] || near[i - N] || near[i + N])) { next[i] = 1; depth[i] = k; } near = next; }

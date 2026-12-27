@@ -2,8 +2,8 @@
 
 - **初音未來** `hatsune_miku`：模型 `blender/hatsune_miku.py`，規則 `src/sim/miku.js`，特效 `src/fx-miku.js`，音效在 `src/audio/sounds-extra.js`，測試 `tools/miku-test.mjs`。
 - **東京巨蛋** `tokyo_dome_live`：版面由 `tools/layout-dome.mjs` 產生 `src/layout-dome.json`，場景 `src/stage-dome.js`，升降台規則 `src/sim/dome.js`，測試 `tools/dome-test.mjs`。預設歌用現有的《你看到的我》。
-- **選角立繪**：`src/splash.js` 對應 `assets/splash-*.webp`；沒有圖的角色（目前是牢大、TheShy）由 `renderSplash` 用 3D 模型算一張。去背工具 `tools/cutout-tachie.ps1`，原圖在 `assets/raw-tachie/`，不進版本庫。
-- **頭像**：選角列與對戰畫面用 `assets/face-*.webp`（`tools/face-tachie.mjs` 從立繪原圖裁）。沒有立繪或換了 Mod 模型的角色，改用 3D 模型算的頭像。
+- **選角立繪**：`src/splash.js` 對應 `assets/splash-*.webp`；16 個角色都有圖；換了 Mod 模型的角色由 `renderSplash` 用 3D 模型算一張。去背工具 `tools/cutout-tachie.ps1`，原圖在 `assets/raw-tachie/`，不進版本庫。
+- **頭像**：選角列與對戰畫面用 `assets/face-*.webp`（`tools/face-tachie.mjs` 從立繪原圖裁）。換了 Mod 模型的角色，改用 3D 模型算的頭像。原圖放 `assets/raw-tachie/<id>.jpeg`（1530×2720 白底，不進版本庫），換圖後先跑 `tools/cutout-tachie.ps1` 再跑 `tools/face-tachie.mjs`，頭像裁切框在後者的 `CROP`。
 - **連線版本**：`VERSION` 是 14，新舊版不能互連。大蔥的投射物代號是 11。
 - **平衡**（普通難度、電腦互打，每組 12 場，誤差大）：初音在蓮華古城約 66%，在東京巨蛋約 73%。
 - 寫傷害測試時不要拿奶蛙當靶，牠常駐減傷 80%。
