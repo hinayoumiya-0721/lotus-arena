@@ -143,6 +143,12 @@ export const ICONS = {
   view: svg(`<path d="M3 24C9 14 16 10 24 10s15 4 21 14c-6 10-13 14-21 14S9 34 3 24Z" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linejoin="round"/><circle cx="24" cy="24" r="6.500" fill="currentColor"/>`),
   info: svg('<path d="M10 6h28v36H10Z" fill="none" stroke="currentColor" stroke-width="3.400"/><circle cx="24" cy="17" r="4.500" fill="var(--i2)"/><path d="M16 28h16M16 34h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'),
   pause: svg('<path d="M13 9h8v30h-8ZM27 9h8v30h-8Z" fill="currentColor"/>'),
+  // 選角的職業篩選
+  role_all: svg(`<g fill="currentColor">${[9, 20, 31].flatMap((y) => [9, 20, 31].map((x) => `<rect x="${x}" y="${y}" width="8" height="8"/>`)).join('')}</g>`),
+  role_duel: svg('<path d="M8 8h6l22 22-6 6L8 14ZM40 8h-6l-8 8 6 6 8-8ZM12 30l6 6-8 6-4-4ZM22 26l-6 6-4-4M36 30l-6 6 8 6 4-4Z" fill="currentColor"/>'),
+  role_range: svg('<circle cx="24" cy="24" r="12.500" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 5v12M24 31v12M5 24h12M31 24h12" stroke="currentColor" stroke-width="4"/>'),
+  role_mage: svg('<path d="M24 5l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z" fill="currentColor"/>'),
+  role_tank: svg('<path d="M24 5l16 6v12c0 10-6.500 16.500-16 20C14.500 39.500 8 33 8 23V11Z" fill="currentColor"/>'),
   gear: svg(`<g fill="currentColor">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M20.500 3h7l1.200 8h-9.400Z" transform="rotate(${a} 24 24)"/>`).join('')}</g><circle cx="24" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="7"/>`),
   phone: svg(`<rect x="4" y="15" width="40" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38.500 23v6" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path d="M14 9A14 14 0 0 1 32 7.500" fill="none" stroke="var(--i2)" stroke-width="2.600" stroke-linecap="round"/><path d="m29 3 7 5-7.500 3.500Z" fill="var(--i2)"/>`),
 };

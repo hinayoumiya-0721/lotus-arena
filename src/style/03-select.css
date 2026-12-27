@@ -1,15 +1,15 @@
-/* ── 選角：左＝角色介紹、中＝3D 主角、右＝對戰卡、下＝角色列。主色跟著目前角色換 ── */
+/* ── 選角：左＝方格選角與角色介紹、中＝3D 主角、右＝對戰卡。主色跟著目前角色換 ── */
 .vs-ui .sel { --bk: #0c0c0f; --line: rgba(255, 255, 255, .16); --dim: rgba(255, 255, 255, .66); color: #fff; }
 .vs-ui .sel::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(0deg, rgba(8, 8, 11, .94) 0, rgba(8, 8, 11, .62) 17%, transparent 40%), linear-gradient(180deg, rgba(8, 8, 11, .6), transparent 16%),
-    linear-gradient(90deg, rgba(10, 10, 13, .9) 0, rgba(10, 10, 13, .66) 22%, transparent 42%), linear-gradient(270deg, rgba(10, 10, 13, .88) 0, rgba(10, 10, 13, .6) 20%, transparent 38%); }
+    linear-gradient(90deg, rgba(10, 10, 13, .9) 0, rgba(10, 10, 13, .7) 30%, transparent 48%), linear-gradient(270deg, rgba(10, 10, 13, .88) 0, rgba(10, 10, 13, .6) 20%, transparent 38%); }
 .vs-ui .sel::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(var(--ch), var(--c) 40%, transparent 92%); }
 .vs-ui .btn:disabled { opacity: .5; cursor: default; }
 .vs-ui.modbusy .sel { cursor: progress; }
 .vs-ui :is(.roster b, .duel b, .line .name, .slot .sn, .rp h2) { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .vs-ui .slot .sn { max-width: 9em; }
 .vs-ui .sel button { font-family: inherit; }
-.vs-ui[data-screen=select] .sel :is(.modes, .tools, .rp, .mt, .roster) { pointer-events: auto; }
+.vs-ui[data-screen=select] .sel :is(.modes, .tools, .rp, .mt, .lp) { pointer-events: auto; }
 .vs-ui .sel :is(button, input + span):focus-visible, .vs-ui .sel input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
 
 .vs-ui .topbar { position: absolute; z-index: 2; top: var(--st); left: calc(var(--sl) + var(--u) * .8); right: var(--sr); display: flex; justify-content: space-between; align-items: center; }
@@ -25,19 +25,19 @@
 .vs-ui .lk:disabled { opacity: .4; cursor: default; }
 .vs-ui .gearbtn { width: 44px; padding: 11px; --i2: currentColor; --i3: #111; }
 
-/* 左：介紹 */
+/* 方格右邊：介紹 */
 .vs-ui .board { position: absolute; inset: var(--st) var(--sr) var(--sb) calc(var(--sl) + var(--u) * .8); pointer-events: none; }
-.vs-ui .rp { position: absolute; left: 0; top: max(52px, calc(var(--u) * 4.6)); width: calc(var(--u) * 22); }
+.vs-ui .rp { position: absolute; left: calc(var(--u) * 18.8); top: max(52px, calc(var(--u) * 4.6)); width: calc(var(--u) * 14.6); }
 .vs-ui .rp .role { font-size: max(12px, calc(var(--u) * 1.05)); letter-spacing: .16em; color: var(--ch); }
-.vs-ui .rp h2 { margin: calc(var(--u) * .1) 0 calc(var(--u) * .7); font-size: calc(var(--u) * 5.2); line-height: 1.16; letter-spacing: -.01em; white-space: nowrap; color: #fff; }
-.vs-ui .traits { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .5) calc(var(--u) * 1.6); margin: 0 0 calc(var(--u) * 1.3); }
+.vs-ui .rp h2 { margin: calc(var(--u) * .1) 0 calc(var(--u) * .7); font-size: calc(var(--u) * 3.5); line-height: 1.16; letter-spacing: -.01em; white-space: nowrap; color: #fff; }
+.vs-ui .traits { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .4) calc(var(--u) * 1); margin: 0 0 calc(var(--u) * 1.3); }
 .vs-ui .traits > div { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
 .vs-ui .traits dt { font-size: max(12px, calc(var(--u) * .88)); font-weight: 500; color: var(--dim); white-space: nowrap; }
 .vs-ui .traits dd { display: flex; gap: 3px; margin: 0; }
-.vs-ui .traits i { width: calc(var(--u) * .92); height: calc(var(--u) * .42); background: rgba(255, 255, 255, .17); transform: skewX(-22deg); }
+.vs-ui .traits i { width: calc(var(--u) * .55); height: calc(var(--u) * .42); background: rgba(255, 255, 255, .17); transform: skewX(-22deg); }
 .vs-ui .traits i.on { background: var(--ch); }
-.vs-ui .rp .skills { display: flex; gap: calc(var(--u) * .45); }
-.vs-ui .rp .skills button { flex: 1; min-width: 0; max-width: calc(var(--u) * 4.1); display: grid; justify-items: center; gap: 3px; padding: calc(var(--u) * .55) 0 calc(var(--u) * .3); color: #fff; background: rgba(255, 255, 255, .07); border: 0; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.vs-ui .rp .skills { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * .4); }
+.vs-ui .rp .skills button { min-width: 0; display: grid; justify-items: center; gap: 3px; padding: calc(var(--u) * .55) 0 calc(var(--u) * .3); color: #fff; background: rgba(255, 255, 255, .07); border: 0; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
 .vs-ui .rp .skills .i { width: max(22px, calc(var(--u) * 2)); height: max(22px, calc(var(--u) * 2)); }
 .vs-ui .rp .skills b { font: 600 max(11px, calc(var(--u) * .76)) / 1.3 var(--fn); white-space: nowrap; color: var(--dim); }
 .vs-ui .rp .skills button.peek { background: rgba(255, 255, 255, .15); }
@@ -91,37 +91,39 @@
 .vs-ui .sel .go:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #fff; }
 .vs-ui .sel .go kbd { color: inherit; border-color: currentColor; background: none; opacity: .7; font-size: max(11px, calc(var(--u) * .72)); letter-spacing: 0; }
 
-/* 下：角色列 */
-.vs-ui .lp { position: absolute; right: calc(var(--u) * 20.6); bottom: calc(var(--u) * 1.9); width: min(100% - var(--u) * 20.6, var(--u) * 50); }   /* 右側面板寬 18.4u，永遠不會壓到 */
-.vs-ui .roster { display: flex; position: relative; gap: calc(var(--u) * .3); padding: calc(var(--u) * 1.1) calc(var(--u) * .7) 3px; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
-.vs-ui .roster::-webkit-scrollbar { display: none; }
-.vs-ui .roster::before, .vs-ui .roster::after { content: ""; margin: auto; }      /* 放得下時置中 */
-.vs-ui .roster { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
-.vs-ui .roster.more-l { --fl: calc(var(--u) * 3); }
-.vs-ui .roster.more-r { --fr: calc(var(--u) * 3); }
-.vs-ui .roster.dragging, .vs-ui .roster.dragging * { cursor: grabbing; }
-.vs-ui .rs { position: absolute; z-index: 2; top: calc(50% + var(--u) * .5); left: calc(var(--u) * -.6); display: none; width: max(36px, calc(var(--u) * 2.2)); height: max(44px, calc(var(--u) * 3.4)); padding: 0 0 .12em; border: 0; transform: translateY(-50%); color: #fff; background: rgba(8, 8, 11, .78); box-shadow: inset 0 0 0 1px var(--line); font-size: max(24px, calc(var(--u) * 2)); line-height: 1; cursor: pointer; pointer-events: auto; }
-.vs-ui .rs:last-child { left: auto; right: calc(var(--u) * -.6); }
-.vs-ui .rs:hover { background: rgba(60, 60, 70, .9); }
-.vs-ui:not(.is-touch) .can-scroll .rs:not(:disabled) { display: block; }
-@media (hover: none) { .vs-ui .rs { display: none !important; } }
-.vs-ui .roster label { position: relative; flex: none; width: calc(var(--u) * 4.4); height: calc(var(--u) * 8.2); cursor: pointer; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
-.vs-ui .roster label > span { position: absolute; inset: 0; overflow: hidden; transform: skewX(-7deg); background: var(--cl); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .4); }
-.vs-ui .roster u { position: absolute; inset: 0 -14%; transform: skewX(7deg); filter: brightness(.62) saturate(.7); transition: filter .16s; text-decoration: none; }
+/* 左：方格選角（地圖橫幅、職業篩選、四欄頭像） */
+.vs-ui .lp { position: absolute; left: 0; top: max(52px, calc(var(--u) * 4.6)); width: calc(var(--u) * 17.4); max-height: calc(100% - max(52px, var(--u) * 4.6) - var(--u) * 2.4); display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: calc(var(--u) * .5); }
+.vs-ui .bn { position: relative; height: calc(var(--u) * 3.5); overflow: hidden; background: #15161b; box-shadow: inset 0 0 0 1px var(--line); }
+.vs-ui .ba .i { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vs-ui .bn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 8, 11, .92) 20%, rgba(8, 8, 11, .25)); box-shadow: inset 3px 0 0 var(--ch); }
+.vs-ui .bt { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; justify-content: center; padding-left: calc(var(--u) * 1); line-height: 1.25; }
+.vs-ui .bt b { font-size: max(14px, calc(var(--u) * 1.3)); font-weight: 900; letter-spacing: .06em; }
+.vs-ui .bt small { font-size: max(11px, calc(var(--u) * .78)); font-weight: 500; color: var(--dim); }
+.vs-ui .rf { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * .3); }
+.vs-ui .rf label { position: relative; height: max(32px, calc(var(--u) * 2.5)); }
+.vs-ui .rf span { display: grid; place-items: center; height: 100%; color: rgba(255, 255, 255, .8); background: rgba(20, 22, 28, .62); box-shadow: inset 0 0 0 1px var(--line); transition: background .14s; }
+.vs-ui .rf .i { width: max(17px, calc(var(--u) * 1.35)); height: max(17px, calc(var(--u) * 1.35)); }
+.vs-ui .rf label:hover span { color: #fff; background: rgba(70, 74, 86, .7); }
+.vs-ui .rf input:checked + span { color: #111; background: #fff; }
+.vs-ui .roster { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; gap: calc(var(--u) * .3); padding: 2px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .75) transparent; touch-action: pan-y; }
+.vs-ui .roster label { position: relative; aspect-ratio: 1; cursor: pointer; }
+.vs-ui .roster label[hidden] { display: none; }
+.vs-ui .roster label > span { position: absolute; inset: 0; overflow: hidden; background: var(--cl); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .14s; }
+.vs-ui .roster u { position: absolute; inset: 0; filter: brightness(.82) saturate(.88); transition: filter .16s, transform .16s; text-decoration: none; }
 .vs-ui .roster u .i { width: 100%; height: 100%; object-fit: cover; }
-.vs-ui .roster b { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4em .1em .35em; text-align: center; font-size: max(12px, calc(var(--u) * .88)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .92) 70%); transform: skewX(7deg); }
-.vs-ui .roster label:hover { transform: translateY(calc(var(--u) * -.35)); }
-.vs-ui .roster label:hover u { filter: brightness(.9); }
-.vs-ui .roster label:has(input:checked) { transform: translateY(calc(var(--u) * -.9)); }
-.vs-ui .roster input:checked + span { box-shadow: 0 0 0 2px var(--ch), 0 10px 26px rgba(0, 0, 0, .5); }
+.vs-ui .roster b { position: absolute; left: 0; right: 0; bottom: 0; padding: 1em .1em .15em; text-align: center; font-size: max(11px, calc(var(--u) * .78)); font-weight: 700; white-space: nowrap; background: linear-gradient(transparent, rgba(6, 6, 9, .92) 70%); opacity: 0; transition: opacity .14s; }
+.vs-ui .roster label:hover u { filter: none; transform: scale(1.05); }
+.vs-ui .roster label:hover > span { box-shadow: 0 0 0 1px #fff; }
+.vs-ui .roster label:hover b, .vs-ui .roster input:checked + span b, .vs-ui .roster input:focus-visible + span b { opacity: 1; }
+.vs-ui .roster input:checked + span { box-shadow: 0 0 0 2px var(--ch), 0 0 14px color-mix(in srgb, var(--ch), transparent 45%); }
+.vs-ui .roster label:has(input:checked) { z-index: 1; }
 .vs-ui .roster input:checked + span u { filter: none; }
-.vs-ui .roster input:checked + span b { font-weight: 900; }
 .vs-ui .mk { display: none; position: absolute; top: 0; padding: .1em .55em; font-size: max(11px, calc(var(--u) * .72)); line-height: 1.5; font-weight: 700; }
 .vs-ui .mk.me { left: 0; color: #111; background: #fff; } .vs-ui .mk.foe { right: 0; color: #fff; background: #c22436; }
 .vs-ui .is-me .mk.me, .vs-ui .is-foe .mk.foe { display: block; }
 .vs-ui :is(.kh, .fan) { position: absolute; bottom: 0; font-size: max(11px, calc(var(--u) * .74)); font-weight: 400; color: rgba(255, 255, 255, .7); white-space: nowrap; }
 .vs-ui .fan { left: 0; }
-.vs-ui .kh { left: calc(50% - var(--u) * .4); transform: translateX(-50%); display: flex; align-items: center; gap: .35em; }
+.vs-ui .kh { left: calc(var(--u) * 44.5); transform: translateX(-50%); display: flex; align-items: center; gap: .35em; }
 .vs-ui .kh kbd { min-width: 1.7em; padding: 0 .3em; font-size: 1em; }
 .vs-ui .kh kbd:not(kbd + kbd) { margin-left: 1em; }
 

@@ -264,6 +264,9 @@ export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_c
 export const TRAIN_MAPS = [['training', '訓練場'], ...MAPS];
 export const MODES = [['duel', '1v1 經典對決', '(BO3)'], ['duo', '2v2 組隊戰', '(BO3)'], ['ffa', '4 人大亂鬥', '(FFA)'], ['online', '線上對戰', '(1v1／4 人)'], ['train', '訓練場']];
 export const DUMMIES = [['still', '站立'], ['walk', '走動'], ['jump', '跳躍'], ['fight', '還手']];
+// 選角的職業篩選：每個角色屬於一類；新增角色時要補上
+export const ROLES = [['all', '全部'], ['duel', '突破'], ['range', '遠程'], ['mage', '法術'], ['tank', '坦克']];
+export const ROLE_OF = { nailong: 'tank', kangshen: 'range', jiyue: 'duel', niko: 'range', faker: 'mage', slash_fighter: 'duel', donk: 'duel', arcane_mage: 'mage', iron_warrior: 'tank', melody_support: 'mage', defense_dragon: 'tank', misumi_uika: 'mage', bin_toplaner: 'duel', hatsune_miku: 'range', lao_da: 'range', theshy_top: 'duel' };
 // 選角的能力刻度（1～5）：距離、機動、爆發、好上手
 export const TRAITS = ['距離', '機動', '爆發', '好上手'];
 export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], melody_support: [4, 4, 3, 4], defense_dragon: [4, 2, 3, 4], misumi_uika: [3, 5, 5, 3], bin_toplaner: [1, 4, 4, 4], hatsune_miku: [4, 5, 4, 4], lao_da: [3, 4, 4, 3], theshy_top: [3, 5, 4, 2] };

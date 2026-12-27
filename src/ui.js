@@ -235,7 +235,7 @@ export function createUI(rootEl, handlers = {}) {
   // ── 選角與選圖 ──
   let side = 'char';       // 目前分頁：正在選你或電腦
   let skill = 0;           // 右側分頁：0＝介紹，其餘為技能
-  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster'), rosterBar = createRoster($('.lp'));
+  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster'), rosterBar = createRoster($('.lp'), () => sound('ui_click'));
   const showSkill = (i) => {
     const c = CHARS[pick[side]], s = c.skills[i - 1];
     $('.about h3 b').textContent = s ? s.name : '角色介紹';
@@ -281,6 +281,9 @@ export function createUI(rootEl, handlers = {}) {
       $('.mk.foe', l).textContent = pal ? '隊友' : foeTag;
     }
     rosterBar.show(id);
+    const bn = $('.bn'), mk = curMap();
+    if (bn.dataset.map !== mk) { bn.dataset.map = mk; $('.ba', bn).innerHTML = MAP_ART[mk] || ''; $('b', bn).textContent = (TRAIN_MAPS.find(([v]) => v === mk)?.[1] || '').replace(/（.+）/, ''); }
+    $('small', bn).textContent = MODES.find(([v]) => v === pick.mode)[1];
     $('.reroll').textContent = pick.mode === 'duo' ? '隨機換隊友和對手' : '隨機換一批對手';
     $$('input[name=vs-map]').forEach((r) => { r.checked = r.value === curMap(); });
     if (rp.dataset.char !== id) {
@@ -316,6 +319,7 @@ export function createUI(rootEl, handlers = {}) {
     save();
     sound('ui_click');
   };
+  const stepChar = (d, row) => { const to = rosterBar.step(pick[side], d, row); if (to && to !== pick[side]) { skill = 0; choose({ [side]: to }); save(); sound('ui_click'); } };
   const mouseIn = (el, fn) => el.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') fn(e); });
   for (const l of roster.children) l.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sound('ui_hover'); });
   mouseIn(skillsEl, (e) => { const b = e.target.closest('[data-skill]'); if (b) showSkill(+b.dataset.skill); });
@@ -398,14 +402,14 @@ export function createUI(rootEl, handlers = {}) {
       if (e.code === 'KeyR') { used(); actions.again(); }
     } else if (screen === 'select') {
       const dir = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.code];
-      const arrows = t.tagName !== 'INPUT';      // 單選鈕自己處理方向鍵
+      const arrows = t.tagName !== 'INPUT' || t.name === 'vs-char';      // 其他單選鈕自己處理方向鍵
       if (dir && t.getAttribute?.('role') === 'tab') {      // 分頁列：方向鍵在分頁間移動
         used();
         const tabs = [...t.parentNode.children].filter((q) => q.getAttribute('role') === 'tab'), n = tabs[(tabs.indexOf(t) + dir + tabs.length) % tabs.length];
         n.click();
         n.focus({ preventScroll: true });
-      } else if (e.code === 'KeyA' || (arrows && dir === -1)) { used(); step(side, CHAR_IDS, -1); }
-      else if (e.code === 'KeyD' || (arrows && dir === 1)) { used(); step(side, CHAR_IDS, 1); }
+      } else if (e.code === 'KeyA' || (arrows && dir === -1)) { used(); stepChar(-1, e.code === 'ArrowUp'); }
+      else if (e.code === 'KeyD' || (arrows && dir === 1)) { used(); stepChar(1, e.code === 'ArrowDown'); }
       else if (e.code === 'KeyQ') { used(); if (four()) { const l = pick.mode === 'duo' ? TEAM : FOUR; setSide(l[(l.indexOf(side) + 1) % 4]); } else if (pick.mode !== 'online') setSide(side === 'char' ? 'foe' : 'char'); }
       else if (e.code === 'KeyM') { used(); step('map', (pick.mode === 'train' ? TRAIN_MAPS : MAPS).map(([v]) => v), 1); }
       else if (e.code === 'KeyT') { used(); step('mode', MODES.map(([v]) => v), 1); }
