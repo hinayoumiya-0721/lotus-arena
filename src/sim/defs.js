@@ -4,18 +4,20 @@ export const DT = 1 / 60;
 export const GRAVITY = 22;
 export const DEFS = {
   nailong: {
-    name: '奶蛙', hp: 150, r: 0.52, h: 1.95, eye: 1.74, speed: 5.75, jump: 7.8, weight: 1.25, belly: 0.5,   // belly：衝撞、壓頂途中受到狙擊的傷害倍率（厚肚皮）
-    cd: { primary: 2.6, secondary: 5.0, e: 0 },
-    charge: { windup: 0.14, time: 0.55, speed: 17, damage: 26, push: 10.5, up: 4.6 },
-    slam: { up: 13.8, forward: 8.0, steer: 18, fall: 27, radius: 5, max: 30, min: 10, push: 9, lift: 7.5, recover: 0.45, high: 1.8, brace: { time: 0.9, cut: 0.3 } },   // high：震波打得到比落點高多少的人；brace：落地後 time 秒內受到的傷害少 cut
+    name: '奶蛙', hp: 50, r: 0.52, h: 1.95, eye: 1.74, speed: 5.75, jump: 7.8, weight: 1.25, hide: 0.8, grit: 0.8,   // hide：花崗岩皮，常駐減傷；grit：越殘越痛，血量見底時傷害多多少
+    cd: { primary: 2.6, secondary: 8, e: 10, g: 9 },
+    rock: { windup: 0.22, speed: 19, r: 0.42, life: 1.3, damage: 6, push: 2, slow: 1, haste: 0.8, fast: 1.3 },      // 滾石：打中後對手變慢 slow 秒，自己加速 haste 秒（倍率 fast）
+    pound: { at: 0.24, time: 0.5, radius: 4.2, damage: 8, push: 2.5, slow: 0.8 },
+    charge: { windup: 0.14, time: 0.55, speed: 17, damage: 10, push: 10.5, up: 4.6 },
+    slam: { up: 13.8, forward: 11.0, steer: 18, fall: 27, radius: 5, max: 14, min: 5, push: 9, lift: 7.5, recover: 0.45, high: 1.8, stun: 0.35 },   // high：震波打得到比落點高多少的人
   },
   kangshen: {
     name: '康神', hp: 100, r: 0.36, h: 1.78, eye: 1.66, speed: 6.4, jump: 8.6, weight: 1,
     cd: { primary: 0.95, secondary: 4.4, e: 10, g: 14 },
-    shot: { chargeTime: 0.65, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
+    shot: { chargeTime: 0.65, aimHold: 0.16, min: 24, max: 40, push: 9, up: 3, scopedSpeed: 0.56, parts: { head: 1.5, body: 1, limb: 0.65 },
       pierce: { base: 0.8, charge: 1.8, loss: 0.22, least: 0.4 } },      // 穿牆：能穿的總厚度（公尺）＝base＋charge×蓄力；每公尺少 loss 傷害，最少剩 least
     pistol: { damage: 6, every: 0.2, mag: 12, reload: 1.4, spread: 0.008, moveSpread: 0.022, near: 9, far: 24, farMult: 0.5, parts: { head: 1.7, body: 1, limb: 0.7 } },
-    swap: 0.36,
+    swap: 0.36,      // shot：真人不用蓄力，每槍都是 max；按住超過 aimHold 秒才開鏡，點一下就是腰射。電腦仍要蓄力
     flash: { windup: 0.16, busy: 0.4, speed: 12, up: 3, fuse: 0.75, range: 18, blind: 2.4, self: 0.6 },
     dash: { time: 0.16, speed: 28 },
     gesture: { time: 1.1, at: 0.7, mult: 1.6, last: 8 },
@@ -133,8 +135,27 @@ export const DEFS = {
     dash: { time: 0.17, speed: 26, hopDur: 1.5, hopMult: 1.28 },
     sonic: { dur: 1.6, startAt: 0.14, tickEvery: 0.16, range: 22, radius: 0.62, damage: 6, ampDamage: 7, push: 4.5, slow: 0.35, coverChip: 0.55 },
   },
+  // 牢大：投籃沿拋物線（ball）、肘擊後喝冰紅茶（elbow）、升空墜擊（air）、半血以下強化（mamba）
+  lao_da: {
+    name: '牢大', hp: 115, r: 0.38, h: 1.90, eye: 1.74, speed: 6.5, jump: 9.8, weight: 1,
+    cd: { primary: 0.85, secondary: 7, e: 22, g: 0 },
+    ball: { windup: 0.14, speed: 17, gravity: 15, reach: 26, maxUp: 17, lift: 0.12, r: 0.24, life: 3.2, damage: 15, airMult: 1.25, airSpeed: 1.3, drift: 4.6, float: 1.2, push: 1.5 },
+    elbow: { time: 0.26, speed: 16.5, range: 1.05, damage: 15, push: 9.5, up: 3, stun: 0.45, heal: 10, tea: 0.7, boost: 1.2, boostMult: 1.2 },
+    air: { rise: 0.24, height: 5.4, ceil: 8, hang: 0.9, reach: 10, fall: 30, glide: 34, limit: 0.9, radius: 4.2, max: 36, min: 18, push: 6.5, lift: 7.2, stun: 0.7, recover: 0.42 },
+    mamba: { at: 0.5, speed: 1.12, jump: 1.1 },
+  },
+  // TheShy（馬頭）：前進加速吸血（stride）、擲矛（spear）、外圈甜區重砸（darkin）、變身強化（god）
+  theshy_top: {
+    name: 'TheShy', hp: 95, r: 0.38, h: 1.84, eye: 1.66, speed: 6.6, jump: 8.6, weight: 1,
+    cd: { primary: 0.75, secondary: 5.2, e: 22, g: 0 },
+    stride: { cos: 0.35, fast: 1.15, slowed: 0.9, sap: 0.15, hold: 0.4 },
+    spear: { windup: 0.14, speed: 38, life: 0.5, r: 0.18, damage: 16, push: 1.2, chill: 0.5 },
+    darkin: { time: 0.62, at: 0.3, from: 0.08, lunge: 9.5, range: 3.7, sweet: 1.9, cos: 0.45, inner: 20, outer: 32, push: 6, nudge: 4, lift: 6.4, stun: 0.6 },
+    god: { time: 5, roar: 0.5, swell: 0.22, size: 1.15, sap: 0.35, reach: 1.25, cdMult: 0.65, extend: 2 },
+  },
 };
 export const SLOW = 0.4;                                        // 資訊過載減速時的速度倍率
+export const CHILL = 0.78;                                       // TheShy 的矛造成的輕微減速
 export const moveBlur = f => Math.min(1, Math.hypot(f.vel.x, f.vel.z) / f.def.speed + (f.onGround ? 0 : 0.6));   // 移動、騰空造成的失準 0~1
 // 手上槍枝此刻的散布角（弧度）；開火與準星共用，準星才會跟實際彈著一致
 export function spreadOf(f) {
@@ -156,7 +177,7 @@ export function duckOf(f) {
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24, snip: 0.65, sonic: 0.42 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24, snip: 0.65, sonic: 0.42, descend: 0.55 };   // 施放中仍可緩步移動的狀態與速度倍率
 
 export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 

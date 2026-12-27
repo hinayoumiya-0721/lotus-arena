@@ -109,7 +109,7 @@ test('音階衝刺・高跳：向移動方向衝刺且 1.5s 內跳躍高度顯�
 });
 
 test('E 鍵超高速音浪：持續 1.6s 多段連續傷害、減速與回合重置清除', () => {
-  const q = makeDuel('nailong', 7);
+  const q = makeDuel('niko', 7);      // 奶蛙常駐減傷 80%，不能當傷害的靶
   const hp0 = q.b.hp;
   q.step({ ePressed: true }, {}, 1);
   assert.equal(q.a.state, 'sonic');

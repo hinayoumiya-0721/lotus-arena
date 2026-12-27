@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createMatch, emptyIntent, DEFS, DT } from '../src/sim.js';
 
-const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '卡桑帝', melody_support: '劉德華', defense_dragon: '防禦龍', misumi_uika: '三角初華', bin_toplaner: 'Bin', hatsune_miku: '初音未來' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'], emerald_rift: ['layout-rift.json', '召喚峽谷'], tokyo_dome_live: ['layout-dome.json', '東京巨蛋'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
+const NAMES = { nailong: '奶蛙', kangshen: '康神', jiyue: '五條悟', niko: 'NiKo', faker: 'Faker', slash_fighter: '兩面宿儺', donk: 'donk', arcane_mage: '惠惠', iron_warrior: '卡桑帝', melody_support: '劉德華', defense_dragon: '防禦龍', misumi_uika: '三角初華', bin_toplaner: 'Bin', hatsune_miku: '初音未來', lao_da: '牢大', theshy_top: 'TheShy' }, MAPS = { lotus: ['layout.json', '蓮華古城'], shinjuku: ['layout-shinjuku.json', '新宿'], sand_citadel: ['layout-sand.json', 'Dust2'], emerald_rift: ['layout-rift.json', '召喚峽谷'], tokyo_dome_live: ['layout-dome.json', '東京巨蛋'] }, LEVELS = ['easy', 'normal', 'hard', 'shura'];
 const args = { a: 'nailong:normal', b: 'kangshen:normal', map: 'lotus', n: '20', seed: '1', jobs: '4', set: [], ai: [] };
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '');
@@ -87,7 +87,7 @@ function applySets(list, root) {
 
 // 每種角色「出手」與「命中」對應的事件；格式 [顯示名, 出手事件, 傷害 kind]
 const MOVES = {
-  nailong: [['衝撞', 'charge', 'charge'], ['壓頂', 'slamUp', 'slam']],
+  nailong: [['衝撞', 'charge', 'charge'], ['壓頂', 'slamUp', 'slam'], ['滾石', 'rock', 'rock'], ['震擊', 'pound', 'pound']],
   kangshen: [['狙擊', 'shot', 'shot'], ['手槍', 'pistol', 'pistol'], ['閃光彈', 'throw', 'flash'], ['瞬移', 'dash'], ['手勢', 'buff']],
   jiyue: [['出拳', 'punch', 'punch'], ['臨界', 'punchcrit', 'punchcrit'], ['推擊', 'cast', 'orb'], ['引力點', 'well', 'well'], ['光束', 'beam', 'beam'], ['閃現', 'dash'], ['擋下', 'blocks']],
   faker: [['脈衝', 'cast', 'bolt'], ['禁軍牆', 'wall', 'wall'], ['閃現', 'dash'], ['閃過', 'evaded'], ['噓', 'taunt']],
@@ -96,12 +96,15 @@ const MOVES = {
   slash_fighter: [['解', 'slash', 'slash'], ['捌', 'cleaveHit', 'cleave'], ['領域', 'shrine', 'shrine'], ['竈・開', 'fuga', 'fuga'], ['瞬步', 'dash']],
   misumi_uika: [['掃弦', 'strum'], ['外圈', 'guitarOuter', 'guitarOuter'], ['路障', 'barrier'], ['滾木', 'log', 'log']],
   bin_toplaner: [['二刀流', 'binSwing'], ['咚！', 'binBonk'], ['開轉', 'binSpin'], ['跳斬', 'binLeap'], ['太陽升起', 'binSun']],
+  lao_da: [['投籃', 'castball', 'ball'], ['肘擊', 'elbow', 'elbow'], ['墜擊', 'soar', 'dunk']],
+  hatsune_miku: [['甩蔥', 'mikuThrow', 'leek'], ['衝刺', 'mikuDash'], ['音浪', 'mikuSonicStart', 'sonic']],
+  theshy_top: [['擲矛', 'castspear', 'spear'], ['利刃', 'darkin', 'darkin'], ['下凡', 'godStart']],
   arcane_mage: [['魔彈', 'cast', 'mbolt'], ['閃爍', 'rune'], ['爆裂', 'explosion', 'meteor'], ['趴地', 'collapse']],
   iron_warrior: [['重擊', 'swing', 'smash'], ['震波', 'quake', 'quake'], ['連斬', 'smash', 'chop'], ['舉盾', 'guard'], ['衝撞', 'ram', 'ram'], ['狂怒', 'haul', 'haul']],
   melody_support: [['音律彈', 'cast', 'note'], ['強化彈', 'castchord', 'chord'], ['護罩', 'aegison'], ['強化護罩', 'aegisbig', 'encore'], ['謝幕曲', 'finale', 'finale'], ['魅惑', 'charmed']],
   defense_dragon: [['吐字', 'cast', 'token'], ['拒答盾', 'refuse', 'tail'], ['回血', 'refused'], ['領域', 'pulse', 'pulse'], ['沉默', 'silenced']],
 };
-const COUNT = new Set(['refuse', 'refused', 'pulse', 'shot', 'charge', 'slamUp', 'dash', 'buff', 'door', 'bonk', 'jump', 'pistol', 'throw', 'cast', 'beam', 'punch', 'well', 'ak', 'deagle', 'slap', 'reload', 'swap', 'break', 'tideHit', 'wall', 'evaded', 'taunt', 'slash', 'cleaveHit', 'shrine', 'fuga', 'spray', 'slide', 'frenzy', 'rune', 'explosion', 'collapse', 'interrupted', 'cone', 'fruit', 'swing', 'smash', 'quake', 'guard', 'ram', 'haul', 'finale']);
+const COUNT = new Set(['refuse', 'refused', 'pulse', 'shot', 'charge', 'slamUp', 'dash', 'buff', 'door', 'bonk', 'jump', 'pistol', 'throw', 'cast', 'beam', 'punch', 'well', 'ak', 'deagle', 'slap', 'reload', 'swap', 'break', 'tideHit', 'wall', 'evaded', 'taunt', 'slash', 'cleaveHit', 'shrine', 'fuga', 'spray', 'slide', 'frenzy', 'rune', 'explosion', 'collapse', 'interrupted', 'cone', 'fruit', 'swing', 'smash', 'quake', 'guard', 'ram', 'haul', 'finale', 'elbow', 'soar', 'darkin', 'godStart', 'mikuThrow', 'mikuDash', 'mikuSonicStart']);
 
 // 統計以 A／B 兩個位置為準（同角色內戰也分得開）；side[i] = 場上第 i 位屬於 A(0) 或 B(1)
 function playMatch(layout, ids, ctrl, createAI, seed, st) {
@@ -133,7 +136,7 @@ function playMatch(layout, ids, ctrl, createAI, seed, st) {
       else if (e.type === 'charm') count(1 - e.f, 'charmed');
       else if (e.type === 'muted') count(1 - e.f, 'silenced');
       else if (e.type === 'aegis') { if (e.on) { count(e.f, 'aegison'); if (e.big) count(e.f, 'aegisbig'); } }
-      else if (COUNT.has(e.type)) { if (e.f >= 0) count(e.f, e.type); else st.breaks++; if (e.type === 'cast' && e.kind === 'chord') count(e.f, 'castchord'); if ((e.type === 'ak' || e.type === 'punch') && e.crit) count(e.f, e.type + 'crit'); }
+      else if (COUNT.has(e.type)) { if (e.f >= 0) count(e.f, e.type); else st.breaks++; if (e.type === 'cast' && (e.kind === 'chord' || e.kind === 'ball' || e.kind === 'spear')) count(e.f, 'cast' + e.kind); if ((e.type === 'ak' || e.type === 'punch') && e.crit) count(e.f, e.type + 'crit'); }
     }
     match.fighters.forEach((f, i) => {
       if (!Number.isFinite(f.pos.x + f.pos.y + f.pos.z + f.vel.x + f.yaw)) st.nan++;

@@ -39,7 +39,7 @@ const FIRE = { primaryPressed: true }, WARD = { shiftPressed: true }, ULT = { eP
 if (process.argv[2] !== 'play') {
 console.log('■ 三重奏');
 test('左鍵兩下滿層、第三下強化並清空，循環三輪', () => {
-  const q = duel('nailong', 8); const got = [];
+  const q = duel('nailong', 8); q.b.def = { ...q.b.def, hide: 0 }; const got = [];      // 奶蛙當沙包，先拿掉減傷
   for (let i = 0; i < 9; i++) { q.run(0.75, FIRE); got.push(q.a.encore); q.b.hp = q.b.maxHp; Object.assign(q.b.pos, { x: q.o.x + q.o.dx * 8, z: q.o.z + q.o.dz * 8 }); }
   assert.deepEqual(got, [1, 2, 0, 1, 2, 0, 1, 2, 0]);
   const k = q.seen('cast').map(e => e.kind); assert.deepEqual(k, ['note', 'note', 'chord', 'note', 'note', 'chord', 'note', 'note', 'chord']);

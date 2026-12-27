@@ -4,7 +4,7 @@ import { createMatch, emptyIntent, DT } from '../src/sim.js';
 import { createAI } from '../src/ai.js';
 import { createSeries, duoLayout, DUO, DUO_SPAWNS } from '../src/rules.js';
 const load = n => JSON.parse(readFileSync(new URL(`../src/${n}.json`, import.meta.url)));
-const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku'), sand_citadel: load('layout-sand'), emerald_rift: load('layout-rift') };
+const MAPS = { lotus: load('layout'), shinjuku: load('layout-shinjuku'), sand_citadel: load('layout-sand'), emerald_rift: load('layout-rift'), tokyo_dome_live: load('layout-dome') };
 const IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon'];
 const part = process.argv[2] || 'all', on = p => part === 'all' || part === p;
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '通過' : '失敗') + '  ' + n + (x !== '' ? '  ' + x : '')); };
@@ -22,7 +22,7 @@ if (on('rules')) {
     for (let i = 0; i < 90; i++) m.step(idle(m), DT);
     m.fighters.forEach((f, i) => { if (f.dead || !f.onGround || Math.hypot(f.pos.x - at[i].x, f.pos.z - at[i].z) > 0.15 || Math.abs(f.pos.y - at[i].y) > 0.1 || f.hp !== f.maxHp) wrong.push(`${id}#${i}`); });
   }
-  ok('四張地圖的出生點都站得住、不卡牆、不重疊', !wrong.length && Object.keys(DUO_SPAWNS).length === 4, wrong.join(' '));
+  ok('五張地圖的出生點都站得住、不卡牆、不重疊', !wrong.length && Object.keys(DUO_SPAWNS).length === 5, wrong.join(' '));
 
   // ── 勝負 ──
   const m = make(['niko', 'faker', 'donk', 'jiyue']), [a, b, c, d] = m.fighters;

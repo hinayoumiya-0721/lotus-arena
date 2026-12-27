@@ -13,6 +13,23 @@ import defense_dragon from '../assets/splash-defense_dragon.webp';
 import misumi_uika from '../assets/splash-misumi_uika.webp';
 import bin_toplaner from '../assets/splash-bin_toplaner.webp';
 import hatsune_miku from '../assets/splash-hatsune_miku.webp';
+import face_nailong from '../assets/face-nailong.webp';
+import face_kangshen from '../assets/face-kangshen.webp';
+import face_jiyue from '../assets/face-jiyue.webp';
+import face_niko from '../assets/face-niko.webp';
+import face_faker from '../assets/face-faker.webp';
+import face_slash_fighter from '../assets/face-slash_fighter.webp';
+import face_donk from '../assets/face-donk.webp';
+import face_arcane_mage from '../assets/face-arcane_mage.webp';
+import face_iron_warrior from '../assets/face-iron_warrior.webp';
+import face_melody_support from '../assets/face-melody_support.webp';
+import face_defense_dragon from '../assets/face-defense_dragon.webp';
+import face_misumi_uika from '../assets/face-misumi_uika.webp';
+import face_bin_toplaner from '../assets/face-bin_toplaner.webp';
+import face_hatsune_miku from '../assets/face-hatsune_miku.webp';
+
+// 立繪裁成的頭像（tools/face-tachie.mjs 產生）；沒有立繪的角色用 3D 模型算
+export const FACE_ART = { nailong: face_nailong, kangshen: face_kangshen, jiyue: face_jiyue, niko: face_niko, faker: face_faker, slash_fighter: face_slash_fighter, donk: face_donk, arcane_mage: face_arcane_mage, iron_warrior: face_iron_warrior, melody_support: face_melody_support, defense_dragon: face_defense_dragon, misumi_uika: face_misumi_uika, bin_toplaner: face_bin_toplaner, hatsune_miku: face_hatsune_miku };
 
 const BASE_SPLASH = {
   nailong,

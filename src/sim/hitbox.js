@@ -1,4 +1,5 @@
 // 部位碰撞箱與命中部位判定
+import { bulk } from './shy.js';
 
 // ── 部位碰撞箱 ──
 // 依實際模型在各動作下的頂點範圍量出：[部位, 右0, 右1, 高0, 高1, 前0, 前1]（公尺，相對腳底與面向）
@@ -50,11 +51,15 @@ BOXES.bin_toplaner = {
 BOXES.hatsune_miku = {
   normal: [['head', -0.18, 0.18, 1.30, 1.68, -0.18, 0.18], ['body', -0.21, 0.21, 0.62, 1.30, -0.16, 0.16], ['limb', -0.21, 0.21, 0, 0.62, -0.19, 0.19]],
 };
+// 牢大：高個子長手臂
+BOXES.lao_da = { normal: [['head', -0.12, 0.12, 1.58, 1.88, -0.13, 0.16], ['body', -0.21, 0.21, 0.9, 1.58, -0.17, 0.17], ['limb', -0.25, 0.25, 0, 0.9, -0.24, 0.24], ['limb', -0.36, 0.34, 0.9, 1.45, -0.02, 0.32]] };
+BOXES.theshy_top = { normal: [['head', -0.13, 0.13, 1.47, 1.82, -0.13, 0.2], ['body', -0.21, 0.21, 0.83, 1.47, -0.17, 0.18], ['limb', -0.24, 0.24, 0, 0.83, -0.24, 0.26], ['limb', -0.32, 0.32, 0.88, 1.42, -0.06, 0.32]] };
 const boxState = f => (f.id === 'misumi_uika' ? (f.uSlide > 0 ? 'slide' : 'normal') : f.id === 'iron_warrior' ? (f.state === 'guard' || f.state === 'ram' ? 'guard' : 'normal') : f.id === 'arcane_mage' ? (f.state === 'collapse' ? 'collapse' : 'normal') : f.id !== 'nailong' ? (f.state === 'slide' ? 'slide' : 'normal') : BOXES.nailong[f.state] ? f.state : !f.onGround && f.air > 0.09 ? 'air' : 'normal');
 // 滑步時上半身往滑行的反方向仰，腿不動
 const LEAN = 0.26;
 export const hitboxes = f => {
-  const list = BOXES[f.id][boxState(f)]; if (f.state !== 'slide') return list;
+  const list = BOXES[f.id][boxState(f)]; if (f.grow > 0) { const k = bulk(f); return list.map(b => [b[0], ...b.slice(1).map(v => v * k)]); }      // TheShy 天神下凡：身體變大
+  if (f.state !== 'slide') return list;
   const v = Math.hypot(f.vel.x, f.vel.z); if (v < 0.5) return list;
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), x = -LEAN * (-f.vel.x * c + f.vel.z * s) / v, z = -LEAN * (f.vel.x * s + f.vel.z * c) / v;
   return list.map(b => b[3] < 0.1 ? b : [b[0], b[1] + x, b[2] + x, b[3], b[4], b[5] + z, b[6] + z]);

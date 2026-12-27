@@ -57,7 +57,7 @@ test('穿過 Dust2 中門木門剩 65% 傷害', () => {
   const g = flat.boxes.find(b => b.kind === 'gate'), sum = wood => { const m = createMatch(flat, ['defense_dragon', 'nailong']); m.frozen = false; const [a, b] = m.fighters; let n = 0;
     if (wood) { at(a, g.x - 3, g.z); at(b, g.x + 3, g.z); a.yaw = Math.PI / 2; } else { const o = open(m, 6); Object.assign(a.pos, { x: o.x, y: o.y, z: o.z }); Object.assign(b.pos, { x: o.x + o.dx * 6, y: o.y, z: o.z + o.dz * 6 }); a.yaw = o.a; }
     for (let i = 0; i < 260; i++) { m.step([{ ...emptyIntent(), yaw: a.yaw, pitch: -0.1, primary: true }, { ...emptyIntent(), yaw: 0 }], DT); b.hp = b.maxHp; Object.assign(b.vel, { x: 0, z: 0 }); for (const e of m.drain()) if (e.type === 'hurt' && e.f === 1) { n++; assert(!!e.through === wood); assert.equal(e.amount, Math.round(D.token.damage * D.token.parts[e.part] * (wood ? 0.65 : 1))); } } return n; };
-  const direct = sum(false), wood = sum(true); assert(wood > 3 && direct > 3, `${wood} ${direct}`); return `穿門命中 ${wood} 發`;
+  const hide = DEFS.nailong.hide; DEFS.nailong.hide = 0; let direct, wood; try { direct = sum(false); wood = sum(true); } finally { DEFS.nailong.hide = hide; }      // 這裡只看木門，先拿掉奶蛙的減傷 assert(wood > 3 && direct > 3, `${wood} ${direct}`); return `穿門命中 ${wood} 發`;
 });
 
 console.log('■ 政策拒答盾');
@@ -71,7 +71,7 @@ test('正面盾擋下初華的外圈掃弦與滾木：減傷、不沾夢塵、�
 test('按下去的同一格就生效，1.3 秒後結束', () => { const q = duel(); q.run(DT, SHIELD); assert.equal(q.a.state, 'refuse'); q.m.hurt(q.a, 40, q.b, 'shot'); assert(120 - q.a.hp <= 6); q.run(1.25); assert.equal(q.a.state, 'refuse'); q.run(0.1); assert.equal(q.a.state, 'normal'); });
 test('正面遠程減 85%（再乘固定減傷）；近身只擋擊退；側背照常受傷', () => {
   let q = shielded(); q.m.hurt(q.a, 20, q.b, 'ak'); const front = 120 - q.a.hp; assert(front >= 2 && front <= 3, front);
-  q = shielded('nailong', 3.2); q.a.vel.x = q.a.vel.z = 0; q.m.hurt(q.a, 40, q.b, 'charge', { x: 14, z: 14, y: 6, stun: 0.5 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'refuse'); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.01 && q.a.onGround);
+  q = shielded('nailong', 3.2); q.b.hp = q.b.maxHp; q.a.vel.x = q.a.vel.z = 0; q.m.hurt(q.a, 40, q.b, 'charge', { x: 14, z: 14, y: 6, stun: 0.5 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'refuse'); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.01 && q.a.onGround);
   q = shielded(); q.ia.yaw += Math.PI; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak', { x: 5, z: 0, y: 0, stun: 0.3 }); assert.equal(120 - q.a.hp, 34); assert.equal(q.a.state, 'stun');
   q = shielded(); q.ia.yaw += Math.PI / 2 + 0.1; q.run(DT); q.m.hurt(q.a, 40, q.b, 'ak'); assert.equal(120 - q.a.hp, 34); return `正面 20 → ${front}、背後 40 → 34`;
 });
@@ -94,12 +94,12 @@ console.log('■ 深度思考與沉默');
 test('讀條 0.9 秒：減傷一半、不會被打斷或推動，之後脈衝造成傷害與 2 秒沉默', () => {
   const q = duel('niko', 6); q.run(0.4, ULT); q.m.hurt(q.a, 40, q.b, 'shot', { x: 20, z: 0, y: 8, stun: 0.6 }); assert.equal(q.a.state, 'think'); assert.equal(120 - q.a.hp, 17); assert(Math.hypot(q.a.vel.x, q.a.vel.z) < 0.5); assert.equal(q.b.mute, 0); q.run(0.55); const h = q.seen('hurt', e => e.kind === 'pulse')[0]; assert(h); assert(Math.abs(q.seen('muted')[0].time - 2) < 0.01 && q.b.mute > 1.8); return `傷害 ${h.amount}`;
 });
-const SKILLS = { nailong: ['slamUp'], kangshen: ['dash', 'gesture'], jiyue: ['dash', 'tideStart'], niko: ['dash', 'swap', 'strafe'], faker: ['dash', 'wallStart'], slash_fighter: ['dash', 'shrineStart'], donk: ['slide', 'windup'], arcane_mage: ['dash', 'chantStart'], iron_warrior: ['guard', 'haul'], melody_support: ['aegis', 'finaleStart'], defense_dragon: ['refuse', 'think'], misumi_uika: ['barrier', 'logStart'], bin_toplaner: ['binSpin', 'binSun'], hatsune_miku: ['dash', 'mikuSonicStart'] };
+const SKILLS = { nailong: ['slamUp'], kangshen: ['dash', 'gesture'], jiyue: ['dash', 'tideStart'], niko: ['dash', 'swap', 'strafe'], faker: ['dash', 'wallStart'], slash_fighter: ['dash', 'shrineStart'], donk: ['slide', 'windup'], arcane_mage: ['dash', 'chantStart'], iron_warrior: ['guard', 'haul'], melody_support: ['aegis', 'finaleStart'], defense_dragon: ['refuse', 'think'], misumi_uika: ['barrier', 'logStart'], bin_toplaner: ['binSpin', 'binSun'], hatsune_miku: ['dash', 'mikuSonicStart'], lao_da: ['elbow', 'soar'], theshy_top: ['darkinStart', 'godStart'] };
 test('十二個角色：沉默中右鍵與大招（含數字鍵）放不出來，普攻、移動、跳躍照常；2 秒後恢復', () => {
   for (const id of IDS) {
     const q = duel(id, 14); q.run(0.1); q.m.silence(q.b, q.a, 2); q.ib.mx = 1; const n0 = q.ev.length, p0 = { ...q.b.pos }; const keys = id === 'nailong' ? { secondaryPressed: true, ePressed: true } : { secondaryPressed: true, shiftPressed: true, secondary: true, ePressed: true };
     for (let i = 0; i < 20; i++) q.run(0.05, {}, { ...keys, slot: [2, 3, 4][i % 3] }); const bad = q.ev.slice(n0).filter(e => e.f === 1 && SKILLS[id].includes(e.type) && !(id === 'kangshen' && e.type === 'swap')); assert(!bad.length, id + ' 放出 ' + bad.map(e => e.type)); assert(Math.hypot(q.b.pos.x - p0.x, q.b.pos.z - p0.z) > 1, id + ' 走不動');
-    q.ib.mx = 0; if (q.b.weapon === 'pistol') q.b.weapon = 'sniper'; q.b.swapT = 0; q.b.busy = 0; const n1 = q.ev.length; q.run(0.1, {}, { jump: true }); q.run(0.6, {}, { primary: true, primaryPressed: true }); q.run(0.1, {}, { primaryReleased: true }); const did = q.ev.slice(n1).filter(e => e.f === 1).map(e => e.type); assert(did.includes('jump'), id + ' 跳不起來'); assert(did.some(t => ['charge', 'shot', 'punch', 'castStart', 'ak', 'spray', 'slashStart', 'swing', 'strumStart', 'binSwing', 'mikuThrow'].includes(t)), id + ' 不能普攻 ' + did);
+    q.ib.mx = 0; if (q.b.weapon === 'pistol') q.b.weapon = 'sniper'; q.b.swapT = 0; q.b.busy = 0; const n1 = q.ev.length; q.run(0.1, {}, { jump: true }); q.run(0.6, {}, { primary: true, primaryPressed: true }); q.run(0.1, {}, { primaryReleased: true }); const did = q.ev.slice(n1).filter(e => e.f === 1).map(e => e.type); assert(did.includes('jump'), id + ' 跳不起來'); assert(did.some(t => ['charge', 'shot', 'punch', 'castStart', 'ak', 'spray', 'slashStart', 'swing', 'strumStart', 'binSwing', 'mikuThrow', 'shoot', 'hurl'].includes(t)), id + ' 不能普攻 ' + did);
     q.run(0.9); assert.equal(q.b.mute, 0, id); assert.equal(q.seen('unmuted', e => e.f === 1).length, 1); if (q.b.state !== 'normal') { q.b.state = 'normal'; } for (const k in q.b.cd) q.b.cd[k] = 0; q.b.onGround = true; q.b.throwT = q.b.busy = q.b.swapT = 0; const n2 = q.ev.length; q.run(0.05, {}, { ePressed: true, secondaryPressed: true, secondary: true }); assert(q.ev.slice(n2).some(e => e.f === 1 && SKILLS[id].includes(e.type)), id + ' 沒有解鎖');
   }
 });

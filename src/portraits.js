@@ -19,6 +19,8 @@ const SHOT = {
   misumi_uika: [1.46, 0.62, -0.22, '#6d44b8', '#181028', 0xe2b8ff],
   bin_toplaner: [1.62, 0.56, 0.2, '#226c8c', '#0b1922', 0xffe08a],
   hatsune_miku: [1.48, 0.62, 0.2, '#1fa6a0', '#0a1f24', 0x7ef7ee],
+  lao_da: [1.71, 0.56, 0.22, '#6a35b0', '#150a26', 0xffc53a],
+  theshy_top: [1.63, 0.54, 0.22, '#a01828', '#16060a', 0x7df0ff],
 };
 // 武器：[網格名稱, 轉正角度, 輸出寬高比]
 const GUN = { sniper: ['K_Gun', 0], pistol: ['K_Pistol', 0], flash: ['K_Flash', 2], ak: ['N_AK', 0], deagle: ['N_Deagle', 1], spray: ['D_AK', 0], pop: ['D_Flash', 2] };
@@ -34,8 +36,8 @@ function shoot(renderer, scene, cam, w, h) {
 
 export function renderFace(renderer, gltf, id) {
   const [y, span, ang, hi, lo, rimC, fwd = 0] = SHOT[id], scene = new THREE.Scene(), a = new Actor(gltf, id);
-  for (let i = 0; i < 20; i++) a.update(1 / 30, pose, 0, 0, 0, 0, { select: true });
-  for (const m of a.meshes) { if (/Gun|Pistol|Flash|AK|Deagle|Tonfa|Shield|Blade|Mic/.test(m.userData.part)) m.visible = false; m.castShadow = m.receiveShadow = false; }
+  for (let i = 0; i < 20; i++) a.update(1 / 30, pose, 0, 0, 0, 0, { select: id !== 'theshy_top' });      // TheShy 選角時在推眼鏡，手會擋住臉
+  for (const m of a.meshes) { if (/Gun|Pistol|Flash|AK|Deagle|Tonfa|Shield|Blade|Mic|Spear|Sword|Core|Wings/.test(m.userData.part)) m.visible = false; m.castShadow = m.receiveShadow = false; }
   scene.add(a.root);
   const bg = document.createElement('canvas'); bg.width = bg.height = 128;
   const g = bg.getContext('2d'), r = g.createRadialGradient(44, 38, 4, 64, 64, 96); r.addColorStop(0, hi); r.addColorStop(1, lo); g.fillStyle = r; g.fillRect(0, 0, 128, 128);

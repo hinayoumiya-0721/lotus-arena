@@ -3,20 +3,20 @@
 .vs-ui .modes { gap: calc(var(--u) * 1.7); }
 .vs-ui .modes span { white-space: nowrap; }
 .vs-ui .duel button:is([data-side=f1], [data-side=f2]), .vs-ui :is(.reroll, .lob) { display: none; }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel { grid-template-rows: repeat(3, 1fr); gap: 4px; height: calc(var(--u) * 12.6); }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button { display: block; clip-path: none; margin: 0; }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button[data-side=char] { grid-row: 1 / -1; }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .fc { left: 38%; }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .fc::after { background: linear-gradient(90deg, var(--fb), transparent 60%); }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button { --fb: color-mix(in srgb, var(--c), #0a0a0d 45%); background: var(--fb); }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .fc .i { object-position: 50% 22%; }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button:not([data-side=char]) .tx { bottom: 50%; transform: translateY(50%); text-align: left; }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button.on::after { top: 0; bottom: 0; right: auto; width: 4px; height: auto; }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel .vs { display: none; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel { grid-template-rows: repeat(3, 1fr); gap: 4px; height: calc(var(--u) * 12.6); }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button { display: block; clip-path: none; margin: 0; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button[data-side=char] { grid-row: 1 / -1; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button:not([data-side=char]) .fc { left: 38%; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button:not([data-side=char]) .fc::after { background: linear-gradient(90deg, var(--fb), transparent 60%); }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button { --fb: color-mix(in srgb, var(--c), #0a0a0d 45%); background: var(--fb); }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button:not([data-side=char]) .fc .i { object-position: 50% 22%; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button:not([data-side=char]) .tx { bottom: 50%; transform: translateY(50%); text-align: left; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button.on::after { top: 0; bottom: 0; right: auto; width: 4px; height: auto; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel .vs { display: none; }
 .vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .reroll { display: block; min-height: 32px; margin: calc(var(--u) * -.6) 0; padding: 0; justify-self: end; }
 .vs-ui .duel button:is(#vs-tab-foe) { clip-path: polygon(calc(var(--u) * 1.5) 0, 100% 0, 100% 100%, 0 100%); margin-left: calc(var(--u) * -.65); }
-.vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .duel button#vs-tab-foe { clip-path: none; margin: 0; }
-.vs-ui:not([data-pmode=ffa], [data-pmode=duo]) .duel button#vs-tab-foe .tx { text-align: right; }
+.vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button#vs-tab-foe { clip-path: none; margin: 0; }
+.vs-ui:not([data-pmode=ffa], [data-pmode=duo], [data-quad]) .duel button#vs-tab-foe .tx { text-align: right; }
 .vs-ui:is([data-pmode=ffa], [data-pmode=duo]) .maps label[data-map=training], .vs-ui[data-pmode=online] .maps label[data-map=training], .vs-ui:is([data-pmode=ffa], [data-pmode=duo], [data-pmode=online]) .o-dummy, .vs-ui[data-pmode=online] .o-diff { display: none; }
 /* 2v2：左邊你和隊友，右邊兩名對手 */
 .vs-ui[data-pmode=duo] .duel { grid-template: 1fr 1fr / 1fr 1fr; gap: 4px calc(var(--u) * .9); }
@@ -31,7 +31,7 @@
 .vs-ui[data-pmode=duo] .duel .vs { display: block; top: 50%; }
 .vs-ui .is-mate .mk.foe { color: #06231a; background: #7dffd0; }
 .vs-ui .duel button:disabled { cursor: default; }
-.vs-ui .duel button[data-char=""] { --cl: #1c1f24; --ch: #59616b; }
+.vs-ui .duel button[data-char=""] { --c: #2b3038; --cl: #1c1f24; --ch: #59616b; }
 .vs-ui .duel button[data-char=""] b { font-size: max(12px, calc(var(--u) * .98)); font-weight: 500; color: var(--dim); }
 .vs-ui .duel button.rdy small { color: #8ff0a8; font-weight: 700; }
 .vs-ui[data-pmode=online] .lob { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * .7); }
@@ -40,6 +40,14 @@
 .vs-ui .lob > div, .vs-ui .l-leave { display: none; }
 .vs-ui[data-lobby=idle] .l-idle, .vs-ui[data-lobby=wait] .l-wait { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * .6); }
 .vs-ui:is([data-lobby=opening], [data-lobby=wait], [data-lobby=joining], [data-lobby=room]) .l-leave { display: block; justify-self: center; min-height: 40px; }
+/* 四人房：有人加入後還要繼續收人，房號一直留著 */
+.vs-ui[data-quad][data-lobby=room] .lob[data-role=host] .l-wait { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * .5); }
+.vs-ui[data-quad][data-lobby=room] .l-wait .l-t { display: none; }
+.vs-ui[data-quad][data-lobby=room] .l-num i { height: auto; min-height: 36px; font-size: max(17px, calc(var(--u) * 1.4)); }
+.vs-ui[data-quad][data-lobby=room] .l-copy { min-height: 36px; padding: 0 .8em; }
+.vs-ui .l-mk { display: grid; grid-template-columns: 1fr 1.3fr; gap: calc(var(--u) * .5); } .vs-ui .l-mk .go { min-width: 0; padding-inline: 0; font-size: max(14px, calc(var(--u) * 1.15)); white-space: nowrap; }
+.vs-ui[data-quad] .o-diff { display: grid; }
+.vs-ui[data-quad].maplock .o-diff { display: none; }
 .vs-ui .l-or { display: flex; align-items: center; gap: .8em; font-size: max(12px, calc(var(--u) * .84)); font-weight: 400; color: var(--dim); }
 .vs-ui .l-or::before, .vs-ui .l-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .vs-ui .l-join { display: flex; margin: 0; }

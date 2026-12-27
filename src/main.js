@@ -14,7 +14,7 @@ import { resetTraining } from './game/practice.js';
 import { loadModFile, resetMods, ensureGlb, mapKey, applyMods, warmRest, mods } from './game/assets.js';
 import { applySettings, resize } from './game/display.js';
 import { addSong, stepSong, songInfo, endPreview } from './game/songs.js';
-import { onNet } from './game/online-match.js';
+import { onNet, seatLeft } from './game/online-match.js';
 import { stage, fx, lasers, useMap } from './game/maps.js';
 
 // ---------------------------------------------------------------- 載入
@@ -24,7 +24,7 @@ async function boot() {
     onSelect: s => { if (G.mode === 'select') menuPose(s); },
     onStart: s => { audio.unlock(); startMatch(s.char, s.difficulty, s.foe, s.map, s.train, s.mode === 'ffa' ? { foes: s.foes } : s.mode === 'duo' ? { duo: true, foes: s.foes } : {}); },
     onRestart: () => { audio.unlock(); if (G.train) { resume(); resetTraining(); } else if (G.role) online.again(); else startMatch(G.char, G.difficulty, G.foe, G.map, null, G.opt); },
-    onMenu: () => { if (G.role) online.backToRoom(); toMenu(); },
+    onMenu: () => { if (G.role) online.backToRoom(!G.ended); toMenu(); },
     onLobby: (act, v) => { audio.unlock(); ({ create: online.create, join: online.join, leave: online.leave, pick: online.pick, map: online.setMap, ready: online.ready })[act](v); },
     onMusicFile: (b, name, now, old) => addSong(b, name, now, old), onSong: dir => { audio.unlock(); return stepSong(dir); }, songInfo: () => songInfo(), onSettingsClosed: () => endPreview(),
     onModFile: f => loadModFile(f), onModReset: () => resetMods(),
@@ -35,12 +35,12 @@ async function boot() {
   }));
   ui.setLoading(0.1, '喚醒戰場');
   setOnline(createOnline({
-    chars: CHAR_IDS, maps: MAPS.map(([m]) => m), paint: s => ui.setLobby(s), toast: t => ui.toast(t), inPlay: () => G.mode === 'play' && !!G.role, beep: () => audio.play('count'),
+    chars: CHAR_IDS, maps: MAPS.map(([m]) => m), paint: s => ui.setLobby(s), toast: t => ui.toast(t), inPlay: () => G.mode === 'play' && !!G.role, beep: () => audio.play('count'), difficulty: () => ui.difficulty,
     preload: (chars, m) => Promise.all([...chars.map(ensureGlb), ensureGlb(mapKey(m))]),
-    start: ({ role, chars, map: m }) => { const k = role === 'host' ? 0 : 1; startMatch(chars[k], G.difficulty, chars[1 - k], m, null, { role }); },
-    message: m => onNet(m),
-    back: t => { toMenu(); ui.toast(t); },
-    lost: (why, play) => { if (G.mode === 'play' && G.role) toMenu(); ui.match.notice('對手已斷線', play ? `${why}，這場對戰已結束。` : `${why}，房間已關閉。`); },
+    start: ({ role, seat, chars, people, map: m, difficulty }) => startMatch(chars[seat], difficulty, chars[seat ? 0 : 1], m, null, { role, seat, chars, people }),
+    message: (m, from) => onNet(m, from), left: i => seatLeft(i),
+    back: t => { if (G.mode === 'play' && G.role) toMenu(); ui.toast(t); },
+    lost: (why, play) => { if (G.mode === 'play' && G.role) toMenu(); ui.match.notice(/房主/.test(why) ? '房主已離開' : '對手已斷線', play ? `${why}，這場對戰已結束。` : `${why}，房間已關閉。`); },
   }));
   online.paint();
   setInput(createInput(canvas, ui, uiRoot));

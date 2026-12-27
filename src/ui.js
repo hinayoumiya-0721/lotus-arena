@@ -1,4 +1,5 @@
 // 遊戲介面：載入、選角、戰鬥 HUD、暫停、結算。樣式在 style.css，由主程式自行注入。
+import { createRoster } from './ui-roster.js';
 import { fillFoes } from './rules.js';
 import { createMatchUI } from './ui-match.js';
 import { createFeedbackUI } from './ui-feedback.js';
@@ -12,7 +13,7 @@ import { DIALOGUE_BANK, EGGS, isAndy, isLoud, holdMs } from './ui/dialogue.js';
 import { getLang, setLang, onLang } from './i18n.js';
 import { idb, clamp01, fmtClock } from './ui/util.js';
 import { SKIN, ICONS, HP_ICON, GUNS, ART_DEFS, ART, KIND_SKILL } from './ui/icons.js';
-import { SPLASH } from './splash.js';
+import { SPLASH, FACE_ART } from './splash.js';
 export { icon } from './ui/icons.js';
 export { CHARS, CHAR_IDS, MAPS } from './ui/content.js';
 
@@ -29,6 +30,8 @@ export function createUI(rootEl, handlers = {}) {
   const $ = (s, el = root) => el.querySelector(s);
   const $$ = (s, el = root) => [...el.querySelectorAll(s)];
   const sound = (n) => handlers.onSound?.(n);
+  // 立繪裁成的頭像：一開始就換上，不必等模型載入
+  for (const [id, url] of Object.entries(FACE_ART)) { CHARS[id].face = `<img class="i" alt="" src="${url}">`; const i = $(`.roster [data-char=${id}] .i`); if (i) i.outerHTML = CHARS[id].face; }
 
   // 預先建立、可重複播放的動畫，播放時不配置記憶體也不強制重排
   const fx = (el, frames, reduced, opts) => {
@@ -47,7 +50,10 @@ export function createUI(rootEl, handlers = {}) {
   const train = { dummy: 'still', noCd: false };
   const lob = () => (pick.mode === 'online' ? ui.lobby.state : null);
   const curMap = () => (pick.mode === 'train' ? pick.tmap : lob()?.stage === 'room' ? lob().map : pick.map);
-  const idOf = (k) => (k !== 'char' && lob() ? lob().foe?.char || null : pick[k]);      // 線上時對手由對方決定，還沒加入就是 null
+  const quad = () => (lob()?.stage !== 'idle' && lob()?.size > 2);      // 線上四人房
+  // 線上時這一格坐的是誰；沒有人就是 undefined
+  const seatOf = (k) => { const L = lob(); if (k === 'char') return { ...L.me, seat: L.seat }; if (!quad()) return k === 'foe' ? L.foe : null; const i = L.seats.map((_, n) => n).filter((n) => n !== L.seat)[SIDES.findIndex(([s]) => s === k) - 1]; return L.seats[i] && { ...L.seats[i], seat: i }; };
+  const idOf = (k) => (k !== 'char' && lob() ? seatOf(k)?.char || null : pick[k]);      // 線上時對手由對方決定，還沒加入就是 null
   const chosen = () => ({ char: pick.char, foe: pick.foe, foes: pick.mode === 'duo' ? [pick.f2, pick.foe, pick.f1] : [pick.foe, pick.f1, pick.f2], map: curMap(), mode: pick.mode });
   const FOUR = ['char', 'foe', 'f1', 'f2'], TEAM = ['char', 'f2', 'foe', 'f1'];      // TEAM：2v2 的顯示順序，f2 是隊友
   const four = () => pick.mode === 'ffa' || pick.mode === 'duo', isMate = (k) => pick.mode === 'duo' && k === 'f2';
@@ -229,7 +235,7 @@ export function createUI(rootEl, handlers = {}) {
   // ── 選角與選圖 ──
   let side = 'char';       // 目前分頁：正在選你或電腦
   let skill = 0;           // 右側分頁：0＝介紹，其餘為技能
-  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster');
+  const rp = $('.rp'), skillsEl = $('.rp .skills'), roster = $('.roster'), rosterBar = createRoster($('.lp'));
   const showSkill = (i) => {
     const c = CHARS[pick[side]], s = c.skills[i - 1];
     $('.about h3 b').textContent = s ? s.name : '角色介紹';
@@ -246,18 +252,18 @@ export function createUI(rootEl, handlers = {}) {
   const selEl = $('.sel');
   const swapFx = fx(rp, [{ opacity: 0, transform: 'translateX(-18px)' }, { opacity: 1, transform: 'none' }], [{ opacity: 0.4 }, { opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
   const paintPick = () => {
-    const id = pick[side], c = CHARS[id], L = lob(), room = L?.stage === 'room' && !!L.foe;
+    const id = pick[side], c = CHARS[id], L = lob(), room = L?.stage === 'room' && !!L.synced, boss = quad() && L.role === 'host';
     root.dataset.side = side;
     root.dataset.pmode = pick.mode;
     selEl.dataset.char = id;
     const foeTag = L ? '對手' : pick.mode === 'train' ? '木樁' : difficulty === 'shura' ? '修羅' : '電腦';
-    $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', duo: '開始組隊戰', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
-    $('.start').disabled = !!L && !!L.count; root.classList.toggle('picklock', room && (L.me.ready || !!L.count)); root.classList.toggle('maplock', room && L.role === 'guest');
+    $('.start span').textContent = L ? (L.count > 0 ? `${L.count} 秒後開戰` : boss ? '開始對戰' : L.me.ready ? '取消準備' : '準備（Ready）') : { train: '進入訓練場', duo: '開始組隊戰', ffa: '開始大亂鬥' }[pick.mode] || '開始對決';
+    $('.start').disabled = !!L && (!!L.count || (boss && !L.canStart)); root.classList.toggle('picklock', room && (L.me.ready || !!L.count)); root.classList.toggle('maplock', room && L.role === 'guest');
     $$('input[name=vs-mode]').forEach((r) => { r.checked = r.value === pick.mode; });
     for (const [k] of SIDES) {
-      const pid = idOf(k), p = CHARS[pid] || { name: '等待加入', face: '' }, tag = k === 'char' ? '你' : isMate(k) ? '隊友' : foeTag;
+      const pid = idOf(k), p = CHARS[pid] || { name: quad() ? '電腦補位' : '等待加入', face: '' }, q = L ? seatOf(k) : null, tag = k === 'char' ? '你' : isMate(k) ? '隊友' : quad() ? (!q ? '空位' : q.seat ? `玩家 ${q.seat + 1}` : '房主') : foeTag;
       for (const b of $$(`.sel [data-side=${k}]`)) {
-        b.dataset.char = pid || ''; b.disabled = !!L; $('small', b).textContent = room ? `${tag}　${(k === 'char' ? L.me : L.foe).ready ? '已準備' : '選角中'}` : tag; b.classList.toggle('rdy', room && (k === 'char' ? L.me : L.foe).ready);
+        b.dataset.char = pid || ''; b.disabled = !!L; $('small', b).textContent = room && q && !(quad() && !q.seat) ? `${tag}　${q.ready ? '已準備' : '選角中'}` : tag; b.classList.toggle('rdy', !!(room && q?.ready));
         b.classList.toggle('on', k === side || !!L);
         $('b', b).textContent = p.name;
         const f = $('.fc', b);
@@ -270,10 +276,11 @@ export function createUI(rootEl, handlers = {}) {
       const v = l.dataset.char;
       $('input', l).checked = v === id;
       l.classList.toggle('is-me', v === pick.char);
-      l.classList.toggle('is-foe', v === idOf('foe') || (four() && (v === pick.f1 || v === pick.f2)));
+      l.classList.toggle('is-foe', v === idOf('foe') || (quad() && (v === idOf('f1') || v === idOf('f2'))) || (four() && (v === pick.f1 || v === pick.f2)));
       const pal = pick.mode === 'duo' && v === pick.f2; l.classList.toggle('is-mate', pal);
       $('.mk.foe', l).textContent = pal ? '隊友' : foeTag;
     }
+    rosterBar.show(id);
     $('.reroll').textContent = pick.mode === 'duo' ? '隨機換隊友和對手' : '隨機換一批對手';
     $$('input[name=vs-map]').forEach((r) => { r.checked = r.value === curMap(); });
     if (rp.dataset.char !== id) {
@@ -350,7 +357,8 @@ export function createUI(rootEl, handlers = {}) {
     menu: () => { sound('ui_click'); handlers.onMenu?.(); },
     mpick: () => pickFile.click(),
     reroll: () => { sound('ui_click'); const f = fillFoes(CHAR_IDS, pick.char); side = 'char'; choose({ foe: f[0], f1: f[1], f2: f[2] }); save(); },
-    onew: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create'); },
+    onew: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create', 2); },
+    onew4: () => { sound('ui_click'); handlers.onLobby?.('pick', pick.char); handlers.onLobby?.('map', pick.map); handlers.onLobby?.('create', 4); },
     oleave: () => { sound('ui_click'); handlers.onLobby?.('leave'); },
     ocopy: () => { sound('ui_click'); ui.lobby.copy(); },
     feedback: () => { sound('ui_click'); ui.feedback.open(); },
@@ -472,13 +480,13 @@ export function createUI(rootEl, handlers = {}) {
       K = { hp: $('.cs-hp b', skinEl), hpBox: $('.cs-hp', skinEl), hpBar: $('.cs-hp i', skinEl), am: $('.cs-am b', skinEl), amBox: $('.cs-am', skinEl), mag: $('.cs-am span', skinEl), amBar: $('.cs-am i', skinEl), dmg: $('.cs-dmg b', skinEl), place: $('.cs-place', skinEl), guns: { sniper: $('.v-primary', skinEl), ak: $('.v-primary', skinEl), pistol: $('.v-pistol', skinEl), deagle: $('.v-e', skinEl) } };
       F.me.el2 = $('.cs-mid', skinEl);
     } else {
-      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', iw = meChar === 'iron_warrior', ms = meChar === 'melody_support', gd = meChar === 'defense_dragon', ui_ = meChar === 'misumi_uika', bn_ = meChar === 'bin_toplaner', mk_ = meChar === 'hatsune_miku', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am || iw || ms || gd || ui_ || bn_ || mk_) ? [] : ['pas'];
-      const labels = mk_ ? [['甩蔥', 'atk'], ['音浪', 'crit'], ['移速', 'spd'], ['節奏', 'reg']] : bn_ ? [['路燈', 'atk'], ['剪刀', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ui_ ? [['外圈', 'atk'], ['內圈', 'crit'], ['移速', 'spd'], ['層數', 'reg']] : gd ? [['吐字', 'atk'], ['甩尾', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ms ? [['音律', 'atk'], ['和弦', 'crit'], ['移速', 'spd'], ['護罩', 'reg']] : iw ? [['重擊', 'atk'], ['震波', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
+      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', iw = meChar === 'iron_warrior', ms = meChar === 'melody_support', gd = meChar === 'defense_dragon', ui_ = meChar === 'misumi_uika', bn_ = meChar === 'bin_toplaner', mk_ = meChar === 'hatsune_miku', ld = meChar === 'lao_da', ts = meChar === 'theshy_top', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am || iw || ms || gd || ui_ || bn_ || mk_ || ld || ts) ? [] : ['pas'];
+      const labels = ts ? [['擲矛', 'atk'], ['劍尖', 'crit'], ['移速', 'spd'], ['吸血', 'reg']] : ld ? [['投籃', 'atk'], ['後仰', 'crit'], ['移速', 'spd'], ['墜擊', 'reg']] : mk_ ? [['甩蔥', 'atk'], ['音浪', 'crit'], ['移速', 'spd'], ['節奏', 'reg']] : bn_ ? [['路燈', 'atk'], ['剪刀', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ui_ ? [['外圈', 'atk'], ['內圈', 'crit'], ['移速', 'spd'], ['層數', 'reg']] : gd ? [['吐字', 'atk'], ['甩尾', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ms ? [['音律', 'atk'], ['和弦', 'crit'], ['移速', 'spd'], ['護罩', 'reg']] : iw ? [['重擊', 'atk'], ['震波', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
       skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
         <div class="lo-face">${c.face}</div>
         <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}${kbd(by[k].keys[0])}<span class="sn">${esc(by[k].name.replace(/(\S)\s+[\x20-\x7e]+$/, "$1").replace(/(\S)《.+》$/, "$1"))}</span></div>`).join('')}</div>
-          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${mk_ ? '節奏 0/4' : bn_ ? '宗師之威 0/3' : ui_ ? '焦躁舞步 0 層' : gd ? '上下文' : ms ? '天王返場' : iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
-        <div class="lo-items"><div class="ab v-pun">${mk_ ? ART.leek : bn_ ? ART.lamp : ui_ ? ART.guitar : gd ? ART.token : ms ? ART.note : iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${ts ? '進攻本能' : ld ? '曼巴精神' : mk_ ? '節奏 0/4' : bn_ ? '宗師之威 0/3' : ui_ ? '焦躁舞步 0 層' : gd ? '上下文' : ms ? '天王返場' : iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+        <div class="lo-items"><div class="ab v-pun">${ts ? ART.soulspear : ld ? ART.fadeaway : mk_ ? ART.leek : bn_ ? ART.lamp : ui_ ? ART.guitar : gd ? ART.token : ms ? ART.note : iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
       for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
       F.me.el2 = $('.lo', skinEl);
@@ -525,6 +533,32 @@ export function createUI(rootEl, handlers = {}) {
       put('rhyT', sun ? `世一上強化 ${me.sun.toFixed(1)}s` : spin ? '反擊風暴・跳斬' : `宗師之威 ${hits}/3`, (v) => { $('b', K.rhy).textContent = v; });
       put('rhy', Math.round(clamp01(sun ? me.sun / d.rising.buffDur : spin ? 1 - (me.t || 0) / d.counter.dur : hits / 3) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
       put('hot', sun || spin || hits === 2, (v) => K.rhy.classList.toggle('hot', v));
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
+    } else if (me.def.god) {      // TheShy：節奏條平時顯示前進或後退，開大時倒數剩餘秒數
+      const d = me.def, god = me.god || 0, st = me.stride || 0, on = me.press > 0;
+      put('atk', d.spear.damage, (v) => { K.atk.textContent = v; });
+      put('crit', d.darkin.outer, (v) => { K.crit.textContent = v; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0 || me.chill > 0 || st < 0 || me.state === 'stun', (v) => K.spd.classList.toggle('few', v));
+      put('reg', `${Math.round((god > 0 ? d.god.sap : on ? d.stride.sap : 0) * 100)}%`, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      put('rhyT', god > 0 ? `天神下凡 ${god.toFixed(1)} 秒` : st > 0 ? '壓上：加速並吸血' : st < 0 ? '後退：移速降低' : '朝敵人前進會加速吸血', (v) => { $('b', K.rhy).textContent = v; });
+      put('rhy', Math.round(clamp01(god > 0 ? god / d.god.time : on ? me.press / d.stride.hold : 0) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', god > 0, (v) => K.rhy.classList.toggle('hot', v));
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
+    } else if (me.def.ball) {      // 牢大：節奏條顯示離曼巴精神還差多少血，或滯空剩餘時間
+      const d = me.def, up = me.state === 'soar', hot = !!me.hot, full = d.air.rise + d.air.hang;
+      put('atk', d.ball.damage, (v) => { K.atk.textContent = v; });
+      put('crit', Math.round(d.ball.damage * d.ball.airMult), (v) => { K.crit.textContent = v; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0 || me.state === 'stun', (v) => K.spd.classList.toggle('few', v));
+      put('reg', d.air.max, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      put('rhyT', up ? '制空權：選擇落點' : hot ? '曼巴精神・凌晨四點' : me.haste > 0 ? '冰紅茶加速中' : '半血以下啟動曼巴精神', (v) => { $('b', K.rhy).textContent = v; });
+      put('rhy', Math.round(clamp01(up ? 1 - (me.t || 0) / full : hot ? 1 : me.haste > 0 ? me.haste / d.elbow.boost : (1 - me.hp / mx) / (1 - d.mamba.at)) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', up || hot, (v) => K.rhy.classList.toggle('hot', v));
       paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
     } else if (me.def.guitar) {      // 三角初華：節奏條顯示焦躁舞步跑速層數（0-4 層）與剩餘時間
       const d = me.def, pc = me.pace || 0, pt = me.paceT || 0, mxP = d.pace.max;
@@ -670,7 +704,7 @@ export function createUI(rootEl, handlers = {}) {
     flag('buff', !!d.buffed);
     flag('blind', d.blind > 0);
     flag('shield', d.shield > 0);
-    flag('slow', d.slow > 0);
+    flag('slow', d.slow > 0 || d.chill > 0);
     flag('steady', d.steady > 0);
     flag('safe', d.safe > 0);
     flag('hide', !!d.hide);
@@ -694,8 +728,14 @@ export function createUI(rootEl, handlers = {}) {
     flag('binsun', d.state === 'sun' || d.sun > 0);
     flag('mikuhop', d.mikuHop > 0);
     flag('mikurhy', d.mikuRhythm > 0 || d.mikuAmp > 0);
+    flag('mamba', !!d.hot);
+    flag('tea', d.haste > 0 && d.id === 'lao_da');
+    flag('god', d.god > 0);
+    flag('press', d.press > 0 && !(d.god > 0));
+    flag('warlust', d.god > 0 || d.state === 'darkin');
     if (f === F.me) {
       if ((d.state === 'spin' || d.state === 'leap') !== !!f._hSpin) { f._hSpin = d.state === 'spin' || d.state === 'leap'; hud.classList.toggle('is-binspin', f._hSpin); }
+      if (!!f.warlust !== !!f._hWar) { f._hWar = !!f.warlust; hud.classList.toggle('is-warlust', f._hWar); }
       if ((d.state === 'sun' || d.sun > 0) !== !!f._hSun) { f._hSun = d.state === 'sun' || d.sun > 0; hud.classList.toggle('is-binsun', f._hSun); }
     }
     if (d.state === 'collapse') { const ex = f.el.querySelector('.st.exhausted'); if (ex) ex.textContent = ui.quote(d.id, 'exhausted'); }
@@ -775,6 +815,7 @@ export function createUI(rootEl, handlers = {}) {
 
     // 目前（或上次記住的）選擇，建立後即可讀
     get selection() { return chosen(); },
+    get difficulty() { return difficulty; },
     paintSong: () => showMusic(),
 
     // 訓練選項：介面與快捷鍵共用
@@ -852,12 +893,12 @@ export function createUI(rootEl, handlers = {}) {
     },
     clearFeed() { for (const r of feedRows) { clearTimeout(r.t); r.el.remove(); } feedRows.length = 0; },
     // 線上再來一局要雙方同意
-    setRematch(me, foe) {
+    setRematch(me, foe, s) {
       const b = $('.end [data-do=again]'); b.disabled = !!me;
-      $('span', b).textContent = me ? '等待對手同意…' : foe ? '對手想再來一局' : '再來一局（Rematch）';
+      $('span', b).textContent = s?.size > 2 && (me || foe) ? `${me ? '等其他人同意' : '有人想再來一局'}（${s.votes}/${s.people}）` : me ? '等待對手同意…' : foe ? '對手想再來一局' : '再來一局（Rematch）';
     },
     // 大廳狀態改變
-    setLobby(s) { ui.lobby.paint(s); if (screen === 'end') ui.setRematch(s.again[0], s.again[1]); if (screen === 'select' && pick.mode === 'online') { if (s.me.char !== pick.char) setPick({ char: s.me.char }); paintPick(); if (s.stage === 'room') handlers.onSelect?.({ ...chosen(), show: pick.char }); } },
+    setLobby(s) { ui.lobby.paint(s); if (screen === 'end') ui.setRematch(s.again[0], s.again[1], s); if (screen === 'select' && pick.mode === 'online') { if (s.me.char !== pick.char) setPick({ char: s.me.char }); paintPick(); if (s.stage === 'room') handlers.onSelect?.({ ...chosen(), show: pick.char }); } },
     setMode(mode) { setPick({ mode }); },
 
     // 每幀呼叫：只有數值真的改變時才寫入 DOM
@@ -871,7 +912,7 @@ export function createUI(rootEl, handlers = {}) {
         paintSlot('g', me);
         setStatus(F.me, me);
         paintSkin(me, s);
-        put('gap', me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
+        put('gap', me.weapon === 'sniper' ? 3 : me.held ? Math.min(90, Math.round(me.gap * 2) / 2) : -1, (v) => { aimer.classList.toggle('gun', v >= 0); if (v >= 0) aimer.style.setProperty('--gap', `${v + 3}px`); });
         const prec = me.id === 'donk' ? me.frenzy > 0 : me.steady > 0 || me.still >= 0.15;
         if (prec !== last.prec) { last.prec = prec; aimer.classList.toggle('prec', prec); }
         const rel = me.reload > 0;

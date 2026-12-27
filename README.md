@@ -1,6 +1,6 @@
 # 次元決戰
 
-在瀏覽器裡玩的 3D 對戰遊戲。十三個角色、四張地圖，整個遊戲就是一個 `index.html`。
+在瀏覽器裡玩的 3D 對戰遊戲。十六個角色、五張地圖，整個遊戲就是一個 `index.html`。
 
 介面支援繁體與簡體中文：瀏覽器是簡體就自動顯示簡體，選角畫面右上角可隨時切換。
 
@@ -11,14 +11,14 @@
 
 ## 開始玩
 
-**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 29 MB）
+**[▶ 線上試玩](https://hinayoumiya-0721.github.io/lotus-arena/)**（第一次載入約 32 MB）
 
-也可以下載 [`index.html`](index.html)（約 63 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
+也可以下載 [`index.html`](index.html)（約 68 MB），用新版 Chrome、Edge 或 Safari 開啟。不需要安裝。
 
 - **1v1 經典對決**：三戰兩勝，電腦有簡單、普通、困難、修羅
 - **2v2 組隊戰**：你帶一名電腦隊友對上兩名電腦，隊友之間不會互相傷害，三戰兩勝
 - **4 人大亂鬥**：每人 2 條命，先拿 3 擊殺或最後存活者獲勝
-- **線上對戰**：建立房間後把 6 碼房號給朋友。兩邊要用同一版 `index.html`
+- **線上對戰**：1v1 或四人大亂鬥，建立房間後把 6 碼房號給朋友；四人房沒滿也能開，空位由電腦補。兩邊要用同一版 `index.html`
 - **訓練場**：練技能、看傷害
 
 線上對戰是兩台電腦直接連線，**對手有辦法看到你的 IP**，請只跟認識的人玩。不能直連的網路會改走 Cloudflare 中繼（快用完每月免費額度時會自動停用，只剩直接連線）；從下載的檔案直接開啟時沒有中繼。自己架站要另外部署 [`server/turn-worker.js`](server/turn-worker.js)，並把網址填進 `src/net.js` 的 `ICE_URL`。
@@ -57,6 +57,10 @@ node tools/melody-test.mjs
 node tools/dragon-test.mjs
 node tools/uika-test.mjs
 node tools/bin-test.mjs
+node tools/miku-test.mjs
+node tools/dome-test.mjs
+node tools/lao-test.mjs
+node tools/shy-test.mjs
 ```
 
 | 要改什麼 | 檔案 |

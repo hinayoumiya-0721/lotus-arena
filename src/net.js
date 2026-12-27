@@ -44,15 +44,21 @@ export function createTicker(ms, fn) {
   return { stop() { if (w) { w.onmessage = null; w.terminate(); w = null; } clearInterval(id); id = -1; } };
 }
 
-// on: { open(), message(obj), lost(文字) }
+// 房主可以同時接多位朋友：每位朋友一個座位編號（1 起算）；客方只連房主，房主的編號是 0
+// on: { open(座位), message(obj, 座位), lost(文字, 座位) }
 export function createNet(on) {
-  let peer = null, conn = null, gen = 0, heard = 0, sentPing = 0, tick = null;
+  const conns = new Map();      // 座位 → { c, opened, heard, ping, tick, kick }
+  let peer = null, gen = 0, seats = 1, shut = '';
+  const say = (c, o) => { if (c?.open) try { c.send(o); } catch { /* 即將觸發斷線處理 */ } };
+  const live = () => [...conns.values()].filter(q => q.opened);
   const net = {
-    role: null, code: '', ping: 0,
-    get connected() { return !!conn?.open; },
+    role: null, code: '',
+    get connected() { return live().length > 0; },
+    get ping() { return Math.max(0, ...live().map(q => q.ping)); },      // 房主看到的是最慢的那一位
+    set shut(why) { shut = why; },      // 不接新的人時填原因（例如已經開打）
 
-    async host() {
-      net.close(); const me = ++gen; net.role = 'host';
+    async host(max = 1) {
+      net.close(); const me = ++gen; net.role = 'host'; seats = max; shut = '';
       const [Peer, servers] = await Promise.all([loadPeer(), getIce()]); if (me !== gen) return null;
       for (let k = 0; k < 5; k++) {
         const code = makeCode();
@@ -61,10 +67,11 @@ export function createNet(on) {
         net.code = code;
         peer.on('connection', c => {
           if (me !== gen) { c.close(); return; }
+          let id = 1; while (conns.has(id)) id++;
           // 上一次還沒連成就換新的，朋友才能馬上重試；已經連上的才算滿
-          if (conn && !conn.open) { const old = conn; conn = null; old.close(); }
-          if (conn) { c.on('open', () => { try { c.send({ t: 'full' }); } catch { /* 對方已離開 */ } setTimeout(() => c.close(), 400); }); return; }
-          attach(c, me);
+          if (id > seats) { const old = [...conns].find(([, q]) => !q.opened); if (old) { id = old[0]; drop(id); } }
+          if (shut || id > seats) { const t = shut || 'full'; c.on('open', () => { say(c, { t }); setTimeout(() => c.close(), 400); }); return; }
+          attach(c, me, id);
         });
         return code;
       }
@@ -78,22 +85,30 @@ export function createNet(on) {
       await new Promise((ok, no) => {
         const t = setTimeout(() => no(Error('連線逾時：對方沒有回應，或網路環境擋下了點對點連線')), JOIN_WAIT);
         peer.on('error', e => { clearTimeout(t); no(Error(WHY[e.type] || '連線失敗，請再試一次')); });
-        attach(peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }), me, () => { clearTimeout(t); ok(); });
+        attach(peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }), me, 0, () => { clearTimeout(t); ok(); });
       });
     },
 
-    send(o) { if (conn?.open) try { conn.send(o); } catch { /* 即將觸發斷線處理 */ } },
-    // 對方來不及收時，過時的快照直接略過
-    get busy() { return (conn?.dataChannel?.bufferedAmount || 0) > 48000; },
+    // 不指定座位就送給所有人；light：可以略過的訊息（快照），對方來不及收時就不送
+    send(o, id, light = false) { for (const [k, q] of conns) if (q.opened && (id === undefined || id === k) && !(light && (q.c.dataChannel?.bufferedAmount || 0) > 48000)) say(q.c, o); },
+    // 請某一位離開；先留時間讓最後一則訊息送出去
+    kick(id) { drop(id, 400); },
 
     close() {
-      gen++; tick?.stop(); tick = null;
-      const c = conn, p = peer; conn = peer = null; net.role = null; net.code = ''; net.ping = 0;
-      if (c?.open) try { c.send({ t: 'bye' }); } catch { /* 已斷線 */ }
+      gen++; const list = [...conns.values()], p = peer, open = list.some(q => q.c.open);
+      for (const q of list) { q.tick?.stop(); clearTimeout(q.wait); say(q.c, { t: 'bye' }); }
+      conns.clear(); peer = null; net.role = null; net.code = '';
       // 留一點時間讓道別送出去
-      if (c || p) setTimeout(() => { try { c?.close(); } catch { /* 已關閉 */ } try { p?.destroy(); } catch { /* 已關閉 */ } }, c?.open ? 120 : 0);
+      if (list.length || p) setTimeout(() => { for (const q of list) try { q.c.close(); } catch { /* 已關閉 */ } try { p?.destroy(); } catch { /* 已關閉 */ } }, open ? 120 : 0);
     },
   };
+  function drop(id, wait = 0) {
+    const q = conns.get(id); if (!q) return; conns.delete(id); q.tick?.stop(); clearTimeout(q.wait);
+    setTimeout(() => { try { q.c.close(); } catch { /* 已關閉 */ } }, wait); revive(gen);
+  }
+  // 還有空位時，和配對伺服器斷線就重連；客方連上房主後就不再需要它
+  const wanted = () => net.role === 'host' ? live().length < seats : !conns.size;
+  function revive(me) { const p = peer; if (me === gen && p?.disconnected && !p.destroyed && wanted()) try { p.reconnect(); } catch { /* 下次再試 */ } }
 
   function openPeer(Peer, id, me, iceServers) {
     return new Promise((ok, no) => {
@@ -101,40 +116,39 @@ export function createNet(on) {
       const bad = e => { clearTimeout(t); try { p.destroy(); } catch { /* 已關閉 */ } if (peer === p) peer = null; const x = Error(WHY[e.type] || e.message || '連線失敗'); x.type = e.type; no(x); };
       p.once('open', () => { clearTimeout(t); p.off('error', bad); p.on('error', () => {}); ok(); });
       p.on('error', bad);
-      // 等人加入時配對伺服器斷線就重連；已經連上對手後不再需要它
-      p.on('disconnected', () => { if (me === gen && !conn && !p.destroyed) setTimeout(() => { if (me === gen && !conn && !p.destroyed) try { p.reconnect(); } catch { /* 下次再試 */ } }, 1500); });
+      p.on('disconnected', () => { if (me === gen && wanted() && !p.destroyed) setTimeout(() => revive(me), 1500); });
     });
   }
 
-  function attach(c, me, ready) {
-    conn = c;
-    const lost = why => { if (me !== gen || conn !== c) return; const was = opened; if (!was && net.role === 'host') { conn = null; return; } net.close(); if (was) on.lost(why); };
-    let opened = false;
-    const t = setTimeout(() => { if (!opened && conn === c && net.role === 'host') { conn = null; c.close(); } }, JOIN_WAIT);
+  function attach(c, me, id, ready) {
+    const q = { c, opened: false, heard: 0, ping: 0, tick: null, wait: 0 }; conns.set(id, q);
+    const mine = () => me === gen && conns.get(id) === q;
+    const lost = why => { if (!mine()) return; const was = q.opened; if (net.role === 'host') drop(id); else net.close(); if (was) on.lost(why, id); };
+    q.wait = setTimeout(() => { if (!q.opened && mine() && net.role === 'host') drop(id); }, JOIN_WAIT);
     c.on('open', () => {
-      if (me !== gen) { c.close(); return; }
-      clearTimeout(t); opened = true; heard = performance.now(); sentPing = 0; let woke = heard;
-      tick = createTicker(PING / 2, () => {
+      if (!mine()) { c.close(); return; }
+      clearTimeout(q.wait); q.opened = true; q.heard = performance.now(); let sent = 0, woke = q.heard;
+      q.tick = createTicker(PING / 2, () => {
         const now = performance.now();
         // 自己的分頁剛被瀏覽器凍結過：先收完排隊的訊息，不要立刻判定對方斷線
-        if (now - woke > 2500) heard = Math.max(heard, now - DEAD / 2);
+        if (now - woke > 2500) q.heard = Math.max(q.heard, now - DEAD / 2);
         woke = now;
-        if (now - heard > DEAD) { lost('連線中斷'); return; }
-        if (now - sentPing >= PING - 50) { sentPing = now; net.send({ t: 'p', n: Math.round(now) }); }
+        if (now - q.heard > DEAD) { lost('連線中斷'); return; }
+        if (now - sent >= PING - 50) { sent = now; say(c, { t: 'p', n: Math.round(now) }); }
       });
-      ready?.(); on.open();
+      ready?.(); on.open(id);
     });
     c.on('data', m => {
-      if (me !== gen || conn !== c || !m || typeof m !== 'object') return;
-      heard = performance.now();
-      if (m.t === 'p') net.send({ t: 'q', n: m.n });
-      else if (m.t === 'q') { const v = heard - m.n; if (v >= 0 && v < 20000) net.ping = net.ping ? net.ping * 0.7 + v * 0.3 : v; }
-      else if (m.t === 'bye') lost('對手離開了');
-      else on.message(m);
+      if (!mine() || !m || typeof m !== 'object') return;
+      q.heard = performance.now();
+      if (m.t === 'p') say(c, { t: 'q', n: m.n });
+      else if (m.t === 'q') { const v = q.heard - m.n; if (v >= 0 && v < 20000) q.ping = q.ping ? q.ping * 0.7 + v * 0.3 : v; }
+      else if (m.t === 'bye') lost(id ? '對手離開了' : '房主離開了');
+      else on.message(m, id);
     });
     c.on('close', () => lost('連線中斷')); c.on('error', () => lost('連線中斷'));
   }
 
-  addEventListener('pagehide', () => { if (conn || peer) { try { conn?.send({ t: 'bye' }); conn?.close(); peer?.destroy(); } catch { /* 正在離開 */ } } });
+  addEventListener('pagehide', () => { if (conns.size || peer) try { for (const q of conns.values()) { say(q.c, { t: 'bye' }); q.c.close(); } peer?.destroy(); } catch { /* 正在離開 */ } });
   return net;
 }

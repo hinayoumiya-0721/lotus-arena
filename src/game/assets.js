@@ -13,10 +13,12 @@ import dragonGlb from '../../assets/defense_dragon.glb';
 import uikaGlb from '../../assets/misumi_uika.glb';
 import binGlb from '../../assets/bin_toplaner.glb';
 import mikuGlb from '../../assets/hatsune_miku.glb';
+import laoGlb from '../../assets/lao_da.glb';
+import shyGlb from '../../assets/theshy_top.glb';
 import arenaGlb from '../../assets/arena.glb';
 import shinjukuGlb from '../../assets/shinjuku.glb';
 import { renderFace, renderSplash, GUNS_OF, renderGun } from '../portraits.js';
-import { hasStaticSplash, setSplash } from '../splash.js';
+import { FACE_ART, hasStaticSplash, setSplash } from '../splash.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ViewModel } from '../actor.js';
 import { adaptModel, disposeModel, parseMod, saveMods, clearMods } from '../mods.js';
@@ -26,7 +28,7 @@ import { baseRatio, resScale, resize } from './display.js';
 import { frame } from './loop.js';
 import { stage } from './maps.js';
 
-const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, donk: donkGlb, arcane_mage: arcaneGlb, iron_warrior: ironGlb, melody_support: melodyGlb, defense_dragon: dragonGlb, misumi_uika: uikaGlb, bin_toplaner: binGlb, hatsune_miku: mikuGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
+const RAW_GLB = { nailong: nailongGlb, kangshen: kangGlb, jiyue: jiyueGlb, niko: nikoGlb, faker: fakerGlb, slash_fighter: slashGlb, donk: donkGlb, arcane_mage: arcaneGlb, iron_warrior: ironGlb, melody_support: melodyGlb, defense_dragon: dragonGlb, misumi_uika: uikaGlb, bin_toplaner: binGlb, hatsune_miku: mikuGlb, lao_da: laoGlb, theshy_top: shyGlb, arena: arenaGlb, shinjuku: shinjukuGlb };
 export const glbJobs = {}, mapKey = id => id === 'shinjuku' ? 'shinjuku' : id === 'training' || id === 'sand_citadel' || id === 'emerald_rift' || id === 'tokyo_dome_live' ? 'training' : 'arena';
 
 export function ensureGlb(id) {
@@ -37,9 +39,9 @@ export function ensureGlb(id) {
   if (!raw) return Promise.reject(new Error('Unknown asset: ' + id));
   glbJobs[id] = parse(raw).then(g => {
     gltfs[id] = g;
-    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1, iron_warrior: 1, melody_support: 1, defense_dragon: 1, misumi_uika: 1, bin_toplaner: 1, hatsune_miku: 1 }) baseGltf[id] = g;
+    if (id in { nailong: 1, kangshen: 1, jiyue: 1, niko: 1, faker: 1, slash_fighter: 1, donk: 1, arcane_mage: 1, iron_warrior: 1, melody_support: 1, defense_dragon: 1, misumi_uika: 1, bin_toplaner: 1, hatsune_miku: 1, lao_da: 1, theshy_top: 1 }) baseGltf[id] = g;
     if ((id === 'kangshen' || id === 'donk') && !nadeGeo) buildNade(id);
-    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter' || id === 'donk' || id === 'arcane_mage' || id === 'iron_warrior' || id === 'melody_support' || id === 'defense_dragon' || id === 'misumi_uika' || id === 'bin_toplaner' || id === 'hatsune_miku') && !vms[id]) buildView(id);
+    if ((id === 'kangshen' || id === 'jiyue' || id === 'niko' || id === 'faker' || id === 'slash_fighter' || id === 'donk' || id === 'arcane_mage' || id === 'iron_warrior' || id === 'melody_support' || id === 'defense_dragon' || id === 'misumi_uika' || id === 'bin_toplaner' || id === 'hatsune_miku' || id === 'lao_da' || id === 'theshy_top') && !vms[id]) buildView(id);
     if (id === 'kangshen' && !live.vm) live.vm = vms.kangshen;
     return g;
   }).finally(() => { delete glbJobs[id]; });
@@ -53,8 +55,8 @@ export function makeArt(ids) {
   const faces = {}, guns = {}, splashes = {};
   try {
     for (const id of todo) {
-      faces[id] = renderFace(renderer, gltfs[id], id);
-      if (!hasStaticSplash(id)) {
+      faces[id] = !modModels[id] && FACE_ART[id] ? FACE_ART[id] : renderFace(renderer, gltfs[id], id);      // 換了 Mod 模型就改用模型算的頭像
+      if (modModels[id] || !hasStaticSplash(id)) {
         const sp = renderSplash(renderer, gltfs[id], id);
         setSplash(id, sp);
         splashes[id] = sp;
@@ -70,7 +72,7 @@ export function makeArt(ids) {
   renderer.setPixelRatio(baseRatio * resScale); resize();
 }
 export function warmRest() {
-  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika', 'bin_toplaner', 'hatsune_miku', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
+  const queue = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika', 'bin_toplaner', 'hatsune_miku', 'lao_da', 'theshy_top', 'arena', 'shinjuku'].filter(id => !gltfs[id]);
   const next = () => {
     const id = queue.shift();
     if (!id) { if (G.mode === 'select') { makeArt(Object.keys(baseGltf)); frame(0); } return; }   // 全部載入後，選角頭像一起換成算圖
@@ -102,6 +104,8 @@ const BASE_COLORS = {
   misumi_uika: { afterimage: '#c864ff' },
   bin_toplaner: { gold: '#ffcb42', sun: '#ffe994', cyan: '#45d8ff', brass: '#d99b2a' },
   hatsune_miku: { cyan: '#39c5bb', hi: '#a8fff8', green: '#58ba4c', note: '#4ef0e4', afterimage: '#39c5bb' },
+  lao_da: { purple: '#9a4dff', gold: '#ffc53a', ball: '#ff8a2c', tea: '#ffa43a' },
+  theshy_top: { spear: '#7df0ff', blood: '#ff2a3c', ember: '#ff8a4a' },
 };
 export const modColors = () => {
   const out = { ...BASE_COLORS };

@@ -51,7 +51,7 @@ export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2
 const barHTML = (who) => `<div class="fighter ${who}"><div class="face"></div>
   <div class="info"><div class="line"><strong class="name"></strong><span class="tag"></span><span class="hpn"><b>0</b><i>/ 0</i></span></div>
   <div class="bar"><div class="trail"></div><div class="fill"></div><div class="seg"></div></div>
-  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st hide">草叢隱身</span><span class="st lost">不見蹤影</span><span class="st chant">詠唱中</span><span class="st guard">舉盾</span><span class="st rage">全盛姿態</span><span class="st encore">返場就緒</span><span class="st aegis">巨星護盾</span><span class="st charm">魅惑</span><span class="st refuse">拒答盾</span><span class="st think">Thinking...</span><span class="st muted">已達使用上限</span><span class="st exhausted">魔力耗盡⋯⋯</span><span class="st dust">夢塵</span><span class="st sleep">昏睡 Zzz</span><span class="st uboost">蹲滑加速</span><span class="st binspin">反擊風暴</span><span class="st binsun">世一上強化</span><span class="st mikuhop">音階高跳</span><span class="st mikurhy">節奏加速</span></div></div></div>`;
+  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st hide">草叢隱身</span><span class="st lost">不見蹤影</span><span class="st chant">詠唱中</span><span class="st guard">舉盾</span><span class="st rage">全盛姿態</span><span class="st encore">返場就緒</span><span class="st aegis">巨星護盾</span><span class="st charm">魅惑</span><span class="st refuse">拒答盾</span><span class="st think">Thinking...</span><span class="st muted">已達使用上限</span><span class="st exhausted">魔力耗盡⋯⋯</span><span class="st dust">夢塵</span><span class="st sleep">昏睡 Zzz</span><span class="st uboost">蹲滑加速</span><span class="st binspin">反擊風暴</span><span class="st binsun">世一上強化</span><span class="st mikuhop">音階高跳</span><span class="st mikurhy">節奏加速</span><span class="st mamba">曼巴精神</span><span class="st tea">冰紅茶加速</span><span class="st god">天神下凡</span><span class="st press">進攻吸血</span></div></div></div>`;
 
 export const TEMPLATE = `
 <div class="hud" aria-hidden="true">
@@ -101,10 +101,11 @@ ${MATCH_HTML}
     <div class="opt o-diff"><p class="ol">難度</p><div class="seg3 diff" role="radiogroup" aria-label="電腦難度"><div>${DIFFS.map(([v, n]) => `<label><input type="radio" name="vs-diff" value="${v}"><span>${n}</span></label>`).join('')}</div></div></div>
     <button class="go start" type="button" data-do="start"><span></span><kbd>Enter</kbd></button>
   </div>
-  <div class="lp">
+  <div class="lp"><button class="rs" type="button" aria-label="往左看更多角色" tabindex="-1">‹</button>
     <div class="roster" id="vs-roster" role="radiogroup">${CHAR_IDS.map((id) => `<label data-char="${id}"><input type="radio" name="vs-char" value="${id}" aria-label="${CHARS[id].name}，${CHARS[id].role}"><span><u>${CHARS[id].face}</u><b>${CHARS[id].name}</b><i class="mk me">你</i><i class="mk foe"></i></span></label>`).join('')}</div>
+    <button class="rs" type="button" aria-label="往右看更多角色" tabindex="-1">›</button>
   </div>
-  <p class="kh"><kbd>A</kbd><kbd>D</kbd>角色<kbd>Q</kbd>換邊<kbd>M</kbd>地圖<kbd>T</kbd>模式</p>
+  <p class="kh">拖曳人物可旋轉<kbd>A</kbd><kbd>D</kbd>角色<kbd>Q</kbd>換邊<kbd>M</kbd>地圖<kbd>T</kbd>模式</p>
   <p class="fan">同人娛樂作品，與選手本人及官方無關<button class="fbbtn" type="button" data-do="codex">成就與圖鑑</button><button class="fbbtn" type="button" data-do="feedback">意見回饋</button></p>
   </div>
 </section>

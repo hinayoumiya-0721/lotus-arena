@@ -13,7 +13,7 @@ import { CHARS } from '../ui/content.js';
 export let menuActors = [], menuSeq = 0;
 export const MENU = { lotus: { x: -13.6, z: 0 }, shinjuku: { x: -3, z: 0 }, sand_citadel: { x: -5.4, z: 7.5 }, emerald_rift: { x: -4.1, z: 1.3, y: 0.4 }, tokyo_dome_live: { x: 0, z: 0, y: 1.6 }, training: { x: 1, z: 0 } };
 // 角色腳下的光環與身後的柔光：顏色跟著角色換，讓主角從背景跳出來
-export const GLOW_COL = { nailong: 0xffc21f, kangshen: 0xff2d44, jiyue: 0x0088ff, niko: 0x55d873, faker: 0xffa62e, slash_fighter: 0xff1e3c, donk: 0xdfe9ff, arcane_mage: 0xff4422, iron_warrior: 0x38e0d0, melody_support: 0xffc23d, defense_dragon: 0xb79aff, misumi_uika: 0xb05cff, bin_toplaner: 0x38d8ff, hatsune_miku: 0x39c5bb };
+export const GLOW_COL = { nailong: 0xffc21f, kangshen: 0xff2d44, jiyue: 0x0088ff, niko: 0x55d873, faker: 0xffa62e, slash_fighter: 0xff1e3c, donk: 0xdfe9ff, arcane_mage: 0xff4422, iron_warrior: 0x38e0d0, melody_support: 0xffc23d, defense_dragon: 0xb79aff, misumi_uika: 0xb05cff, bin_toplaner: 0x38d8ff, hatsune_miku: 0x39c5bb, lao_da: 0x9a4dff, theshy_top: 0xff2a3c };
 export const menuGlow = (() => {
   const col = { value: new THREE.Color() }, k = { value: 0 }, t = { value: 0 }, grp = new THREE.Group(); grp.visible = false;
   const mk = (geo, frag) => new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, uniforms: { col, k, t },
@@ -52,6 +52,20 @@ export function toMenu(sel = ui.selection) {
   clearMatch(); setPhase(PHASE.SELECT); G.train = null; G.role = null; live.replica = null; live.bgTick?.stop(); live.bgTick = null; G.mode = 'select'; G.paused = false; G.menuT = 0;
   menuPose(sel); input.setActive(false); input.unlock(); ui.showPause(false); ui.showSelect(sel); audio.music('menu');
 }
+// 在人物旁邊的空白處按住左右拖曳，可以轉動人物；放開後帶一點慣性，點兩下轉回正面
+export const spin = { yaw: 0, v: 0, x: 0, id: -1 };
+export function spinMenu(dt) {
+  if (spin.id < 0 && spin.v) { spin.yaw += spin.v * dt; spin.v *= Math.exp(-4 * dt); if (Math.abs(spin.v) < 0.02) spin.v = 0; }
+  return spin.yaw;
+}
+const onStage = e => G.mode === 'select' && (e.target?.id === 'ui' || e.target?.id === 'game');
+addEventListener('pointerdown', e => { if (!onStage(e) || !e.isPrimary || e.button > 0) return; Object.assign(spin, { id: e.pointerId, x: e.clientX, at: e.timeStamp, v: 0 }); });
+addEventListener('pointermove', e => {
+  if (e.pointerId !== spin.id) return; if (G.mode !== 'select' || (e.pointerType === 'mouse' && !(e.buttons & 1))) { spin.id = -1; spin.v = 0; return; }
+  const d = (e.clientX - spin.x) * 0.011, t = Math.max(0.008, (e.timeStamp - spin.at) / 1000); spin.x = e.clientX; spin.at = e.timeStamp; spin.yaw += d; spin.v = Math.max(-9, Math.min(9, spin.v * 0.6 + d / t * 0.4));
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId !== spin.id) return; spin.id = -1; if (e.timeStamp - spin.at > 80) spin.v = 0; });
+addEventListener('dblclick', e => { if (onStage(e)) spin.yaw = spin.v = 0; });
 export function placeMenuCamera(k) {
   if (G.camReset) { G.camReset = false; k = 1; }
   const t = G.menuT || 0, asp = camera.aspect, tall = asp < 1, big = menuActors[0]?.id === 'nailong' ? 1.18 : 1, p = MENU[G.map], gy = p.y || 0;

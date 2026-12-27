@@ -21,6 +21,8 @@
 .vs-ui .xh i:nth-child(3) { transform: translateX(calc(-4.5px - var(--gap))) rotate(90deg); }
 .vs-ui .xh i:nth-child(4) { transform: translateX(calc(4.5px + var(--gap))) rotate(90deg); }
 .vs-ui[data-me=niko] .aimer.prec .xh i { background: #d8ffe4; }
+.vs-ui[data-me=kangshen] .aimer .dot { r: 1.5px; }
+.vs-ui[data-me=kangshen] .aimer.on .track { opacity: 0; }
 .vs-ui[data-me=donk] .aimer .dot { r: 1.5px; }
 .vs-ui[data-me=donk] .xh i { background: #f4f8ff; }
 .vs-ui[data-me=donk] .aimer.prec .xh i { background: #8fcbff; }

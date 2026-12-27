@@ -39,6 +39,15 @@ export const MEMES = [
   ['tianshen', 'bin_toplaner', '天神下凡', '4 人大亂鬥零陣亡拿下 3 擊殺（1 穿 3）', '這波天神下凡，一穿三直接接管比賽！'],
   ['leekspin', 'hatsune_miku', '世界第一的甩蔥', '累計觸發 3 次「世界第一的節奏」加速', '轉蔥轉到世界第一，這個節拍誰擋得住！', 3],
   ['disappear', 'hatsune_miku', '初音未來的消失', '用超高速電子音浪擊倒對手', '最高速的別離之歌，貫穿全場！'],
+  ['fadeaway', 'lao_da', '美如畫', '跳起後仰，用籃球擊倒對手', '起跳、後仰、出手——畫面美得可以裱框。'],
+  ['fouram', 'lao_da', '見過凌晨四點嗎', '剩 30 點以下生命時，用籃球擊倒對手', '別人在睡覺的時候，牢大已經在球場了。'],
+  ['myelbow', 'lao_da', '想防我？', '用神肘擊倒對手', '先吃我一記肘擊！'],
+  ['icetea', 'lao_da', '再來一瓶冰紅茶', '累計喝下 10 瓶冰紅茶', '肘完人，總是特別渴。', 10],
+  ['longhand', 'theshy_top', '我喜歡發育，所以選長手', '用靈魂長矛擊倒對手', '安安靜靜地補刀，順便把你壓出經驗區。'],
+  ['riverblade', 'theshy_top', '河道劍魔', '用暗裔利刃的劍鋒外圈擊倒對手', '只有劍尖那一圈最痛，而馬頭永遠站在那個距離。'],
+  ['onehammer', 'theshy_top', '一錘四', '天神下凡期間累計擊倒 4 名對手', '開大之後，河道就不是河道了。', 4],
+  ['zerofive', 'theshy_top', '0-5 只是鋪墊', '剩 15 點以下生命時擊倒對手', '前面死的那幾次，都是為了讓隊友更好發揮。'],
+  ['toprival', 'theshy_top', '世一上？河道見', '用 TheShy 擊倒 Bin', '兩位上單的恩怨，只能在河道前面解決。'],
 ].map(([id, char, name, desc, note, goal = 1]) => ({ id, char, name, desc, note, goal }));
 
 const has = (o, k) => Object.hasOwn(o, k);
@@ -50,7 +59,7 @@ export function createMemeWatch(c, add, set) {
   const killed = (foe, k, x) => {
     const him = c.chars[foe]; hit('fish');
     if (!k || x.t - k.t > 0.5) return;      // 以下都要是這一下打倒的
-    hit('ryu', him === 'faker' && x.hp <= 25); hit('purple', k.kind === 'beam'); hit('cut', him === 'jiyue' && c.map === 'shinjuku' && (k.kind === 'slash' || k.kind === 'cleave')); hit('fuga', k.kind === 'fuga');
+    hit('ryu', him === 'faker' && x.hp <= 25); hit('purple', k.kind === 'beam'); hit('cut', him === 'jiyue' && c.map === 'shinjuku' && (k.kind === 'slash' || k.kind === 'cleave')); hit('fuga', k.kind === 'fuga'); hit('fadeaway', k.kind === 'ball' && k.crit); hit('fouram', k.kind === 'ball' && x.hp <= 30); hit('myelbow', k.kind === 'elbow'); hit('longhand', k.kind === 'spear'); hit('riverblade', k.kind === 'darkin' && k.crit); hit('zerofive', x.hp <= 15); hit('toprival', him === 'bin_toplaner');
     if (k.kind === 'shot') { hit('jumpshot', x.air); hit('mid', c.map === 'sand_citadel' && k.part === 'head'); hit('wallbang', k.through); }
     hit('nostop', x.t - slide <= 0.45); hit('yell', x.t - roar <= 6); hit('sit', k.kind === 'slam'); hit('boom', k.kind === 'meteor'); hit('allout', x.rage); hit('nap', x.t - (slept[foe] ?? -99) <= 4); hit('risingsun', x.t - (blinded[foe] ?? -99) <= 3); hit('disappear', k.kind === 'sonic');
   };
@@ -59,7 +68,7 @@ export function createMemeWatch(c, add, set) {
     event(e, x) {
       const own = e.f === me, toFoe = e.by === me && e.f !== me && !c.allies[e.f];
       switch (e.type) {
-        case 'hurt': if (own && e.amount > 0) taken += e.amount; else if (toFoe) last[e.f] = { kind: e.kind, part: e.part, through: !!e.through, t: x.t }; break;
+        case 'hurt': if (own && e.amount > 0) taken += e.amount; else if (toFoe) last[e.f] = { kind: e.kind, part: e.part, through: !!e.through, crit: !!e.crit, t: x.t }; break;
         case 'death': if (own) { died = true; streak = 0; hit('carry', x.t < spent); } else if (toFoe) { killed(e.f, e.reason === 'hp' ? last[e.f] : null, x); if (c.rule === 'ffa' && !died && ++streak === 3) hit('tianshen'); } break;
         case 'deagle': if (own) hit('back3', !e.hit && x.back); break;
         case 'slap': if (own) hit('table', !!e.hit); break;
@@ -76,6 +85,8 @@ export function createMemeWatch(c, add, set) {
         case 'blinded': if (toFoe && e.gold) blinded[e.f] = x.t; break;
         case 'binBonk': if (own) hit('dong3'); break;
         case 'mikuRhythm': if (own) hit('leekspin'); break;
+        case 'tea': if (own) hit('icetea'); break;
+        case 'godMore': if (own) hit('onehammer'); break;
       }
     },
     roundEnd(win, first) { if (first) led = win; spent = roar = slide = -99; blink = null; died = false; streak = 0; for (const o of [last, slept, charmed, blinded]) for (const k in o) if (has(o, k)) delete o[k]; },

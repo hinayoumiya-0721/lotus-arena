@@ -4,8 +4,8 @@ import { inBrush } from './sim/rift.js';
 
 const r3 = v => Math.round(v * 1000) / 1000, isNum = v => typeof v === 'number' && Number.isFinite(v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const STATES = ['normal', 'charge', 'slamUp', 'slamFall', 'slamLand', 'dash', 'gesture', 'stun', 'dead', 'slap', 'tide', 'wall', 'cleave', 'shrine', 'slide', 'chant', 'collapse', 'guard', 'ram', 'quake', 'haul', 'roar', 'finale', 'charm', 'refuse', 'think', 'log', 'sleep', 'spin', 'leap', 'sun', 'snip', 'sonic'];
-const NUMS = ['hp', 't', 'charge', 'buff', 'fireBuf', 'stun', 'air', 'ammo', 'reload', 'swapT', 'busy', 'throwT', 'blind', 'blindMax', 'slapCd', 'shield', 'ghost', 'slow', 'steady', 'still', 'heat', 'sinceShot', 'sincePunch', 'sinceHurt', 'chain', 'chainT', 'dealt', 'kills', 'lives', 'safe', 'frenzy', 'ramp', 'rampT', 'collapseT', 'chantMax', 'step', 'rage', 'reveal', 'encore', 'aegis', 'ward', 'charmBy', 'mute', 'burst', 'ctx', 'soaked', 'pace', 'paceT', 'dust', 'sleep', 'uSlide', 'uBoost', 'binHits', 'sun', 'blindGold', 'mikuBeat', 'mikuRhythm', 'mikuAmp', 'mikuHop'];
+const STATES = ['normal', 'charge', 'slamUp', 'slamFall', 'slamLand', 'dash', 'gesture', 'stun', 'dead', 'slap', 'tide', 'wall', 'cleave', 'shrine', 'slide', 'chant', 'collapse', 'guard', 'ram', 'quake', 'haul', 'roar', 'finale', 'charm', 'refuse', 'think', 'log', 'sleep', 'spin', 'leap', 'sun', 'snip', 'pound', 'elbow', 'soar', 'plunge', 'crash', 'darkin', 'descend', 'sonic'];
+const NUMS = ['hp', 't', 'charge', 'buff', 'fireBuf', 'stun', 'air', 'ammo', 'reload', 'swapT', 'busy', 'throwT', 'blind', 'blindMax', 'slapCd', 'shield', 'ghost', 'slow', 'steady', 'still', 'heat', 'sinceShot', 'sincePunch', 'sinceHurt', 'chain', 'chainT', 'dealt', 'kills', 'lives', 'safe', 'frenzy', 'ramp', 'rampT', 'collapseT', 'chantMax', 'step', 'rage', 'reveal', 'encore', 'aegis', 'ward', 'charmBy', 'mute', 'burst', 'ctx', 'soaked', 'pace', 'paceT', 'dust', 'sleep', 'uSlide', 'uBoost', 'binHits', 'sun', 'blindGold', 'respawnT', 'haste', 'tea', 'stride', 'press', 'god', 'grow', 'chill', 'mikuBeat', 'mikuRhythm', 'mikuAmp', 'mikuHop'];
 const FLAGS = ['onGround', 'dead', 'scoped', 'falling', 'gone', 'gliding'];
 const CDS = ['primary', 'secondary', 'e', 'g', 'p'];
 const weaponsOf = f => f.id === 'kangshen' ? ['sniper', 'pistol'] : f.id === 'niko' ? ['ak', 'deagle'] : f.id === 'donk' ? ['ak'] : [null];
@@ -44,7 +44,7 @@ export function packState(m, now) {
   return {
     t: 's', k: Math.round(now), tm: r3(m.time),
     f: m.fighters.map(f => [...xyz(f.pos), ...xyz(f.vel), r3(f.yaw), r3(f.pitch), STATES.indexOf(f.state), FLAGS.reduce((b, k, i) => b | (f[k] ? 1 << i : 0), 0), Math.max(0, weaponsOf(f).indexOf(f.weapon)), ...CDS.map(k => r3(f.cd[k])), ...NUMS.map(k => r3(f[k] || 0)), ...(f.mags ? Object.values(f.mags) : [])]),
-    o: m.orbs.map(b => [b.id, b.owner, b.kind === 'bolt' ? 1 : b.kind === 'slash' ? 2 : b.kind === 'fuga' ? 3 : b.kind === 'mbolt' ? 4 : b.kind === 'note' ? 5 : b.kind === 'chord' ? 6 : b.kind === 'token' ? 7 : b.kind === 'leek' ? 8 : 0, ...xyz(b.pos), ...xyz(b.vel)]),
+    o: m.orbs.map(b => [b.id, b.owner, b.kind === 'bolt' ? 1 : b.kind === 'slash' ? 2 : b.kind === 'fuga' ? 3 : b.kind === 'mbolt' ? 4 : b.kind === 'note' ? 5 : b.kind === 'chord' ? 6 : b.kind === 'token' ? 7 : b.kind === 'rock' ? 8 : b.kind === 'ball' ? 9 : b.kind === 'spear' ? 10 : b.kind === 'leek' ? 11 : 0, ...xyz(b.pos), ...xyz(b.vel)]),
     n: m.nades.map(b => [b.id, b.owner, 0, ...xyz(b.pos), ...xyz(b.vel)]),
     w: m.wells.map(b => [b.id, b.owner, r3(b.t), ...xyz(b.pos)]),
     b: m.walls.map(b => [b.id, b.owner, r3(b.go), ...xyz(b.pos), r3(b.yaw)]),
@@ -62,11 +62,11 @@ const rows = (v, n, max) => Array.isArray(v) && v.length <= max && v.every(q => 
 const OWN = 11 + CDS.length;
 export function validState(s, m) {
   return isNum(s.k) && isNum(s.tm) && Array.isArray(s.f) && s.f.length === m.fighters.length && s.f.every((q, i) => Array.isArray(q) && q.length === OWN + NUMS.length + Object.keys(m.fighters[i].mags || {}).length && q.every(isNum) && STATES[q[8]])
-    && rows(s.o, 9, 40) && rows(s.n, 9, 20) && rows(s.w, 6, 12) && rows(s.b, 7, 12) && [s.o, s.n, s.w, s.b].every(l => l.every(q => m.fighters[q[1]]))
-    && (!s.r || (rows(s.r, 7, 12) && s.r.every(q => m.fighters[q[1]])))
-    && (!s.ub || (rows(s.ub, 9, 12) && s.ub.every(q => m.fighters[q[1]])))
-    && (!s.ul || (rows(s.ul, 7, 12) && s.ul.every(q => m.fighters[q[1]])))
-    && (!s.v || (rows(s.v, 9, 12) && s.v.every(q => m.fighters[q[1]])))
+    && rows(s.o, 9, 80) && rows(s.n, 9, 40) && rows(s.w, 6, 24) && rows(s.b, 7, 24) && [s.o, s.n, s.w, s.b].every(l => l.every(q => m.fighters[q[1]]))
+    && (!s.r || (rows(s.r, 7, 24) && s.r.every(q => m.fighters[q[1]])))
+    && (!s.ub || (rows(s.ub, 9, 24) && s.ub.every(q => m.fighters[q[1]])))
+    && (!s.ul || (rows(s.ul, 7, 24) && s.ul.every(q => m.fighters[q[1]])))
+    && (!s.v || (rows(s.v, 9, 24) && s.v.every(q => m.fighters[q[1]])))
     && (!s.cp || (rows(s.cp, 3, 4) && s.cp.length === m.fighters.length))
     && (!m.plants.length ? s.pl === undefined : Array.isArray(s.pl) && s.pl.length === m.plants.length && s.pl.every(isNum) && rows(s.hb, 5, 24))
     && (!m.pads?.length ? s.dp === undefined : Array.isArray(s.dp) && s.dp.length === m.pads.length && s.dp.every(isNum))
@@ -112,7 +112,7 @@ export function createReplica(match, mine) {
         put(f, lerp(p[0], q[0], u), lerp(p[1], q[1], u), lerp(p[2], q[2], u)); f.yaw = wrap(p[6] + wrap(q[6] - p[6]) * u); f.pitch = lerp(p[7], q[7], u);
       });
       const vel = q => ({ x: q[6], y: q[7], z: q[8] });
-      match.orbs = moving(a.o, b.o, t, (q, pos) => ({ id: q[0], owner: q[1], kind: q[2] === 1 ? 'bolt' : q[2] === 2 ? 'slash' : q[2] === 3 ? 'fuga' : q[2] === 4 ? 'mbolt' : q[2] === 5 ? 'note' : q[2] === 6 ? 'chord' : q[2] === 7 ? 'token' : q[2] === 8 ? 'leek' : undefined, pos, vel: vel(q) }));
+      match.orbs = moving(a.o, b.o, t, (q, pos) => ({ id: q[0], owner: q[1], kind: q[2] === 1 ? 'bolt' : q[2] === 2 ? 'slash' : q[2] === 3 ? 'fuga' : q[2] === 4 ? 'mbolt' : q[2] === 5 ? 'note' : q[2] === 6 ? 'chord' : q[2] === 7 ? 'token' : q[2] === 8 ? 'rock' : q[2] === 9 ? 'ball' : q[2] === 10 ? 'spear' : q[2] === 11 ? 'leek' : undefined, pos, vel: vel(q) }));
       match.nades = moving(a.n, b.n, t, (q, pos) => ({ id: q[0], owner: q[1], pos, vel: vel(q) }));
       match.wells = b.w.filter(q => DEFS[match.fighters[q[1]].id].well).map(q => ({ id: q[0], owner: q[1], t: q[2], pos: { x: q[3], y: q[4], z: q[5] } }));
       match.walls = moving(a.b, b.b, t, (q, pos) => ({ id: q[0], owner: q[1], go: q[2], pos, yaw: q[6] })).filter(q => DEFS[match.fighters[q.owner].id].wall);
@@ -133,7 +133,7 @@ export function createReplica(match, mine) {
 }
 
 // ── 事件：只放行已知種類，數值與字串都重新整理過 ──
-const EVENTS = new Set(['refuse', 'refuseEnd', 'refused', 'tail', 'think', 'pulse', 'muted', 'unmuted', 'encore', 'aegis', 'wardHit', 'finaleStart', 'finale', 'finaleEnd', 'charm', 'charmEnd', 'jump', 'land', 'charge', 'bellyHit', 'bonk', 'slamUp', 'slamLand', 'scope', 'charged', 'shot', 'pistol', 'swap', 'reload', 'windup', 'bounce', 'flashbang', 'blinded', 'castStart', 'cast', 'orbHit', 'shield', 'blocked', 'tideStart', 'punch', 'well', 'wellEnd', 'heal', 'tide', 'tideHit', 'edge', 'beam', 'taunt', 'wallStart', 'wall', 'wallHit', 'wallEnd', 'evaded', 'ak', 'deagle', 'strafe', 'steady', 'deagleDraw', 'slap', 'break', 'dash', 'gesture', 'buff', 'buffEnd', 'door', 'hurt', 'falling', 'abyss', 'death', 'slashStart', 'slash', 'cleaveHit', 'shrineStart', 'shrine', 'shrineCut', 'fugaDraw', 'fuga', 'fugaHit', 'gate', 'bomb', 'spray', 'slide', 'frenzy', 'rune', 'runeEnd', 'chantStart', 'interrupted', 'explosion', 'collapse', 'swing', 'smash', 'quake', 'guard', 'guardFull', 'ram', 'ramHit', 'ramWall', 'haul', 'grab', 'haulHit', 'roar', 'rage', 'rageEnd', 'cone', 'fruit', 'launch', 'sprout', 'ping', 'strumStart', 'strum', 'barrier', 'barrierHit', 'barrierEnd', 'uikaSlide', 'logStart', 'log', 'logHit', 'logEnd', 'sleep', 'wakeup', 'dustTick', 'binSwing', 'binSnip', 'binBonk', 'binSpin', 'binLeap', 'binDeflect', 'binCounter', 'binSun', 'binSunEnd', 'mikuThrow', 'mikuLeekHit', 'mikuDash', 'mikuRhythm', 'mikuSonicStart', 'mikuSonicTick', 'mikuSonicEnd', 'padLaunch']);
+const EVENTS = new Set(['hurl', 'darkinStart', 'darkinHit', 'darkin', 'godStart', 'godMore', 'godEnd', 'sap', 'shoot', 'elbow', 'elbowHit', 'tea', 'mamba', 'soar', 'plunge', 'dunk', 'refuse', 'refuseEnd', 'refused', 'tail', 'think', 'pulse', 'muted', 'unmuted', 'encore', 'aegis', 'wardHit', 'finaleStart', 'finale', 'finaleEnd', 'charm', 'charmEnd', 'jump', 'land', 'charge', 'bellyHit', 'bonk', 'slamUp', 'slamLand', 'scope', 'charged', 'shot', 'pistol', 'swap', 'reload', 'windup', 'bounce', 'flashbang', 'blinded', 'castStart', 'cast', 'orbHit', 'shield', 'blocked', 'tideStart', 'punch', 'well', 'wellEnd', 'heal', 'tide', 'tideHit', 'edge', 'beam', 'taunt', 'wallStart', 'wall', 'wallHit', 'wallEnd', 'evaded', 'ak', 'deagle', 'strafe', 'steady', 'deagleDraw', 'slap', 'break', 'dash', 'gesture', 'buff', 'buffEnd', 'door', 'hurt', 'falling', 'abyss', 'death', 'slashStart', 'slash', 'cleaveHit', 'shrineStart', 'shrine', 'shrineCut', 'fugaDraw', 'fuga', 'fugaHit', 'gate', 'bomb', 'spray', 'slide', 'frenzy', 'rune', 'runeEnd', 'chantStart', 'interrupted', 'explosion', 'collapse', 'swing', 'smash', 'quake', 'guard', 'guardFull', 'ram', 'ramHit', 'ramWall', 'haul', 'grab', 'haulHit', 'roar', 'rage', 'rageEnd', 'cone', 'fruit', 'launch', 'sprout', 'ping', 'strumStart', 'strum', 'barrier', 'barrierHit', 'barrierEnd', 'uikaSlide', 'logStart', 'log', 'logHit', 'logEnd', 'sleep', 'wakeup', 'dustTick', 'binSwing', 'binSnip', 'binBonk', 'binSpin', 'binLeap', 'binDeflect', 'binCounter', 'binSun', 'binSunEnd', 'respawn', 'poundStart', 'pound', 'rockStart', 'rock', 'mikuThrow', 'mikuLeekHit', 'mikuDash', 'mikuRhythm', 'mikuSonicStart', 'mikuSonicTick', 'mikuSonicEnd', 'padLaunch']);
 export const packEvents = list => list.filter(e => EVENTS.has(e.type)).map(e => JSON.parse(JSON.stringify(e, (k, v) => typeof v === 'number' ? (Number.isFinite(v) ? r3(v) : 0) : v)));
 function tidy(v, depth = 0) {
   if (v === null || typeof v === 'boolean') return v;

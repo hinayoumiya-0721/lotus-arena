@@ -14,7 +14,7 @@ const FIXED = new Set(['Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Ar
 
 // 各角色的觸控鈕：[圖示, 標籤]；沒列出的鈕會隱藏。hold＝按住有意義（蓄力、連射），拖曳模式下一按就算
 const TOUCH = {
-  nailong: { primary: ['charge', '衝撞'], secondary: ['slam', '壓頂'] },
+  nailong: { primary: ['charge', '衝撞'], secondary: ['slam', '壓頂'], e: ['pound', '震擊'], g: ['rock', '滾石'] },
   kangshen: { hold: true, primary: ['sniper', '按住瞄準'], secondary: ['dash', '瞬移'], e: ['gesture', '手勢'], g: ['flash', '閃光彈'], swap: ['pistol', '換槍'] },
   jiyue: { primary: ['push', '赫'], secondary: ['buffer', '無下限'], e: ['collapse', '茈'], g: ['well', '蒼'] },
   faker: { hold: true, primary: ['arc', '脈衝'], secondary: ['gflash', '閃現'], e: ['guards', '禁軍牆'], g: ['hush', '噓'] },
@@ -28,6 +28,8 @@ const TOUCH = {
   misumi_uika: { hold: true, primary: ['guitar', '掃弦'], secondary: ['barrier', '路障'], e: ['log', '滾木'] },
   bin_toplaner: { hold: true, primary: ['lamp', '二刀流'], secondary: ['counter', '開轉'], e: ['risingsun', '太陽升起'] },
   hatsune_miku: { hold: true, primary: ['leek', '甩蔥'], secondary: ['notedash', '音階衝'], e: ['sonicbeam', '音浪'] },
+  lao_da: { hold: true, primary: ['fadeaway', '跳投'], secondary: ['elbow', '肘擊'], e: ['airdunk', '墜擊'] },
+  theshy_top: { hold: true, primary: ['soulspear', '擲矛'], secondary: ['darkin', '重砸'], e: ['godfall', '下凡'] },
 };
 
 export function createInput(canvas, ui, touchRootEl) {

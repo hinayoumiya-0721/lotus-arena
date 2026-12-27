@@ -1,8 +1,8 @@
 param(
-  [string]$RawDir = "c:\Users\holol\Desktop\kskbl zdjd\assets\raw-tachie",
-  [string]$OutDir = "c:\Users\holol\Desktop\kskbl zdjd\assets",
-  [string]$TmpDir = "C:\Users\holol\.gemini\antigravity\brain\06ce8be7-f4f6-4cba-899c-8f1d975acfc2\scratch\tachie_png",
-  [string]$SheetPath = "C:\Users\holol\.gemini\antigravity\brain\06ce8be7-f4f6-4cba-899c-8f1d975acfc2\scratch\tachie_sheet.png",
+  [string]$RawDir = "$PSScriptRoot\..\assets\raw-tachie",
+  [string]$OutDir = "$PSScriptRoot\..\assets",
+  [string]$TmpDir = "$env:TEMP\tachie_png",
+  [string]$SheetPath = "$env:TEMP\tachie_sheet.png",
   [int]$TargetHeight = 640
 )
 
@@ -184,7 +184,7 @@ $ids = @(
 
 $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
 if (-not $ffmpeg) {
-  $cand = Get-ChildItem -Path "C:\Users\holol" -Filter "ffmpeg.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+  $cand = Get-ChildItem -Path $env:USERPROFILE -Filter "ffmpeg.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($cand) { $ffmpeg = $cand.FullName }
 }
 if (-not $ffmpeg) { throw "ffmpeg.exe not found" }

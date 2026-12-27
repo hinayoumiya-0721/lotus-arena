@@ -74,6 +74,8 @@
 .vs-ui [data-char=misumi_uika] { --c: #7b42c8; --ch: #d8a8ff; --cl: #221636; --on: #fff; --t1: #f4e6ff; --t2: #3a1868; }
 .vs-ui [data-char=bin_toplaner] { --c: #259ec4; --ch: #8ae8ff; --cl: #0e2432; --on: #fff; --t1: #fff6d2; --t2: #124864; }
 .vs-ui [data-char=hatsune_miku] { --c: #28a89f; --ch: #7cf5ec; --cl: #0d2b2e; --on: #fff; --t1: #e6fffd; --t2: #0f4c52; }
+.vs-ui [data-char=lao_da] { --c: #7a3fc4; --ch: #ffd36a; --cl: #24123e; --on: #fff; --t1: #fff1c4; --t2: #3d1c6c; }
+.vs-ui [data-char=theshy_top] { --c: #b81e30; --ch: #ffb0a4; --cl: #2a0a10; --on: #fff; --t1: #e8fbff; --t2: #5c0f1a; }
 .vs-ui .fighter[data-char=kangshen] { --c: #ee2b41; --cl: #b01327; }
 .vs-ui .fighter[data-char=jiyue] { --c: #22b8aa; --cl: #0d766e; }
 .vs-ui .fighter[data-char=niko] { --c: #4aa84a; --cl: #24682f; }
@@ -87,6 +89,8 @@
 .vs-ui .fighter[data-char=misumi_uika] { --c: #a855f7; --cl: #3b1d68; }
 .vs-ui .fighter[data-char=bin_toplaner] { --c: #38c6e8; --cl: #12425c; }
 .vs-ui .fighter[data-char=hatsune_miku] { --c: #39c5bb; --cl: #114b4e; }
+.vs-ui .fighter[data-char=lao_da] { --c: #a45cff; --cl: #45207c; }
+.vs-ui .fighter[data-char=theshy_top] { --c: #ff4a58; --cl: #6e1420; }
 /* 技能圖示配色：主色／點綴／分隔線 */
 :is(.vs-ui [data-char=nailong] .skills .i, .vs-ui[data-me=nailong] .box, .vs-touch[data-char=nailong] .tb) { color: var(--frog); --i2: #fff0cf; --i3: #2b1f17; }
 :is(.vs-ui [data-char=kangshen] .skills .i, .vs-ui[data-me=kangshen] .box, .vs-touch[data-char=kangshen] .tb) { color: #fff4dc; --i2: #ff4456; --i3: #2b1f17; }
@@ -102,6 +106,8 @@
 :is(.vs-ui [data-char=misumi_uika] .skills .i, .vs-ui[data-me=misumi_uika] .box, .vs-touch[data-char=misumi_uika] .tb) { color: #f6ebff; --i2: #e0b85c; --i3: #1e142d; }
 :is(.vs-ui [data-char=bin_toplaner] .skills .i, .vs-ui[data-me=bin_toplaner] .box, .vs-touch[data-char=bin_toplaner] .tb) { color: #f4fbff; --i2: #ffd15c; --i3: #10202b; }
 :is(.vs-ui [data-char=hatsune_miku] .skills .i, .vs-ui[data-me=hatsune_miku] .box, .vs-touch[data-char=hatsune_miku] .tb) { color: #eafffd; --i2: #58ba4c; --i3: #0f2528; }
+:is(.vs-ui [data-char=lao_da] .skills .i, .vs-ui[data-me=lao_da] .box, .vs-touch[data-char=lao_da] .tb) { color: #fff3d2; --i2: #ffc53a; --i3: #24123e; }
+:is(.vs-ui [data-char=theshy_top] .skills .i, .vs-ui[data-me=theshy_top] .box, .vs-touch[data-char=theshy_top] .tb) { color: #ffe9e6; --i2: #7df0ff; --i3: #2a0a10; }
 
 /* 簡體：換成簡體字型，避免同一行裡有字退回別的字型 */
 html:lang(zh-Hans) .vs-ui {

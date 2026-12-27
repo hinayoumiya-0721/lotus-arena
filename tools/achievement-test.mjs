@@ -112,6 +112,15 @@ const CASES = {
   band: [[['misumi_uika', 'niko', 'donk', 'faker'], fin(true, true), { rule: 'duo' }], [['misumi_uika', 'niko'], fin(true, true)]],
   risingsun: [[['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0, gold: true }, 2, 'sun')], [['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0, gold: true }, 4, 'sun')], [['bin_toplaner', 'niko'], after({ type: 'blinded', f: 1, by: 0 }, 2, 'sun')]],
   dong3: [[['bin_toplaner', 'niko'], rep(3, { type: 'binBonk', f: 0 })], [['bin_toplaner', 'niko'], rep(2, { type: 'binBonk', f: 0 })]],
+  fadeaway: [[['lao_da', 'niko'], K('ball', { crit: true })], [['lao_da', 'niko'], K('ball')]],
+  fouram: [[['lao_da', 'niko'], K('ball', {}, { hp: 30 })], [['lao_da', 'niko'], K('ball', {}, { hp: 31 })], [['lao_da', 'niko'], K('elbow', {}, { hp: 5 })]],
+  myelbow: [[['lao_da', 'niko'], K('elbow')], [['lao_da', 'niko'], K('dunk')]],
+  icetea: [[['lao_da', 'niko'], rep(10, { type: 'tea', f: 0 })], [['lao_da', 'niko'], rep(9, { type: 'tea', f: 0 })]],
+  longhand: [[['theshy_top', 'niko'], K('spear')], [['theshy_top', 'niko'], K('darkin')]],
+  riverblade: [[['theshy_top', 'niko'], K('darkin', { crit: true })], [['theshy_top', 'niko'], K('darkin')]],
+  onehammer: [[['theshy_top', 'niko'], rep(4, { type: 'godMore', f: 0 })], [['theshy_top', 'niko'], rep(3, { type: 'godMore', f: 0 })], [['theshy_top', 'theshy_top'], rep(4, { type: 'godMore', f: 1 })]],
+  zerofive: [[['theshy_top', 'niko'], K('spear', {}, { hp: 15 })], [['theshy_top', 'niko'], K('spear', {}, { hp: 16 })]],
+  toprival: [[['theshy_top', 'bin_toplaner'], K('spear')], [['theshy_top', 'niko'], K('spear')], [['lao_da', 'bin_toplaner'], K('ball')]],
   tianshen: [
     [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { for (const f of [1, 2, 3]) kill(r, 'lamp', {}, {}, f, f); r.roundEnd({ win: true, hp: 60 }); }, quad],
     [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { kill(r, 'lamp', {}, {}, 1, 1); kill(r, 'lamp', {}, {}, 2, 2); r.event({ type: 'death', f: 0, by: 3, reason: 'hp' }, X(3)); kill(r, 'lamp', {}, {}, 4, 3); r.roundEnd({ win: true, hp: 60 }); }, quad],
@@ -124,7 +133,7 @@ const CASES = {
 test('名場面：每項都有測試、每個角色都有、文字齊全', () => { assert.deepEqual(Object.keys(CASES).sort(), MEMES.map(m => m.id).sort()); for (const id of ids.chars) assert.ok(MEMES.some(m => m.char === id), id); assert.ok(MEMES.every(m => m.name && m.desc && m.note)); });
 for (const m of MEMES) test(`名場面「${m.name}」：做到才解鎖`, () => { const [yes, ...no] = CASES[m.id]; assert.ok(has(play(...yes), m.id), '做到了卻沒解鎖'); no.forEach((c, i) => assert.ok(!has(play(...c), m.id), `反例 ${i + 1} 被誤判`)); if (m.id !== 'threepeat') assert.ok(!has(play([m.char === 'donk' ? 'niko' : 'donk', ...yes[0].slice(1)], yes[1], yes[2]), m.id), '換角色也解鎖了'); });
 test('名場面的判定名稱都是遊戲真的會送出的', () => {
-  const src = ['src/sim.js', 'src/sim/dragon.js', 'src/sim/iron.js', 'src/sim/melody.js', 'src/sim/uika.js', 'src/sim/bin.js', 'src/sim/miku.js'].map(p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')).join('\n'), own = readFileSync(new URL('../src/memes.js', import.meta.url), 'utf8');
+  const src = ['src/sim.js', 'src/sim/dragon.js', 'src/sim/iron.js', 'src/sim/melody.js', 'src/sim/uika.js', 'src/sim/bin.js', 'src/sim/miku.js', 'src/sim/lao.js', 'src/sim/shy.js'].map(p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')).join('\n'), own = readFileSync(new URL('../src/memes.js', import.meta.url), 'utf8');
   for (const [, t] of own.matchAll(/case '(\w+)'/g)) assert.ok(src.includes(`emit('${t}'`), t); for (const [, k] of own.matchAll(/k\.kind === '(\w+)'/g)) assert.ok(src.includes(`'${k}'`), k);
 });
 console.log(`${n} 項通過`);

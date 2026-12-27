@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createMatch, emptyIntent, DEFS, DT, spreadOf } from '../src/sim.js';
 import { packEvents, readEvents, packState, validState, createReplica } from '../src/netplay.js';
+Object.assign(DEFS.nailong, { hide: 0, hp: 150 });      // 這裡拿奶蛙當沙包量 donk 的傷害，先拿掉牠的減傷（減傷見 frog-test）
 const D = DEFS.donk, read = f => JSON.parse(readFileSync(new URL('../src/' + f, import.meta.url)));
 const flat = { bounds: { minX: -60, maxX: 60, minZ: -60, maxZ: 60 }, killY: -14, boxes: [{ kind: 'floor', x: 0, y: -0.5, z: 0, sx: 120, sy: 1, sz: 120 }], cylinders: [], doors: [], spawns: [] };
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '通過' : '失敗') + '  ' + n + (x !== '' ? '  ' + x : '')); };
