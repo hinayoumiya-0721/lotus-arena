@@ -1,8 +1,9 @@
 // 場上物件：閃光彈、法術、碰撞箱線框
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
+import { blade } from '../sim/shy.js';
 import { gltfs, G, nadeMeshes, ui, live } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, binSpinFx, binSunFx, rockFx, fx, boxLines } from './maps.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, binSpinFx, binSunFx, rockFx, ballFx, landingFx, mambaFx, spearFx, bladeFx, warFx, fx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -48,7 +49,7 @@ export function drawMagic(m, dt = 1 / 60) {
   // 奶蛙：滾石、加速時腳邊揚塵
   const stones = m.orbs.filter(b => b.kind === 'rock');
   for (let i = 0; i < rockFx.length; i++) { const b = stones[i]; rockFx[i].set(!!b, b?.pos, b?.vel); }
-  for (const f of m.fighters) if (f.haste > 0 && f.onGround && !f.dead && Math.random() < 0.5) fx.hasteDust(f.view);
+  for (const f of m.fighters) if (f.haste > 0 && f.def.rock && f.onGround && !f.dead && Math.random() < 0.5) fx.hasteDust(f.view);
   let pn = 0; m.fighters.forEach((f, i) => {
     const mine = i === G.me && G.blend < 0.5, up = !f.dead && !f.gone && f.pos.y > -3;
     muteFx[i]?.set(up && f.mute > 0 && !mine && !f.unseen, f.view, f.h, f.mute);
@@ -80,6 +81,23 @@ export function drawMagic(m, dt = 1 / 60) {
   });
   while (spn < binSpinFx.length) binSpinFx[spn++].set(false);
   while (ssn < binSunFx.length) binSunFx[ssn++].set(false);
+  // 牢大：籃球、墜擊落點、曼巴氣場
+  const hoops = m.orbs.filter(b => b.kind === 'ball');
+  for (let i = 0; i < ballFx.length; i++) { const b = hoops[i]; ballFx[i].set(!!b, b?.pos, b?.vel, b?.air); }
+  for (let i = 0; i < landingFx.length; i++) {
+    const f = m.fighters[i], s = f?.def.air, up = !!s && !f.dead && !f.gone && (f.state === 'soar' || f.state === 'plunge');
+    landingFx[i].set(up && !!f.castPos, f?.castPos, s?.radius, up ? (f.state === 'plunge' ? 1 : f.t / (s.rise + s.hang)) : 0, dt);
+    if (up && !(i === G.me && G.blend < 0.5)) fx.soarTrail(f.view, f.state === 'plunge');
+    mambaFx[i].set(!!f?.hot && !f.dead && !f.gone && !f.unseen && f.pos.y > -3, f?.view, i === G.me && G.blend < 0.5, dt);
+  }
+  // TheShy：長矛、暗裔利刃甜區、腳下戰痕
+  const lances = m.orbs.filter(b => b.kind === 'spear');
+  for (let i = 0; i < spearFx.length; i++) { const b = lances[i]; spearFx[i].set(!!b, b?.pos, b?.vel); }
+  for (let i = 0; i < bladeFx.length; i++) {
+    const f = m.fighters[i], s = f?.def.darkin, up = !!s && !f.dead && !f.gone && !f.unseen, z = s && blade(f);
+    bladeFx[i].set(up && f.state === 'darkin' && f.t < s.at + 0.06, f?.view, f?.yaw, z?.range, z?.sweet, s?.cos, s ? f.t / s.at : 0);
+    warFx[i].set(up && f.god > 0 && f.pos.y > -3, f?.view, i === G.me && G.blend < 0.5, dt);
+  }
   fx.syncUika?.(m, dt);
 }
 const PART_COL = { head: [1, 0.12, 0.16], body: [1, 0.78, 0.1], limb: [0.2, 0.65, 1] };

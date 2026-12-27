@@ -77,6 +77,7 @@ function updateCamera(dt, sdt, f) {
   const down = Math.max(0, Math.sin(-pitch));
   eyeP.set(v.x, v.y + f.def.eye - (G.duck = damp(G.duck || 0, f.state === 'collapse' ? 0 : duckOf(f), 45, dt)) + G.dip - Math.abs(Math.cos(w)) * 0.055 * bob * wob, v.z).addScaledVector(fwd, 0.06 + (nl ? 0.20 : 0.12) * down).addScaledVector(right, Math.sin(w) * 0.05 * bob * wob);
   if (f.state === 'slamLand' || f.state === 'slamFall') eyeP.y += 0.12;
+  G.lean = damp(G.lean || 0, f.def.ball && !f.onGround && f.state === 'normal' && (f.throwT > 0 || f.cd.primary > f.def.cd.primary - 0.3) ? 1 : 0, 12, dt); eyeP.addScaledVector(fwd, -0.16 * G.lean); eyeP.y += 0.12 * G.lean;      // 牢大滯空投籃：鏡頭往後上方拉一點
   G.lunge = damp(G.lunge || 0, f.state === 'charge' ? 1 : 0, 14, dt); eyeP.y += 0.30 * G.lunge * (nl ? 1 : 0);
   // 第三人稱
   let dist = nl ? 5.0 : 4.0, side = nl ? 0.45 : 0.62, high = nl ? 1.5 : 1.45;
@@ -107,7 +108,7 @@ function updateCamera(dt, sdt, f) {
   camera.position.addScaledVector(fx.shakeOffset, 0.6 + 0.4 * b);
   let fov = lerp(78, 64, b);
   if (f.scoped) fov = b > 0.5 ? lerp(50, 40, f.charge) : G.scopeT > 0.02 ? lerp(34, 24, f.charge) : 48;
-  if (f.state === 'charge' || f.state === 'dash') fov += 13; else if (f.state === 'slide' || f.uSlide > 0) fov += 9;
+  fov += 5 * (G.lean || 0); if (f.state === 'charge' || f.state === 'dash' || f.state === 'elbow' || f.state === 'plunge') fov += 13; else if (f.state === 'darkin' && f.t < f.def.darkin.at) fov += 8; else if (f.god > 0) fov += 4; else if (f.state === 'soar') fov += 8; else if (f.state === 'slide' || f.uSlide > 0) fov += 9;
   if (camera.aspect < 1) fov = Math.min(100, fov * 1.25);
   G.fov = damp(G.fov, fov, f.scoped ? 38 : 22, dt); camera.fov = G.fov; camera.updateProjectionMatrix();
 }

@@ -126,8 +126,27 @@ export const DEFS = {
     counter: { dur: 1.1, speed: 1.24, leapTime: 0.24, leapSpeed: 21, leapUp: 5.2, leapMinT: 0.12, radius: 3.1, damage: 16, push: 7.2, up: 3.2, stun: 0.8, cone: -0.35, dodgeBonus: 0.20, dodgeMax: 5 },
     rising: { time: 0.72, dashSpeed: 15.5, ticks: [0.12, 0.30, 0.48, 0.64], tickDmg: 9, radius: 4.1, push: 8.5, up: 3.2, blindRadius: 11.5, blindDur: 0.6, blindCos: 0.25, buffDur: 5.0, buffDr: 0.20, buffAtk: 0.72 },
   },
+  // 牢大：投籃沿拋物線（ball）、肘擊後喝冰紅茶（elbow）、升空墜擊（air）、半血以下強化（mamba）
+  lao_da: {
+    name: '牢大', hp: 115, r: 0.38, h: 1.90, eye: 1.74, speed: 6.5, jump: 9.8, weight: 1,
+    cd: { primary: 0.85, secondary: 7, e: 22, g: 0 },
+    ball: { windup: 0.14, speed: 17, gravity: 15, reach: 26, maxUp: 17, lift: 0.12, r: 0.24, life: 3.2, damage: 15, airMult: 1.25, airSpeed: 1.3, drift: 4.6, float: 1.2, push: 1.5 },
+    elbow: { time: 0.26, speed: 16.5, range: 1.05, damage: 15, push: 9.5, up: 3, stun: 0.45, heal: 10, tea: 0.7, boost: 1.2, boostMult: 1.2 },
+    air: { rise: 0.24, height: 5.4, ceil: 8, hang: 0.9, reach: 10, fall: 30, glide: 34, limit: 0.9, radius: 4.2, max: 36, min: 18, push: 6.5, lift: 7.2, stun: 0.7, recover: 0.42 },
+    mamba: { at: 0.5, speed: 1.12, jump: 1.1 },
+  },
+  // TheShy（馬頭）：前進加速吸血（stride）、擲矛（spear）、外圈甜區重砸（darkin）、變身強化（god）
+  theshy_top: {
+    name: 'TheShy', hp: 95, r: 0.38, h: 1.84, eye: 1.66, speed: 6.6, jump: 8.6, weight: 1,
+    cd: { primary: 0.75, secondary: 5.2, e: 22, g: 0 },
+    stride: { cos: 0.35, fast: 1.15, slowed: 0.9, sap: 0.15, hold: 0.4 },
+    spear: { windup: 0.14, speed: 38, life: 0.5, r: 0.18, damage: 16, push: 1.2, chill: 0.5 },
+    darkin: { time: 0.62, at: 0.3, from: 0.08, lunge: 9.5, range: 3.7, sweet: 1.9, cos: 0.45, inner: 20, outer: 32, push: 6, nudge: 4, lift: 6.4, stun: 0.6 },
+    god: { time: 5, roar: 0.5, swell: 0.22, size: 1.15, sap: 0.35, reach: 1.25, cdMult: 0.65, extend: 2 },
+  },
 };
 export const SLOW = 0.4;                                        // 資訊過載減速時的速度倍率
+export const CHILL = 0.78;                                       // TheShy 的矛造成的輕微減速
 export const moveBlur = f => Math.min(1, Math.hypot(f.vel.x, f.vel.z) / f.def.speed + (f.onGround ? 0 : 0.6));   // 移動、騰空造成的失準 0~1
 // 手上槍枝此刻的散布角（弧度）；開火與準星共用，準星才會跟實際彈著一致
 export function spreadOf(f) {
@@ -149,7 +168,7 @@ export function duckOf(f) {
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24, snip: 0.65 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24, snip: 0.65, descend: 0.55 };   // 施放中仍可緩步移動的狀態與速度倍率
 
 export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 

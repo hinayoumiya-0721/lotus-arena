@@ -208,20 +208,50 @@ export const CHARS = {
       { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
     ],
   },
+  lao_da: {
+    name: '牢大', role: '跳投・制空', intro: '跳起來後仰投籃又快又痛；被貼近就肘開對手，再喝口冰紅茶。半血以下跑更快、跳更高。', face: FACES.lao_da,
+    skills: [
+      { icon: 'fadeaway', name: '無解後仰跳投', keys: ['1', '左鍵'], desc: '朝準星投出高拋物線籃球。跳起來出手會變成「美如畫後仰」：球速更快、傷害 +25%，身體輕輕往後飄。' },
+      { icon: 'elbow', name: '神肘開路・冰紅茶續航', keys: ['2', '右鍵', 'Shift'], desc: '往前衝刺重肘：擊退對手並打斷蓄力和讀條。結束後喝一口冰紅茶，回 10 點生命並加速 1.2 秒。' },
+      { icon: 'airdunk', name: '制空權・曼巴灌籃', keys: ['3', 'E'], desc: '升空約 0.9 秒，地面近戰打不到；移動準星選落點後帶著紫金烈焰砸下，震碎輕型掩體，把範圍內的敵人擊飛 0.7 秒。再按一次可以提早墜下。' },
+      { icon: 'mamba', name: '曼巴精神・凌晨四點', keys: ['被動'], desc: '生命低於一半時移動速度 +12%、跳得更高，腳下出現紫金氣場。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'fadeaway', name: '後仰跳投', keys: ['1'] },
+      { slot: 'secondary', icon: 'elbow', name: '神肘開路', keys: ['2'] },
+      { slot: 'e', icon: 'airdunk', name: '曼巴灌籃', keys: ['3'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+  },
+  theshy_top: {
+    name: 'TheShy', role: '上單・壓線', intro: '外號馬頭。往敵人走會變快又能吸血，往後退反而變慢。先丟長矛壓血，再用巨劍的劍尖把人砸飛；開大後一路殺到底。', face: FACES.theshy_top,
+    skills: [
+      { icon: 'soulspear', name: '長手上單的優雅', keys: ['1', '左鍵'], desc: '快速擲出靈魂長矛，中距離穩定傷害，並讓對手輕微減速 0.5 秒。' },
+      { icon: 'darkin', name: '河道劍魔・暗裔利刃', keys: ['2', '右鍵', 'Shift'], desc: '換上赤紅巨劍，往前小步突進重砸。劍鋒最外圈是甜區：傷害高一倍、擊飛 0.6 秒，還能打斷讀條。太貼近只有普通傷害。' },
+      { icon: 'godfall', name: '天神下凡・一錘四', keys: ['3', 'E'], desc: '展開赤紅巨翼並立刻重置暗裔利刃。5 秒內身體變大、吸血 35%、利刃範圍更大且冷卻縮短 35%；每擊倒一人再延長 2 秒。' },
+      { icon: 'bloodlust', name: '沒有後退鍵・進攻本能', keys: ['被動'], desc: '朝最近的敵人前進時移動速度 +15%，所有攻擊吸血 15%；背對敵人逃跑時移動速度 -10%。' },
+    ],
+    slots: [
+      { slot: 'primary', icon: 'soulspear', name: '靈魂長矛', keys: ['1'] },
+      { slot: 'secondary', icon: 'darkin', name: '暗裔利刃', keys: ['2'] },
+      { slot: 'e', icon: 'godfall', name: '天神下凡', keys: ['3'] },
+      { slot: 'jump', icon: 'jump', name: '跳躍', keys: ['空白鍵'] },
+    ],
+  },
 };
 // 技能鍵：順序與上面各角色的 skills 相同，slots 直接用 slot 名稱
-export const SKILL_KEYS = { nailong: ['primary', 'g', 'e', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'], bin_toplaner: ['primary', 'secondary', 'e', 'passive'] };
+export const SKILL_KEYS = { nailong: ['primary', 'g', 'e', 'secondary', 'passive'], kangshen: ['primary', 'pistol', 'g', 'secondary', 'e'], jiyue: ['primary', 'secondary', 'g', 'e', 'passive', 'crit'], niko: ['primary', 'e', 'secondary', 'passive'], donk: ['primary', 'secondary', 'e', 'passive', 'g'], faker: ['primary', 'secondary', 'e', 'g'], slash_fighter: ['primary', 'secondary', 'e'], arcane_mage: ['primary', 'secondary', 'e'], iron_warrior: ['primary', 'secondary', 'e', 'passive'], melody_support: ['primary', 'secondary', 'e', 'passive'], defense_dragon: ['primary', 'secondary', 'e', 'passive'], misumi_uika: ['primary', 'secondary', 'e', 'passive'], bin_toplaner: ['primary', 'secondary', 'e', 'passive'], lao_da: ['primary', 'secondary', 'e', 'passive'], theshy_top: ['primary', 'secondary', 'e', 'passive'] };
 for (const id of Object.keys(CHARS)) Object.assign(CHARS[id], linesOf(id));      // 台詞統一寫在 dialogue.js
 export const DEFAULT_TEXT = Object.fromEntries(Object.entries(CHARS).map(([id, c]) => [id, { name: c.name, skills: c.skills.map((s) => s.name), slots: c.slots.map((s) => s.name), win: c.win, lose: c.lose, select: c.select || '', cast: c.cast || '', exhausted: c.exhausted || '' }]));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika', 'bin_toplaner'];
+export const CHAR_IDS = ['nailong', 'kangshen', 'jiyue', 'niko', 'faker', 'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior', 'melody_support', 'defense_dragon', 'misumi_uika', 'bin_toplaner', 'lao_da', 'theshy_top'];
 export const MAPS = [['lotus', '蓮華古城'], ['shinjuku', '新宿'], ['sand_citadel', 'Dust2（烈日沙城）'], ['emerald_rift', '召喚峽谷（中路河道）']];
 export const TRAIN_MAPS = [['training', '訓練場'], ...MAPS];
 export const MODES = [['duel', '1v1 經典對決', '(BO3)'], ['duo', '2v2 組隊戰', '(BO3)'], ['ffa', '4 人大亂鬥', '(FFA)'], ['online', '線上對戰', '(1v1／4 人)'], ['train', '訓練場']];
 export const DUMMIES = [['still', '站立'], ['walk', '走動'], ['jump', '跳躍'], ['fight', '還手']];
 // 選角的能力刻度（1～5）：距離、機動、爆發、好上手
 export const TRAITS = ['距離', '機動', '爆發', '好上手'];
-export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], melody_support: [4, 4, 3, 4], defense_dragon: [4, 2, 3, 4], misumi_uika: [3, 5, 5, 3], bin_toplaner: [1, 4, 4, 4] };
+export const RATE = { nailong: [1, 3, 4, 5], kangshen: [5, 4, 5, 2], jiyue: [2, 4, 5, 2], niko: [4, 3, 4, 3], faker: [3, 5, 5, 4], slash_fighter: [3, 4, 5, 4], donk: [2, 5, 4, 4], arcane_mage: [4, 3, 5, 3], iron_warrior: [1, 3, 4, 4], melody_support: [4, 4, 3, 4], defense_dragon: [4, 2, 3, 4], misumi_uika: [3, 5, 5, 3], bin_toplaner: [1, 4, 4, 4], lao_da: [3, 4, 4, 3], theshy_top: [3, 5, 4, 2] };
 
 // 操控表：[按鍵, 說明]，依目前角色顯示；第三欄是地圖 ID，那一列只在該地圖出現
 export const MOVE_D = [['WASD', '移動'], ['滑鼠', '轉動視角']];
@@ -240,6 +270,8 @@ export const KEYS_DESKTOP = {
   arcane_mage: [['左鍵、1', '赤紅魔彈：弧線輕微追蹤，穿木門減傷至 65%'], ['右鍵、Shift、2', '撤步閃爍：短距瞬移並留下赤紅減速魔法陣'], ['E、3', '爆裂魔法 Explosion!!：詠唱 1.5 秒破掩體大爆發，隨後強制趴地硬直'], ['空白鍵', '跳躍']],
   misumi_uika: [['左鍵、1', '外圈掃弦：外圈甜區高傷、疊跑速並上夢塵'], ['右鍵、Shift、2', '小心初華路障：擋人擋彈；靠近自家路障自動蹲滑穿透加速'], ['E、3', '復仇滾木（cos 睦）：擊退破障、昏睡打醒爆發'], ['空白鍵', '跳躍']],
   bin_toplaner: [['左鍵、1', '路燈剪刀二刀流：破木箱／破盾穿透，第 3 下「咚！」爆發'], ['右鍵、Shift、2', '反擊風暴・跳斬：1.1 秒免疫遠程子彈，再按跳斬，結束暈眩 0.8 秒'], ['E、3', '太陽升起：突進旋風斬、0.6 秒日光致盲＋5 秒強化'], ['空白鍵', '跳躍']],
+  lao_da: [['左鍵、1', '後仰跳投：跳起來投更快、傷害 +25%'], ['右鍵、Shift、2', '神肘開路：打斷讀條、擊退，再喝冰紅茶回 10 血並加速'], ['E、3', '曼巴灌籃：升空後用準星選落點，左鍵或 E 提早墜下'], ['空白鍵', '跳躍（比別人高）']],
+  theshy_top: [['左鍵、1', '擲出長矛：中距離消耗，命中會減速'], ['右鍵、Shift、2', '暗裔利刃：用劍尖那一圈砸中才會擊飛並打斷讀條'], ['E、3', '天神下凡：重置利刃，5 秒內變大、吸血 35%'], ['朝敵人走', '移速 +15% 並吸血；往後逃會變慢'], ['空白鍵', '跳躍']],
 };
 export const MOVE_T = [['左側搖桿', '移動'], ['右側滑動', '轉動視角']];
 export const TAIL_T = [['石門鈕', '轉動石門（靠近時出現）', 'lotus'], ['C4 鈕', '檢查 C4（靠近時出現）', 'sand_citadel'], ['互動鈕', '引爆球果、摘蜜果、符文石打問號（靠近時出現）', 'emerald_rift'], ['視角鈕', '切換第一／第三人稱']];
@@ -257,6 +289,8 @@ export const KEYS_TOUCH = {
   arcane_mage: [['魔彈鈕', '赤紅魔彈：弧線輕微追蹤'], ['閃爍鈕', '撤步閃爍：瞬移並留下赤紅減速法陣'], ['爆裂鈕', '詠唱 1.5 秒引爆爆裂魔法破掩體，隨後魔力耗盡硬直'], ['跳躍鈕', '跳躍']],
   misumi_uika: [['掃弦鈕', '外圈掃弦：外圈甜區高傷、疊跑速並上夢塵'], ['路障鈕', '小心初華路障：擋人擋彈；靠近自家路障自動蹲滑穿透加速'], ['滾木鈕', '復仇滾木（cos 睦）：擊退破障、昏睡打醒爆發'], ['跳躍鈕', '跳躍']],
   bin_toplaner: [['二刀流鈕', '路燈剪刀交替揮斬，第 3 下「咚！」爆發'], ['開轉鈕', '反擊風暴：免疫正面／側面子彈，再按跳斬，結束暈眩'], ['太陽升起鈕', '突進旋風斬、致盲正面敵人並獲得 5 秒強化'], ['跳躍鈕', '跳躍']],
+  lao_da: [['跳投鈕', '朝準星投籃，跳起來投更快更痛'], ['肘擊鈕', '往前重肘、打斷讀條，再喝冰紅茶回血'], ['墜擊鈕', '升空後拖曳畫面選落點，再按一次提早墜下'], ['跳躍鈕', '跳躍（比別人高）']],
+  theshy_top: [['擲矛鈕', '朝準星丟長矛，命中會減速'], ['重砸鈕', '往前突進砸巨劍，劍尖那一圈最痛'], ['下凡鈕', '重置重砸並強化 5 秒'], ['搖桿朝敵人推', '加速並吸血；往後逃會變慢'], ['跳躍鈕', '跳躍']],
 };
 
 export const DIFFS = [['easy', '簡單'], ['normal', '普通'], ['hard', '困難'], ['shura', '修羅']];
