@@ -20,6 +20,7 @@ export function createFighter(id, index, spawn) {
     mute: 0, burst: 0, burstT: 0, ctx: 0, ctxT: 0, ctxOn: -1, soaked: 0, heavy: false, refused: false, frac: 0.5,      // mute：沉默秒數（任何人都可能有）；其餘為防禦龍：連射剩幾發、上下文層數、盾已擋下的傷害、減傷的小數
     pace: 0, paceT: 0, dust: 0, dustBy: -1, dustTick: 0, sleep: 0, sleepGrace: 0, uSlide: 0, uBoost: 0, uSlideDir: { x: 0, z: 1 }, uSlideId: 0, strumStep: 0,      // 三角初華：焦躁舞步、夢塵、昏睡、蹲滑穿障
     binStep: 0, binHits: 0, binHitT: 0, binKind: 'lamp', binBonk: false, binTick: 0, binLeaped: false, binSnipTick: 0, binSnipHit: false, binDodged: 0, sun: 0, blindGold: 0,      // Bin：二刀流、咚！計數、Gwen 連剪、反擊跳斬閃避層數、太陽強化、暖金致盲
+    mikuBeat: 0, mikuBeatT: 0, mikuRhythm: 0, mikuAmp: 0, mikuHop: 0, mikuTick: 0, mikuStep: 0, mikuSonicAmp: false,      // 初音未來：節奏累積、加速時間、強化大蔥、高跳加成、音浪計時
     tea: 0, hot: false, fade: false,      // 牢大：喝冰紅茶的動作秒數、曼巴精神是否生效、這一球是不是後仰
     stride: 0, press: 0, sapped: 0, god: 0, grow: 0, chill: 0,      // TheShy：前進 1／後退 -1、進攻吸血剩餘秒數、吸血小數、天神下凡秒數、變大程度 0~1；chill：被矛減速的秒數（任何人都可能有）
     dealt: 0, kills: 0, lives: 1, respawnT: 0, safe: 0, brush: -1, reveal: 0, edgeT: 0, locked: 0, tough: 0, lastFrom: -1, mark: -1,   // 本回合數據；safe：復活後的保護時間

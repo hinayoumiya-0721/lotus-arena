@@ -15,6 +15,7 @@ import { melodyFX } from './fx-melody.js';
 import { dragonFX } from './fx-dragon.js';
 import { uikaFX } from './fx-uika.js';
 import { binFX } from './fx-bin.js';
+import { mikuFX } from './fx-miku.js';
 import { frogFX } from './fx-frog.js';
 import { laoFX } from './fx-lao.js';
 import { shyFX } from './fx-shy.js';
@@ -452,7 +453,7 @@ export function createFX(scene) {
 
       fx._fakerTick(dt);
       fx._slashTick(dt);
-      fx._mageTick(dt); fx._ironTick(dt); fx._melodyTick(dt); fx._dragonTick(dt); fx._uikaStep(dt); fx._binTick(dt);
+      fx._mageTick(dt); fx._ironTick(dt); fx._melodyTick(dt); fx._dragonTick(dt); fx._uikaStep(dt); fx._binTick(dt); fx._mikuTick(dt);
       chips.update(dt, 15, t);
       petals.update(dt, 4, t);
 
@@ -931,7 +932,7 @@ export function createFX(scene) {
     },
 
     reset() {
-      P.clear(); B.clear(); S.clear(); chips.clear(); petals.clear(); fx._fakerReset(); fx._slashReset(); fx._mageReset(); fx._ironReset(); fx._melodyReset(); fx._dragonReset(); fx._uikaReset(); fx._binReset();
+      P.clear(); B.clear(); S.clear(); chips.clear(); petals.clear(); fx._fakerReset(); fx._slashReset(); fx._mageReset(); fx._ironReset(); fx._melodyReset(); fx._dragonReset(); fx._uikaReset(); fx._binReset(); fx._mikuReset();
       pDeath = bDeath = sDeath = 0; pNext = RESERVED; bNext = MAX_LASERS; sNext = 0;
       uTime.value = 1; holes.length = 0;
       trauma = 0; fx.shakeOffset.set(0, 0, 0); fx.shakeRoll = 0;
@@ -968,6 +969,7 @@ export function createFX(scene) {
   Object.assign(fx, uikaFX({ root, shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PLANE, PAL, puff, spark, poly, rnd, clamp, qn, floorAt }));
   Object.assign(fx, frogFX({ addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, poly, rnd, clamp, qn, floorAt, puff, chips }));
   Object.assign(fx, binFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, poly, rnd, clamp, qn, floorAt }));
+  Object.assign(fx, mikuFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, poly, rnd, clamp, floorAt }));
   Object.assign(fx, laoFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, puff, chips, poly, rnd, clamp, qn, floorAt }));
   Object.assign(fx, shyFX({ shader, addMesh, disposables, begin, at, E, emit, T, BILLBOARD, PAL, spark, puff, chips, poly, rnd, clamp, qn, floorAt }));
 
@@ -988,6 +990,7 @@ export function createFX(scene) {
     fx._melodyColors(map.melody_support);
     fx._dragonColors(map.defense_dragon);
     fx._binColors(map.bin_toplaner);
+    fx._mikuColors(map.hatsune_miku);
     fx._laoColors(map.lao_da);
     fx._shyColors(map.theshy_top);
     const j = map.jiyue || {}, set = (u, k, v, m = 1) => { if (v) u[k].value.set(v).multiplyScalar(m); else u[k].value.setRGB(...SPACE[k]); };

@@ -126,6 +126,15 @@ export const DEFS = {
     counter: { dur: 1.1, speed: 1.24, leapTime: 0.24, leapSpeed: 21, leapUp: 5.2, leapMinT: 0.12, radius: 3.1, damage: 16, push: 7.2, up: 3.2, stun: 0.8, cone: -0.35, dodgeBonus: 0.20, dodgeMax: 5 },
     rising: { time: 0.72, dashSpeed: 15.5, ticks: [0.12, 0.30, 0.48, 0.64], tickDmg: 9, radius: 4.1, push: 8.5, up: 3.2, blindRadius: 11.5, blindDur: 0.6, blindCos: 0.25, buffDur: 5.0, buffDr: 0.20, buffAtk: 0.72 },
   },
+  // 初音未來：高機動甩蔥游擊／音浪連射角（世界第一的節奏 4 命中加速、音階衝刺高跳、1.6s 超高速電子音浪）
+  hatsune_miku: {
+    name: '初音未來', hp: 95, r: 0.38, h: 1.66, eye: 1.50, speed: 6.75, jump: 8.6, weight: 0.92,
+    cd: { primary: 0.42, secondary: 4.2, e: 20, g: 0 },
+    rhythm: { hits: 4, dur: 2.5, hold: 5.0, speedMult: 1.14, projMult: 1.28, dmgMult: 1.20 },
+    leek: { windup: 0.08, speed: 38, r: 0.20, life: 1.35, gravity: 2.2, arcUp: 0.025, damage: 12, push: 2.0, parts: { head: 1.3, body: 1, limb: 0.85 } },
+    dash: { time: 0.17, speed: 26, hopDur: 1.5, hopMult: 1.28 },
+    sonic: { dur: 1.6, startAt: 0.14, tickEvery: 0.16, range: 22, radius: 0.62, damage: 6, ampDamage: 7, push: 4.5, slow: 0.35, coverChip: 0.55 },
+  },
   // 牢大：投籃沿拋物線（ball）、肘擊後喝冰紅茶（elbow）、升空墜擊（air）、半血以下強化（mamba）
   lao_da: {
     name: '牢大', hp: 115, r: 0.38, h: 1.90, eye: 1.74, speed: 6.5, jump: 9.8, weight: 1,
@@ -168,7 +177,7 @@ export function duckOf(f) {
   const k = Math.max(0, Math.min(1, f.t / 0.08, (s.time - f.t) / 0.1)); return s.duck * k * k * (3 - 2 * k);
 }
 export const COYOTE = 0.09;                                            // 剛走出邊緣仍可起跳的時間
-export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24, snip: 0.65, descend: 0.55 };   // 施放中仍可緩步移動的狀態與速度倍率
+export const STEADY_STATES = { gesture: 0.35, tide: 0.3, slap: 0.3, wall: 0.3, cleave: 0.45, shrine: 0.2, guard: 0.55, finale: 0.35, refuse: 0.6, think: 0.3, log: 0.35, spin: 1.24, snip: 0.65, sonic: 0.42, descend: 0.55 };   // 施放中仍可緩步移動的狀態與速度倍率
 
 export const emptyIntent = () => ({ mx: 0, my: 0, yaw: 0, pitch: 0, jump: false, primary: false, primaryPressed: false, primaryReleased: false, cancel: false, secondary: false, secondaryPressed: false, shiftPressed: false, ePressed: false, fPressed: false, gPressed: false, rPressed: false, swapPressed: false, slot: 0 });
 

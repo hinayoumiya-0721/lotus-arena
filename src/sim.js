@@ -6,11 +6,13 @@ import { createIron, blocks } from './sim/iron.js';
 import { createUika } from './sim/uika.js';
 import { createFrog, grit, harden } from './sim/frog.js';
 import { createBin, isBackHit, deflects } from './sim/bin.js';
+import { createMiku } from './sim/miku.js';
 import { createLao, aloft, mamba } from './sim/lao.js';
 import { createShy, strideMult } from './sim/shy.js';
 import { createMelody } from './sim/melody.js';
 import { createDragon, refusing, thinking } from './sim/dragon.js';
 import { createRift } from './sim/rift.js';
+import { createDome } from './sim/dome.js';
 import { forward, DEFS, VEIL, GATE_DAMAGE, spreadOf, GRAVITY, wrap, STEADY_STATES, SLOW, CHILL, COYOTE, DT, runBlend, duckOf } from './sim/defs.js';
 export { DT, GRAVITY, DEFS, SLOW, CHILL, moveBlur, duckOf, spreadOf, emptyIntent, forward, VEIL } from './sim/defs.js';
 export { hitboxes, hitPart } from './sim/hitbox.js';
@@ -33,7 +35,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     other: f => duo ? fighters[1 - f.index] : nearest(f), foesOf, ally, loser: -1,
     eyePos: f => ({ x: f.pos.x, y: f.pos.y + f.def.eye - duckOf(f), z: f.pos.z }),
     nearBomb: f => !!layout.bomb && Math.hypot(f.pos.x - layout.bomb.x, f.pos.z - layout.bomb.z) < layout.bomb.r && Math.abs(f.pos.y - layout.bomb.y) < 1.2,
-    hidden: () => false, nearPlant: () => null, resetPlants() { rift?.reset(); }, plants: [], balls: [],
+    hidden: () => false, nearPlant: () => null, resetPlants() { rift?.reset(); }, plants: [], balls: [], pads: [],
     drain() { const e = match.events; match.events = []; return e; },
     step,
   };
@@ -123,6 +125,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     const mended = world.mendCovers(); world.reset(); bombAt = 0;
     for (const f of fighters) { respawn(f); f.dealt = f.kills = 0; f.lives = ffa ? ffa.lives : 1; f.view = null; }
     rift?.reset();
+    dome?.reset();
     Object.assign(match, { time: 0, over: false, winner: -1, loser: -1, reason: null, frozen: true, events: [] });
     return mended;
   }
@@ -139,6 +142,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     f.dead = true; f.hp = 0; f.scoped = false; f.shield = f.ghost = f.slow = f.frenzy = f.rage = f.charge = f.aegis = f.ward = f.encore = f.mute = f.burst = f.ctx = f.haste = f.tea = f.blind = 0; f.big = false; f.charmBy = -1;
     uika.clearStatuses(f);
     bin.clearStatuses(f);
+    miku.clearStatuses(f);
     shy.clearStatuses(f);
     setState(f, 'dead');
     if (ffa) {
@@ -493,8 +497,9 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       if (b.kind === 'rock') { frog.roll(fighters[b.owner], b, dt); continue; }
       if (b.kind === 'spear') { shy.fly(fighters[b.owner], b, dt); continue; }
       if (b.kind === 'ball') { lao.fly(fighters[b.owner], b, dt); continue; }
-      const f = fighters[b.owner], tune = b.kind === 'note' || b.kind === 'chord', token = b.kind === 'token', bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga', mbolt = b.kind === 'mbolt';
-      const s = token ? f.def.token : tune ? f.def.note : bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : mbolt ? f.def.mbolt : f.def.orb;
+      const f = fighters[b.owner], tune = b.kind === 'note' || b.kind === 'chord', token = b.kind === 'token', bolt = b.kind === 'bolt', slash = b.kind === 'slash', fuga = b.kind === 'fuga', mbolt = b.kind === 'mbolt', leek = b.kind === 'leek';
+      const s = token ? f.def.token : tune ? f.def.note : bolt ? f.def.bolt : slash ? f.def.slash : fuga ? { r: f.def.shrine.fugaR } : mbolt ? f.def.mbolt : leek ? f.def.leek : f.def.orb;
+      if (leek) b.vel.y -= s.gravity * dt;
       if (mbolt) {
         b.vel.y -= s.gravity * dt;
         const sp0 = Math.hypot(b.vel.x, b.vel.y, b.vel.z) || 1;
@@ -523,6 +528,13 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       b.pos.x += d.x * go; b.pos.y += d.y * go; b.pos.z += d.z * go; b.t -= dt;
       if (token) { if (h || w) dragon.land(f, b, foe, h, w, d, wood); continue; }
       if (tune) { if (h || w || (b.t <= 0 && b.kind === 'chord')) melody.land(f, b, foe, h, w, d, wood); continue; }
+      if (leek) {
+        if (h || w) {
+          if (!h && bar) { uika.damageBarrier(bar.barrier, s.damage * (b.amp ? f.def.rhythm.dmgMult : 1), f.index, 'leek'); match.barriers = match.barriers.filter(q => q.hp > 0); }
+          miku.landLeek(f, b, foe, h, w, d, wood);
+        }
+        continue;
+      }
       if (fuga && (h || w || b.t <= 0)) { b.t = 0; fugaExplode(f, b.pos, wood); continue; }
       if (!h && bar) {
         b.t = 0;
@@ -653,11 +665,13 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
 
   match.hurt = hurt;      // 測試用
   const rift = layout.brushes ? createRift({ match, world, layout, fighters, emit, setState }) : null;      // 召喚峽谷：草叢與植物
+const dome = layout.pads?.length ? createDome({ match, world, layout, fighters, emit }) : null;      // 東京巨蛋：舞台彈射升降台
   const uika = createUika({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, ally });
   const frog = createFrog({ match, world, emit, setState, hurt, smash, nick, foesOf, aimHit, barrierHit: uika.raycastBarrier, crush: uika.crushBarriersNear });
   const lao = createLao({ match, world, emit, setState, hurt, heal, smash, nick, foesOf, aimHit, gateCross, barrierHit: uika.raycastBarrier, crush: uika.crushBarriersNear });
   const shy = createShy({ match, world, emit, setState, hurt, smash, nick, foesOf, aimHit, gateCross, barrierHit: uika.raycastBarrier, crush: uika.crushBarriersNear });
   const bin = createBin({ match, world, fighters, emit, setState, hurt, smash, foesOf, crushBarriers: uika.crushBarriersNear });
+  const miku = createMiku({ match, world, emit, setState, hurt, nick, foesOf, uika, gateCross, aimHit });
   const iron = createIron({ match, world, fighters, emit, setState, hurt, smash, plough, foesOf, touching, crushBarriers: uika.crushBarriersNear });
   const melody = createMelody({ match, world, fighters, emit, setState, hurt, heal, smash, nick, foesOf });
   const dragon = createDragon({ match, world, fighters, emit, setState, hurt, heal, smash, nick, foesOf });
@@ -766,6 +780,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.id === 'iron_warrior') { iron.control(f, it, dt); }
     if (f.id === 'misumi_uika') { uika.control(f, it, wx, wz, sy, cy); }
     if (f.id === 'bin_toplaner') { bin.control(f, it); }
+    if (f.id === 'hatsune_miku') { miku.control(f, it, wx, wz, sy, cy); }
     if (f.id === 'lao_da') lao.control(f, it);
     if (def.stride) { shy.face(f, wx, wz); shy.control(f, it); speed *= strideMult(f); }
     if (f.id === 'melody_support') melody.control(f, it);
@@ -849,8 +864,9 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.gliding && def.hover.drift) speed *= def.hover.drift;
     if (f.pace > 0 && def.pace) speed *= 1 + f.pace * def.pace.bonus;
     if (f.uBoost > 0 && def.barrier) speed *= def.barrier.boostMult;
+    if (f.mikuRhythm > 0 && def.rhythm) speed *= def.rhythm.speedMult;
     f.gliding = !!def.hover && f.state === 'normal' && it.jump && !f.onGround && f.vel.y < 0 && f.hover > 0;
-    if (free && it.jump && (f.onGround || (f.air > 0 && f.air < COYOTE && f.vel.y <= 0))) { f.vel.y = def.jump * (hot ? def.mamba.jump : 1); f.onGround = false; emit('jump', f); }
+    if (free && it.jump && (f.onGround || (f.air > 0 && f.air < COYOTE && f.vel.y <= 0))) { f.vel.y = def.jump * (hot ? def.mamba.jump : 1) * (f.mikuHop > 0 && def.dash?.hopMult ? def.dash.hopMult : 1); f.onGround = false; emit('jump', f); }
 
     if (free || drift) {
       const over = Math.hypot(f.vel.x, f.vel.z) > speed * 1.15;       // 被擊飛後的餘速
@@ -876,7 +892,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (f.swapT > 0) f.swapT = Math.max(0, f.swapT - dt);
     if (f.busy > 0) f.busy = Math.max(0, f.busy - dt);
     if (f.blind > 0) f.blind = Math.max(0, f.blind - dt);
-    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'sleep' || f.state === 'collapse' || f.state === 'chant' || f.state === 'charm') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.rock) frog.toss(f); else if (f.def.ball) lao.shoot(f); else if (f.def.spear) shy.cast(f); else if (f.def.bristle) bin.strike(f); else if (f.def.guitar) uika.castGuitar(f); else if (f.def.smash) iron.strike(f); else if (f.def.note) melody.sing(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
+    if (f.throwT > 0) { if (f.dead || f.state === 'stun' || f.state === 'sleep' || f.state === 'collapse' || f.state === 'chant' || f.state === 'charm') f.throwT = 0; else if ((f.throwT -= dt) <= 0) { f.throwT = 0; if (f.def.rock) frog.toss(f); else if (f.def.ball) lao.shoot(f); else if (f.def.spear) shy.cast(f); else if (f.def.bristle) bin.strike(f); else if (f.def.leek) miku.castLeek(f); else if (f.def.guitar) uika.castGuitar(f); else if (f.def.smash) iron.strike(f); else if (f.def.note) melody.sing(f); else if (f.def.mbolt) castMBolt(f); else if (f.def.slash) castSlash(f); else if (f.def.bolt) castBolt(f); else if (f.def.orb) castOrb(f); else throwFlash(f); } }
     if (f.shield > 0 && (f.shield -= dt) <= 0) { f.shield = 0; emit('shield', f, { on: false }); }
     if (f.safe > 0) f.safe = Math.max(0, f.safe - dt);
     if (f.ghost > 0) f.ghost = Math.max(0, f.ghost - dt);
@@ -1016,6 +1032,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
       case 'darkin': case 'descend': break;      // 見 sim/shy.js
       case 'pound': break;      // 見 sim/frog.js
       case 'spin': case 'leap': case 'sun': case 'snip': break;      // 見 sim/bin.js
+      case 'sonic': break;      // 見 sim/miku.js
       case 'stun': case 'dead': {
         if (f.onGround) { const k = Math.max(0, 1 - 6 * dt); f.vel.x *= k; f.vel.z *= k; }
         if (f.state === 'stun' && f.t >= f.stun) setState(f, 'normal');
@@ -1026,6 +1043,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     uika.advance(f, dt);
     if (f.def.rock) frog.advance(f, dt);
     bin.advance(f, dt);
+    miku.advance(f, dt);
     melody.advance(f, dt);
     dragon.advance(f, dt);
     shy.advance(f, dt);
@@ -1106,6 +1124,7 @@ export function createMatch(layout, ids, training = null, ffa = null, bossIdx = 
     if (hasVeil) for (const f of fighters) veil(f, dt);
     stepNades(dt); stepOrbs(dt); stepWells(dt); stepWalls(dt); stepRunes(dt); melody.stepWaves(dt); uika.step(dt);
     rift?.step(dt, from);
+    dome?.step(dt);
   }
   return match;
 }

@@ -11,7 +11,7 @@ export const NOTICE_HTML = '<div class="notice" role="alertdialog" aria-modal="t
 export const MID_HTML = '<div class="mid"><span class="pips me"></span><div class="clock"><span>0:00</span></div><span class="pips foe"></span><em class="rn"></em></div><div class="foes3"></div>';
 export const STAT_HTML = '<table class="stat"><thead><tr><th scope="col"></th><th scope="col">總傷害</th><th scope="col">剩餘血量</th><th scope="col">擊殺數</th></tr></thead><tbody></tbody></table>';
 
-export function createMatchUI({ $, root, over, chars, esc, fmtClock, reduce }) {
+export function createMatchUI({ $, root, over, chars, splash, esc, fmtClock, reduce }) {
   const vsb = $('.vsb'), rt = $('.rt'), note = $('.note'), kills = $('.kills'), ping = $('.ping'), foes3 = $('.foes3'), rn = $('.rn'), mate = $('.mate'), notice = $('.notice', over);
   const pips = { me: $('.pips.me'), foe: $('.pips.foe') };
   let rtT = 0, board = [], cache = {}, noticeFn = null;
@@ -22,10 +22,14 @@ export function createMatchUI({ $, root, over, chars, esc, fmtClock, reduce }) {
     phase(p) { root.dataset.phase = p; if (p === 'SELECT' || p === 'FIGHT') vsb.classList.remove('on'); },
 
     // 開場橫幅：list 為 [{ id, tag }]，第一個是自己
-    versus(list, team = false) {
-      const cell = (q) => `<div class="vc" data-char="${q.id}"><u>${chars[q.id].face}</u><div><small>${esc(q.tag)}</small><b>${esc(chars[q.id].name)}</b></div></div>`;
+    versus(list, team = false, meta = {}) {
+      const cell = (q) => `<div class="vc" data-char="${q.id}"><u class="spwrap">${splash ? splash(q.id) : chars[q.id].face}</u><div class="vmeta"><span class="vtag">${esc(q.tag)}</span><b>${esc(chars[q.id].name)}</b><em class="vrole">${esc(chars[q.id].role || '')}</em></div></div>`;
+      const fmt = [meta.map, meta.rule === 'ffa' ? 'FREE FOR ALL' : meta.rule === 'duo' ? '2V2 BO3' : '1V1 BO3'].filter(Boolean).join(' • ');
+      const crest = (txt, cls = '') => `<strong class="vx${cls}">${fmt ? `<i>${esc(fmt)}</i>` : ''}<span>${txt}</span></strong>`;
       vsb.className = `vsb${list.length > 2 ? ' four' : ''}${team ? ' team' : ''}`;
-      vsb.innerHTML = list.length > 2 ? list.map(cell).join('') + (team ? '<strong class="vx"><span>VS</span></strong>' : '') : `${cell(list[0])}<strong class="vx"><span>VS</span></strong>${cell(list[1])}`;
+      vsb.innerHTML = list.length > 2
+        ? list.map(cell).join('') + crest(team ? 'VS' : 'FREE FOR ALL', team ? '' : ' ffa-hd')
+        : `${cell(list[0])}${crest('VS')}${cell(list[1])}`;
       replay(vsb);
     },
     // 中央字卡；kind：round／fight／ko

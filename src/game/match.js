@@ -6,9 +6,10 @@ import { createTicker } from '../net.js';
 import { Actor } from '../actor.js';
 import { createAI } from '../ai.js';
 import { audio, G, live, nadeMeshes, ui, LAYOUTS, vms, gltfs, input, foes, mates, others, me, online } from './core.js';
-import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, rockFx, ballFx, landingFx, mambaFx, spearFx, bladeFx, warFx, lasers, boxLines, fx, useMap } from './maps.js';
+import { stage, orbFx, shieldFx, wellFx, boltFx, guardFx, slashFx, fugaFx, shrineFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, rockFx, ballFx, landingFx, mambaFx, spearFx, bladeFx, warFx, leekFx, mikuBeatFx, mikuSonicFx, lasers, boxLines, fx, useMap } from './maps.js';
 import { mapKey, ensureGlb, makeArt } from './assets.js';
-import { menuGlow, menuActors } from './menu.js';
+import { menuGlow, menuActors, GLOW_COL } from './menu.js';
+import { CHARS, TRAIN_MAPS } from '../ui/content.js';
 import { newStat, dummyThink } from './practice.js';
 import { playMapSong } from './songs.js';
 import { runHidden, later } from './loop.js';
@@ -20,7 +21,7 @@ let starting = false;
 export function clearMatch() {
   audio.setPaused(false);
   if (!stage) return;
-  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx, ...bulwarkFx, ...noteFx, ...waveFx, ...charmFx, ...aegisFx, ...beatFx, ...tokenFx, ...policyFx, ...domainFx, ...muteFx, ...rockFx, ...ballFx, ...landingFx, ...spearFx, ...bladeFx]) w.set(false); for (const w of [...mambaFx, ...warFx]) w.set(false, null, false, 1); if (G.match && stage.setBroken) for (let i = 0; i < 4; i++) stage.setBroken(i, false);
+  for (const o of orbFx) o.set(false); for (const s of shieldFx) s.set(false); for (const w of [...wellFx, ...boltFx, ...guardFx, ...slashFx, ...fugaFx, ...shrineFx, ...mboltFx, ...runeFx, ...chantFx, ...bulwarkFx, ...noteFx, ...waveFx, ...charmFx, ...aegisFx, ...beatFx, ...tokenFx, ...policyFx, ...domainFx, ...muteFx, ...leekFx, ...mikuBeatFx, ...mikuSonicFx, ...rockFx, ...ballFx, ...landingFx, ...spearFx, ...bladeFx]) w.set(false); for (const w of [...mambaFx, ...warFx]) w.set(false, null, false, 1); if (G.match && stage.setBroken) for (const id of new Set(G.match.world.layout.boxes.map(b => b.brk ?? -1))) if (id >= 0) stage.setBroken(id, false);
   for (const a of live.actors) { stage.scene.remove(a.root); a.dispose(); }
   for (const a of live.auras) a?.dispose();
   live.actors = []; live.auras = []; for (const l of lasers) l.set(false); live.laserSnd?.stop(0.05); live.laserSnd = null;
@@ -41,6 +42,7 @@ export async function startMatch(char, difficulty, foeId = char === 'nailong' ? 
   Object.assign(G, { mode: 'play', char, difficulty, paused: false, opt, role: opt.role || null, rule: train ? 'train' : opt.duo ? 'duo' : opt.foes || opt.chars?.length > 2 ? 'ffa' : 'duel', timers: [], jumpWas: false });
   G.me = opt.role ? opt.seat : 0; G.people = opt.role ? opt.people : [];      // people：哪些座位是真人
   const ids = opt.role ? opt.chars : opt.foes ? [char, ...opt.foes] : [char, foeId], ffa = G.rule === 'ffa', duo = G.rule === 'duo';
+  stage.setRoster?.(ids.map(id => ({ id, name: ui.charName(id), role: CHARS[id]?.role || '', color: GLOW_COL[id] || 0x28f2ff })), G.rule);
   G.train = train ? { ...train, brain: null, stat: newStat() } : null;
   const bossIdx = !opt.role && difficulty === 'shura' && (!train || train.dummy === 'fight')
     ? ids.map((_, i) => i).filter(i => i !== G.me && !(duo && DUO.teams[i] === DUO.teams[G.me])) : null;
@@ -93,7 +95,7 @@ export function setPhase(p) {
   if (G.role === 'host' && p !== PHASE.SELECT && !(p === PHASE.INTRO && s.round === 1)) online.net.send({ t: 'ph', p, round: s.round, w: m.winner, why: m.reason, score: s.score, dealt: s.dealt.map(Math.round), kills: s.kills, time: s.time });
   if (p === PHASE.INTRO) {
     m.frozen = true; paintScore();
-    if (s.round === 1) { ui.match.versus([m.fighters[G.me], ...mates(), ...foes()].map(f => ({ id: f.id, tag: tagOf(f.index) })), G.rule === 'duo'); audio.play('slam_up'); later((INTRO_TIME - 0.5) * (1 - 1 / m.fighters.length), greet); }      // 鏡頭轉到自己時才開口
+    if (s.round === 1) { ui.match.versus([m.fighters[G.me], ...mates(), ...foes()].map(f => ({ id: f.id, tag: tagOf(f.index) })), G.rule === 'duo', { map: TRAIN_MAPS.find(([k]) => k === G.map)?.[1] || '', rule: G.rule }); audio.play('slam_up'); later((INTRO_TIME - 0.5) * (1 - 1 / m.fighters.length), greet); }      // 鏡頭轉到自己時才開口
   } else if (p === PHASE.FIGHT) {
     m.frozen = false; G.pending = {};
     if (G.rule !== 'train') { audio.play('go'); later(0.45, () => ui.match.card('')); }

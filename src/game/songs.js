@@ -11,7 +11,7 @@ import { G, audio, ui } from './core.js';
 const file = (id, name, data, gain) => ({ id, name, gain, blob: data?.byteLength ? new Blob([data], { type: 'audio/mpeg' }) : null });
 const FILES = [file('ikumyo', '育苗の小曲', ikumyo, 2.1), file('gods', 'GODS', gods, 1.13), file('gojo', '五條悟の小曲', shinjuku, 1), file('oldboy', '老男孩（DJ 版）', lotus, 1), file('nikandao', '你看到的我（DJ 版）', nikandao, 1.2)].filter(s => s.blob);
 const BUILT = [{ id: 'temple', name: '內建配樂：古城', mode: 'battle' }, { id: 'neon', name: '內建配樂：新宿', mode: 'shinjuku' }, { id: 'calm', name: '內建配樂：輕音樂', mode: 'menu' }, { id: 'off', name: '關閉音樂', mode: 'off' }];
-const DEFAULT = { lotus: ['ikumyo', 'temple'], shinjuku: ['gojo', 'neon'], sand_citadel: ['oldboy', 'temple'], emerald_rift: ['gods', 'temple'], training: ['calm'] };
+const DEFAULT = { lotus: ['ikumyo', 'temple'], shinjuku: ['gojo', 'neon'], sand_citadel: ['oldboy', 'temple'], emerald_rift: ['gods', 'temple'], tokyo_dome_live: ['nikandao', 'neon'], training: ['calm'] };
 const STORE = 'lotus-songs';
 let mine = null, loaded = null, picks = {}, fresh = true;
 try { const o = JSON.parse(localStorage.getItem(STORE) || 'null'); if (o && typeof o === 'object') { picks = o; fresh = false; } } catch { /* 讀不到就用預設 */ }

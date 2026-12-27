@@ -1,6 +1,6 @@
 // 小地圖：固定方向的俯視圖。靜態地形只畫一次，之後每次只畫石門、角色與閃光彈。
 const M = 1.2;                                   // 地圖外圍留白（公尺）
-const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422', iron_warrior: '#e8b04a', melody_support: '#ff4a2e', defense_dragon: '#c3aaff', misumi_uika: '#c06aff', bin_toplaner: '#38d8ff', lao_da: '#a45cff', theshy_top: '#ff4a58' };
+const COL = { nailong: '#ffc21f', kangshen: '#ff4456', jiyue: '#38d6c0', niko: '#4ccf6a', faker: '#ffb52e', slash_fighter: '#ff1e3c', donk: '#dfe8f8', arcane_mage: '#ff4422', iron_warrior: '#e8b04a', melody_support: '#ff4a2e', defense_dragon: '#c3aaff', misumi_uika: '#c06aff', bin_toplaner: '#38d8ff', hatsune_miku: '#39c5bb', lao_da: '#a45cff', theshy_top: '#ff4a58' };
 
 // 配色：地面、高處、矮牆、牆、可破壞掩體、外框線
 const PAL = {
@@ -39,7 +39,13 @@ export function createMinimap(layout, parent) {
     for (const q of of('parapet', 'low', 'rail')) rect(q, P[2], 0.5);
     for (const q of of('wall', 'rubble', 'doorframe', 'car', 'concrete', 'vending', 'metal')) { rect(q, P[3], 0.5); line(q); }
     for (const q of of('gate')) rect({ ...q, sx: Math.max(q.sx, 0.5) }, '#9a6334');
-    for (const c of layout.cylinders) { s.beginPath(); s.arc(X(c.x), Z(c.z), Math.max(c.kind === 'lamp' ? 1 : 2, c.r * k), 0, 7); s.fillStyle = c.kind === 'altar' ? '#c2542c' : P[3]; s.fill(); if (P[5]) { s.strokeStyle = P[5]; s.lineWidth = Math.max(1, w / 260); s.stroke(); } }
+    for (const c of layout.cylinders) { s.beginPath(); s.arc(X(c.x), Z(c.z), Math.max(c.kind === 'lamp' ? 1 : 2, c.r * k), 0, 7); s.fillStyle = c.kind === 'altar' ? '#c2542c' : c.kind === 'stage' ? P[1] : P[3]; s.fill(); if (P[5]) { s.strokeStyle = P[5]; s.lineWidth = Math.max(1, w / 260); s.stroke(); } }
+    if (layout.pads?.length) for (const p of layout.pads) {
+      s.beginPath(); s.arc(X(p.x), Z(p.z), Math.max(3, p.r * k), 0, 7);
+      s.strokeStyle = '#2ef6ff'; s.lineWidth = Math.max(1.5, w / 120); s.stroke();
+      s.beginPath(); s.arc(X(p.x), Z(p.z), Math.max(1.6, p.r * 0.42 * k), 0, 7);
+      s.fillStyle = '#ffd452'; s.fill();
+    }
   }
 
   // 可破壞掩體會消失，所以即時畫

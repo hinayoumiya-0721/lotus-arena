@@ -6,13 +6,14 @@ import { G, menuPool, gltfs, ui, live, input, audio, camera, lerp } from './core
 import { stage, useMap } from './maps.js';
 import { mapKey, ensureGlb } from './assets.js';
 import { clearMatch, setPhase } from './match.js';
+import { CHARS } from '../ui/content.js';
 
 // ---------------------------------------------------------------- 選角
 // 選角時只顯示正在選的那一位，站在畫面正中央
 export let menuActors = [], menuSeq = 0;
-export const MENU = { lotus: { x: -13.6, z: 0 }, shinjuku: { x: -3, z: 0 }, sand_citadel: { x: -5.4, z: 7.5 }, emerald_rift: { x: -4.1, z: 1.3, y: 0.4 }, training: { x: 1, z: 0 } };
+export const MENU = { lotus: { x: -13.6, z: 0 }, shinjuku: { x: -3, z: 0 }, sand_citadel: { x: -5.4, z: 7.5 }, emerald_rift: { x: -4.1, z: 1.3, y: 0.4 }, tokyo_dome_live: { x: 0, z: 0, y: 1.6 }, training: { x: 1, z: 0 } };
 // 角色腳下的光環與身後的柔光：顏色跟著角色換，讓主角從背景跳出來
-const GLOW_COL = { nailong: 0xffc21f, kangshen: 0xff2d44, jiyue: 0x0088ff, niko: 0x55d873, faker: 0xffa62e, slash_fighter: 0xff1e3c, donk: 0xdfe9ff, arcane_mage: 0xff4422, iron_warrior: 0x38e0d0, melody_support: 0xffc23d, defense_dragon: 0xb79aff, misumi_uika: 0xb05cff, bin_toplaner: 0x38d8ff, lao_da: 0x9a4dff, theshy_top: 0xff2a3c };
+export const GLOW_COL = { nailong: 0xffc21f, kangshen: 0xff2d44, jiyue: 0x0088ff, niko: 0x55d873, faker: 0xffa62e, slash_fighter: 0xff1e3c, donk: 0xdfe9ff, arcane_mage: 0xff4422, iron_warrior: 0x38e0d0, melody_support: 0xffc23d, defense_dragon: 0xb79aff, misumi_uika: 0xb05cff, bin_toplaner: 0x38d8ff, hatsune_miku: 0x39c5bb, lao_da: 0x9a4dff, theshy_top: 0xff2a3c };
 export const menuGlow = (() => {
   const col = { value: new THREE.Color() }, k = { value: 0 }, t = { value: 0 }, grp = new THREE.Group(); grp.visible = false;
   const mk = (geo, frag) => new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, uniforms: { col, k, t },
@@ -29,11 +30,15 @@ export const menuGlow = (() => {
   } };
 })();
 export const still = { vel: { x: 0, y: 0, z: 0 }, state: 'normal', onGround: true, scoped: false, pitch: 0, air: 0, pos: { x: 0, y: 0, z: 0 } };
+function syncMenuLed(char, foe) {
+  stage?.setRoster?.([char, foe].filter(Boolean).map(cid => ({ id: cid, name: ui.charName(cid), role: CHARS[cid]?.role || '', color: GLOW_COL[cid] || 0x28f2ff })), 'duel');
+}
 function applyMenuActor(id, m) {
   if (id !== menuActors[0]?.id) G.menuPick = 0;
   for (const a of menuActors) a.root.visible = false;
   useMap(m);
   const a = menuPool[id] ??= new Actor(gltfs[id], id); a.root.visible = true; stage.scene.add(a.root); menuActors = [a];
+  syncMenuLed(G.char, G.foe);
 }
 export function menuPose({ char, foe, map: m, show }) {
   const id = show || char, mk = mapKey(m), seq = ++menuSeq;

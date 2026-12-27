@@ -7,6 +7,7 @@ import layout from '../layout.json';
 import layoutShinjuku from '../layout-shinjuku.json';
 import layoutSand from '../layout-sand.json';
 import layoutRift from '../layout-rift.json';
+import layoutDome from '../layout-dome.json';
 import { TRAINING_LAYOUT } from '../training.js';
 import { emptyIntent } from '../sim.js';
 import { newInput } from '../netplay.js';
@@ -30,7 +31,7 @@ export const audio = createAudio();
 export const G = { mode: 'loading', phase: PHASE.SELECT, phaseT: 0, rule: 'duel', role: null, people: [], series: null, brains: [], spots: [], match: null, me: 0, char: 'nailong', difficulty: 'normal', view: 'fp', blend: 0, yaw: 0, pitch: 0, acc: 0, timeScale: 1, hitstop: 0, paused: false, ended: false, fov: 75, dip: 0, dipV: 0, roll: 0, walk: 0, kick: 0, pending: {}, look: { x: 0, y: 0 }, freeCam: null };
 export const gltfs = {};
 export const EDGES = ['primaryPressed', 'primaryReleased', 'secondaryPressed', 'shiftPressed', 'ePressed', 'fPressed', 'gPressed', 'rPressed', 'swapPressed', 'slot'];
-export const LAYOUTS = { lotus: layout, shinjuku: layoutShinjuku, sand_citadel: layoutSand, emerald_rift: layoutRift, training: TRAINING_LAYOUT }, fields = {}, vms = {}, menuPool = {};
+export const LAYOUTS = { lotus: layout, shinjuku: layoutShinjuku, sand_citadel: layoutSand, emerald_rift: layoutRift, tokyo_dome_live: layoutDome, training: TRAINING_LAYOUT }, fields = {}, vms = {}, menuPool = {};
 export const nadeMeshes = new Map();
 export const intents = [0, 1, 2, 3].map(emptyIntent);
 export const me = () => G.match.fighters[G.me], foe = () => G.match.other(me()), others = () => G.match.fighters.filter(f => f.index !== G.me),
