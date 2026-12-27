@@ -32,7 +32,7 @@ public static class TachieCutout {
         return min >= 205 && (max - min) <= 26;
     }
 
-    public static int[] Process(string srcPath, string dstPngPath, int padPercent) {
+    public static int[] Process(string srcPath, string dstPngPath, int padPercent, bool holes) {
         using (Bitmap orig = new Bitmap(srcPath)) {
             int w = orig.Width, h = orig.Height;
             Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
@@ -72,6 +72,42 @@ public static class TachieCutout {
                 if (x < w - 1) push(x + 1, y);
                 if (y > 0) push(x, y - 1);
                 if (y < h - 1) push(x, y + 1);
+            }
+
+            // Enclosed background (between arms, weapons, hair): large pure-white regions; skipped for defense_dragon, whose armor is pure white
+            byte[] seen = new byte[total];
+            for (int s = 0; holes && s < total; s++) {
+                if (isBg[s] != 0 || seen[s] != 0) continue;
+                int head = 0, tail = 0;
+                Action<int> add = (i) => {
+                    if (isBg[i] != 0 || seen[i] != 0) return;
+                    int p = (i / w) * stride + (i % w) * 4;
+                    int mx = Math.Max(buf[p], Math.Max(buf[p + 1], buf[p + 2])), mn = Math.Min(buf[p], Math.Min(buf[p + 1], buf[p + 2]));
+                    if (mn < 249 || mx - mn > 10) return;
+                    seen[i] = 1; queue[tail++] = i;
+                };
+                add(s);
+                while (head < tail) {
+                    int i = queue[head++], x = i % w;
+                    if (x > 0) add(i - 1); if (x < w - 1) add(i + 1);
+                    if (i >= w) add(i - w); if (i < total - w) add(i + w);
+                }
+                if (tail < 240) continue;
+                for (int k = 0; k < tail; k++) isBg[queue[k]] = 1;
+                // Grow up to 10 px into the near-white JPEG noise along the edge
+                int from = 0;
+                for (int step = 0; step < 10; step++) {
+                    int end = tail;
+                    for (; from < end; from++) {
+                        int i = queue[from];
+                        foreach (int j in new int[] { i - 1, i + 1, i - w, i + w }) {
+                            if (j < 0 || j >= total || isBg[j] != 0) continue;
+                            int p = (j / w) * stride + (j % w) * 4;
+                            if (Math.Min(buf[p], Math.Min(buf[p + 1], buf[p + 2])) < 222) continue;
+                            isBg[j] = 1; queue[tail++] = j;
+                        }
+                    }
+                }
             }
 
             // Clear background pixels & track 1-ring boundary candidates
@@ -179,7 +215,7 @@ $ids = @(
   'jiyue', 'misumi_uika', 'bin_toplaner', 'hatsune_miku',
   'nailong', 'kangshen', 'niko', 'faker',
   'slash_fighter', 'donk', 'arcane_mage', 'iron_warrior',
-  'melody_support', 'defense_dragon'
+  'melody_support', 'defense_dragon', 'lao_da', 'theshy_top'
 )
 
 $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
@@ -198,7 +234,7 @@ foreach ($id in $ids) {
   if (-not (Test-Path $src)) { throw "Missing source: $src" }
   $png = Join-Path $TmpDir "$id.png"
   $webp = Join-Path $OutDir "splash-$id.webp"
-  $res = [TachieCutout]::Process($src, $png, 3)
+  $res = [TachieCutout]::Process($src, $png, 3, ($id -ne 'defense_dragon'))
   & $ffmpeg -y -hide_banner -loglevel error -i $png -vf "scale=-1:${TargetHeight}:flags=lanczos" -c:v libwebp -quality 86 -pix_fmt yuva420p $webp
   if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed for $id" }
   $sz = (Get-Item $webp).Length
