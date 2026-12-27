@@ -18,13 +18,40 @@ export const kbd = (k) => `<kbd data-k="${k}">${keyName(k)}</kbd>`;
 export const kbds = (keys) => `<span class="keys">${keys.map(kbd).join('')}</span>`;
 
 // 地圖橫幅：遊戲場景的實拍縮圖
-export const MAP_ART = Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, sand_citadel: shotSand, emerald_rift: shotRift, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`]));
+const domeThumb = `<svg class="i" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="dmBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a32"/><stop offset=".55" stop-color="#0b0f22"/><stop offset="1" stop-color="#090c18"/></linearGradient>
+    <linearGradient id="dmRf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dce4f5"/><stop offset="1" stop-color="#69758f"/></linearGradient>
+    <linearGradient id="dmSc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#28f2ff"/><stop offset=".5" stop-color="#7c4dff"/><stop offset="1" stop-color="#ff3eb5"/></linearGradient>
+    <linearGradient id="dmBm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#28f2ff" stop-opacity=".95"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="240" height="120" fill="url(#dmBg)"/>
+  <path d="M0 0h240v28Q120 4 0 28Z" fill="url(#dmRf)"/>
+  <g stroke="#39445c" stroke-width="1" opacity=".7"><path d="M0 24 34 0M36 22 72 0M76 18 112 0M116 16 152 0M156 18 192 0M196 22 232 0"/><path d="M240 24 206 0M204 22 168 0M164 18 128 0M124 16 88 0M84 18 48 0M44 22 8 0"/></g>
+  <polygon points="40,14 20,76 62,76" fill="#28f2ff" opacity=".22"/><polygon points="88,12 58,82 106,82" fill="#a855ff" opacity=".22"/>
+  <polygon points="152,12 134,82 182,82" fill="#ffd24a" opacity=".2"/><polygon points="200,14 178,76 220,76" fill="#ff3eb5" opacity=".22"/>
+  <g fill="#28f2ff"><circle cx="14" cy="48" r="2"/><circle cx="24" cy="54" r="1.8"/><circle cx="216" cy="52" r="2"/><circle cx="228" cy="46" r="1.8"/><circle cx="32" cy="64" r="2"/><circle cx="204" cy="66" r="2"/></g>
+  <g fill="#ff3eb5"><circle cx="18" cy="58" r="1.8"/><circle cx="28" cy="46" r="1.8"/><circle cx="208" cy="58" r="1.8"/><circle cx="222" cy="60" r="1.8"/></g>
+  <g fill="#ffd24a"><circle cx="10" cy="60" r="1.7"/><circle cx="38" cy="52" r="1.7"/><circle cx="198" cy="48" r="1.7"/><circle cx="232" cy="56" r="1.7"/></g>
+  <rect x="74" y="34" width="92" height="36" rx="2" fill="#090c1c" stroke="#28f2ff" stroke-width="1.6"/>
+  <rect x="78" y="38" width="84" height="28" fill="url(#dmSc)" opacity=".45"/>
+  <text x="120" y="54" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" font-family="Arial,sans-serif">LIVE</text>
+  <g fill="#1c2233" stroke="#28f2ff" stroke-width="1"><rect x="64" y="70" width="112" height="10"/><rect x="108" y="80" width="24" height="20"/><rect x="52" y="86" width="136" height="9" stroke="#e848ff"/></g>
+  <ellipse cx="120" cy="91" rx="22" ry="8" fill="#252c40" stroke="#28f2ff" stroke-width="1.4"/>
+  <ellipse cx="64" cy="90.5" rx="11" ry="4.5" fill="#252c40" stroke="#ffd24a" stroke-width="1.2"/>
+  <ellipse cx="176" cy="90.5" rx="11" ry="4.5" fill="#252c40" stroke="#ffd24a" stroke-width="1.2"/>
+  <rect x="107" y="65" width="26" height="26" fill="url(#dmBm)" opacity=".65"/>
+  <rect x="57" y="70" width="14" height="20" fill="url(#dmBm)" opacity=".55"/>
+  <rect x="169" y="70" width="14" height="20" fill="url(#dmBm)" opacity=".55"/>
+  <g opacity=".85"><circle cx="24" cy="96" r="2" fill="#28f2ff"/><circle cx="38" cy="106" r="2" fill="#ff3eb5"/><circle cx="96" cy="110" r="2" fill="#ffd24a"/><circle cx="144" cy="108" r="2" fill="#28f2ff"/><circle cx="200" cy="106" r="2" fill="#a855ff"/><circle cx="218" cy="96" r="2" fill="#ffd24a"/></g>
+</svg>`;
+export const MAP_ART = { ...Object.fromEntries(Object.entries({ lotus: shotLotus, shinjuku: shotShinjuku, sand_citadel: shotSand, emerald_rift: shotRift, training: shotTraining }).map(([k, u]) => [k, `<img class="i" alt="" src="${u}">`])), tokyo_dome_live: domeThumb };
 export const SIDES = [['char', '你'], ['foe', '電腦'], ['f1', '電腦'], ['f2', '電腦']];   // f1、f2 只用在大亂鬥與 2v2；2v2 時 f2 是隊友
 
 const barHTML = (who) => `<div class="fighter ${who}"><div class="face"></div>
   <div class="info"><div class="line"><strong class="name"></strong><span class="tag"></span><span class="hpn"><b>0</b><i>/ 0</i></span></div>
   <div class="bar"><div class="trail"></div><div class="fill"></div><div class="seg"></div></div>
-  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st hide">草叢隱身</span><span class="st lost">不見蹤影</span><span class="st chant">詠唱中</span><span class="st guard">舉盾</span><span class="st rage">全盛姿態</span><span class="st encore">返場就緒</span><span class="st aegis">巨星護盾</span><span class="st charm">魅惑</span><span class="st refuse">拒答盾</span><span class="st think">Thinking...</span><span class="st muted">已達使用上限</span><span class="st exhausted">魔力耗盡⋯⋯</span><span class="st dust">夢塵</span><span class="st sleep">昏睡 Zzz</span><span class="st uboost">蹲滑加速</span><span class="st binspin">反擊風暴</span><span class="st binsun">世一上強化</span></div></div></div>`;
+  <div class="states"><span class="st aim">瞄準中</span><span class="st buff">增傷</span><span class="st blinded">致盲</span><span class="st shield">護盾</span><span class="st slow">減速</span><span class="st steady">精準</span><span class="st frenzy">狂熱</span><span class="st safe">復活保護</span><span class="st hide">草叢隱身</span><span class="st lost">不見蹤影</span><span class="st chant">詠唱中</span><span class="st guard">舉盾</span><span class="st rage">全盛姿態</span><span class="st encore">返場就緒</span><span class="st aegis">巨星護盾</span><span class="st charm">魅惑</span><span class="st refuse">拒答盾</span><span class="st think">Thinking...</span><span class="st muted">已達使用上限</span><span class="st exhausted">魔力耗盡⋯⋯</span><span class="st dust">夢塵</span><span class="st sleep">昏睡 Zzz</span><span class="st uboost">蹲滑加速</span><span class="st binspin">反擊風暴</span><span class="st binsun">世一上強化</span><span class="st mikuhop">音階高跳</span><span class="st mikurhy">節奏加速</span></div></div></div>`;
 
 export const TEMPLATE = `
 <div class="hud" aria-hidden="true">

@@ -18,6 +18,7 @@ const SHOT = {
   arcane_mage: [1.46, 0.64, 0.18, '#b82a2a', '#1c0810', 0xff9a52],
   misumi_uika: [1.46, 0.62, -0.22, '#6d44b8', '#181028', 0xe2b8ff],
   bin_toplaner: [1.62, 0.56, 0.2, '#226c8c', '#0b1922', 0xffe08a],
+  hatsune_miku: [1.48, 0.62, 0.2, '#1fa6a0', '#0a1f24', 0x7ef7ee],
 };
 // 武器：[網格名稱, 轉正角度, 輸出寬高比]
 const GUN = { sniper: ['K_Gun', 0], pistol: ['K_Pistol', 0], flash: ['K_Flash', 2], ak: ['N_AK', 0], deagle: ['N_Deagle', 1], spray: ['D_AK', 0], pop: ['D_Flash', 2] };
@@ -75,4 +76,69 @@ export function renderGun(renderer, gltf, key) {
   for (let i = 0; i < q.length; i += 4) { const v = Math.max(q[i], q[i + 1], q[i + 2]); q[i] = q[i + 1] = q[i + 2] = Math.min(255, 70 + v * 0.8); q[i + 3] = Math.min(255, v * 3); }
   g.putImageData(im, 0, 0); for (const t of mats) t.dispose();
   return { url: cv.toDataURL('image/png'), ratio: cv.width / cv.height };
+}
+
+// 3:4 電競棚拍立繪取景：[看向高度, 畫面涵蓋高度, 鏡頭水平角, 主題色, 輪廓光]
+const SPLASH_SHOT = {
+  hatsune_miku: [1.12, 1.38, 0.24, '#39c5bb', 0x4ef6ea],
+  misumi_uika: [1.14, 1.42, -0.26, '#b05cff', 0xd68cff],
+  bin_toplaner: [1.22, 1.52, 0.22, '#38d8ff', 0xffd24a],
+};
+// 3:4 電競棚拍全身半身立繪（保留手持武器與舞台光束，供尚未生成 Nano Banana 立繪或自訂 Mod 角色使用）
+export function renderSplash(renderer, gltf, id) {
+  const SW = 480, SH = 640;
+  const fallback = SHOT[id];
+  const [y, span, ang, theme, rimC] = SPLASH_SHOT[id] || [1.2, 1.48, 0.22, fallback?.[3] || '#38d8ff', fallback?.[5] || 0x88d8ff];
+  const scene = new THREE.Scene(), a = new Actor(gltf, id);
+  for (let i = 0; i < 24; i++) a.update(1 / 30, pose, 0, 0, 0, 0, { select: true });
+  for (const m of a.meshes) m.castShadow = m.receiveShadow = false;
+  scene.add(a.root);
+
+  // 深邃暗場電競舞台背景＋主題聚光燈與斜切能量線
+  const bg = document.createElement('canvas'); bg.width = SW; bg.height = SH;
+  const g = bg.getContext('2d');
+  const base = g.createLinearGradient(0, 0, 0, SH);
+  base.addColorStop(0, '#070a15'); base.addColorStop(0.55, '#0b1022'); base.addColorStop(1, '#090c18');
+  g.fillStyle = base; g.fillRect(0, 0, SW, SH);
+  const rad = g.createRadialGradient(SW * 0.5, SH * 0.44, 18, SW * 0.5, SH * 0.44, 340);
+  rad.addColorStop(0, theme + '88'); rad.addColorStop(0.5, theme + '26'); rad.addColorStop(1, 'rgba(9,12,24,0)');
+  g.fillStyle = rad; g.fillRect(0, 0, SW, SH);
+  // 頂部兩道舞台聚光
+  for (const [x0, x1] of [[SW * 0.14, SW * 0.42], [SW * 0.86, SW * 0.58]]) {
+    const beam = g.createLinearGradient(x0, 0, x1, SH * 0.85);
+    beam.addColorStop(0, 'rgba(255,255,255,0.20)'); beam.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = beam;
+    g.beginPath(); g.moveTo(x0 - 30, 0); g.lineTo(x0 + 30, 0); g.lineTo(x1 + 120, SH); g.lineTo(x1 - 120, SH); g.closePath(); g.fill();
+  }
+  // 斜切速度光線與火花
+  g.save();
+  g.strokeStyle = theme;
+  for (let i = 0; i < 6; i++) {
+    g.globalAlpha = 0.22 + (i % 3) * 0.12;
+    g.lineWidth = 2 + (i % 2) * 3;
+    const yy = 120 + i * 78;
+    g.beginPath(); g.moveTo(-40, yy + 90); g.lineTo(SW + 40, yy - 70); g.stroke();
+  }
+  g.globalAlpha = 0.55; g.fillStyle = '#fff';
+  for (let i = 0; i < 24; i++) {
+    const sx = ((i * 97 + 41) % SW), sy = ((i * 149 + 63) % SH), sr = 1.2 + (i % 3) * 1.1;
+    g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+
+  const tex = new THREE.CanvasTexture(bg); tex.colorSpace = THREE.SRGBColorSpace; scene.background = tex;
+  const light = (c, k, x, ly, z) => { const l = new THREE.DirectionalLight(c, k); l.position.set(x, ly, z); scene.add(l); };
+  scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x2a1d3a, 1.35));
+  const s = Math.sign(ang) || 1;
+  light(0xfff3e0, 3.2, 2.0 * s, 2.8, 3.6);
+  light(rimC, 4.4, -3.2 * s, 2.4, -2.0);
+  light(rimC, 2.4, 3.0 * s, 1.6, -2.6);
+
+  const cam = new THREE.PerspectiveCamera(24, SW / SH, 0.1, 20);
+  const d = span / 2 / Math.tan(12 * Math.PI / 180);
+  cam.position.set(Math.sin(ang) * d, y + 0.08, Math.cos(ang) * d);
+  cam.lookAt(0, y, 0);
+  const cv = shoot(renderer, scene, cam, SW, SH);
+  a.dispose(); tex.dispose();
+  return cv.toDataURL('image/webp', 0.86);
 }

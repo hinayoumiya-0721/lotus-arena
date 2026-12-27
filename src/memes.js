@@ -37,6 +37,8 @@ export const MEMES = [
   ['risingsun', 'bin_toplaner', '太陽升起', '致盲對手後 3 秒內將其擊倒', '當太陽升起，就把昨天忘掉！！'],
   ['dong3', 'bin_toplaner', '咚！咚！咚！', '累計觸發 3 次路燈第三下「咚！」爆發', '世一上的路燈，第三下特別響。', 3],
   ['tianshen', 'bin_toplaner', '天神下凡', '4 人大亂鬥零陣亡拿下 3 擊殺（1 穿 3）', '這波天神下凡，一穿三直接接管比賽！'],
+  ['leekspin', 'hatsune_miku', '世界第一的甩蔥', '累計觸發 3 次「世界第一的節奏」加速', '轉蔥轉到世界第一，這個節拍誰擋得住！', 3],
+  ['disappear', 'hatsune_miku', '初音未來的消失', '用超高速電子音浪擊倒對手', '最高速的別離之歌，貫穿全場！'],
 ].map(([id, char, name, desc, note, goal = 1]) => ({ id, char, name, desc, note, goal }));
 
 const has = (o, k) => Object.hasOwn(o, k);
@@ -50,7 +52,7 @@ export function createMemeWatch(c, add, set) {
     if (!k || x.t - k.t > 0.5) return;      // 以下都要是這一下打倒的
     hit('ryu', him === 'faker' && x.hp <= 25); hit('purple', k.kind === 'beam'); hit('cut', him === 'jiyue' && c.map === 'shinjuku' && (k.kind === 'slash' || k.kind === 'cleave')); hit('fuga', k.kind === 'fuga');
     if (k.kind === 'shot') { hit('jumpshot', x.air); hit('mid', c.map === 'sand_citadel' && k.part === 'head'); hit('wallbang', k.through); }
-    hit('nostop', x.t - slide <= 0.45); hit('yell', x.t - roar <= 6); hit('sit', k.kind === 'slam'); hit('boom', k.kind === 'meteor'); hit('allout', x.rage); hit('nap', x.t - (slept[foe] ?? -99) <= 4); hit('risingsun', x.t - (blinded[foe] ?? -99) <= 3);
+    hit('nostop', x.t - slide <= 0.45); hit('yell', x.t - roar <= 6); hit('sit', k.kind === 'slam'); hit('boom', k.kind === 'meteor'); hit('allout', x.rage); hit('nap', x.t - (slept[foe] ?? -99) <= 4); hit('risingsun', x.t - (blinded[foe] ?? -99) <= 3); hit('disappear', k.kind === 'sonic');
   };
   return {
     // x：{ t 秒數, hp, air, rage, back }，事件當下自己的狀態；back 只在沙鷹開槍時有意義
@@ -73,6 +75,7 @@ export function createMemeWatch(c, add, set) {
         case 'sleep': if (toFoe) slept[e.f] = x.t; break;
         case 'blinded': if (toFoe && e.gold) blinded[e.f] = x.t; break;
         case 'binBonk': if (own) hit('dong3'); break;
+        case 'mikuRhythm': if (own) hit('leekspin'); break;
       }
     },
     roundEnd(win, first) { if (first) led = win; spent = roar = slide = -99; blink = null; died = false; streak = 0; for (const o of [last, slept, charmed, blinded]) for (const k in o) if (has(o, k)) delete o[k]; },

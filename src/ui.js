@@ -12,6 +12,7 @@ import { DIALOGUE_BANK, EGGS, isAndy, isLoud, holdMs } from './ui/dialogue.js';
 import { getLang, setLang, onLang } from './i18n.js';
 import { idb, clamp01, fmtClock } from './ui/util.js';
 import { SKIN, ICONS, HP_ICON, GUNS, ART_DEFS, ART, KIND_SKILL } from './ui/icons.js';
+import { SPLASH } from './splash.js';
 export { icon } from './ui/icons.js';
 export { CHARS, CHAR_IDS, MAPS } from './ui/content.js';
 
@@ -260,7 +261,7 @@ export function createUI(rootEl, handlers = {}) {
         b.classList.toggle('on', k === side || !!L);
         $('b', b).textContent = p.name;
         const f = $('.fc', b);
-        f.innerHTML = p.face; b.setAttribute('aria-label', `${tag}：${p.name}${L ? '' : '，點選更換'}`);
+        f.innerHTML = pid ? splashOf(pid) : ''; b.setAttribute('aria-label', `${tag}：${p.name}${L ? '' : '，點選更換'}`);
         b.setAttribute('aria-selected', k === side); b.tabIndex = k === side ? 0 : -1;
       }
     }
@@ -471,13 +472,13 @@ export function createUI(rootEl, handlers = {}) {
       K = { hp: $('.cs-hp b', skinEl), hpBox: $('.cs-hp', skinEl), hpBar: $('.cs-hp i', skinEl), am: $('.cs-am b', skinEl), amBox: $('.cs-am', skinEl), mag: $('.cs-am span', skinEl), amBar: $('.cs-am i', skinEl), dmg: $('.cs-dmg b', skinEl), place: $('.cs-place', skinEl), guns: { sniper: $('.v-primary', skinEl), ak: $('.v-primary', skinEl), pistol: $('.v-pistol', skinEl), deagle: $('.v-e', skinEl) } };
       F.me.el2 = $('.cs-mid', skinEl);
     } else {
-      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', iw = meChar === 'iron_warrior', ms = meChar === 'melody_support', gd = meChar === 'defense_dragon', ui_ = meChar === 'misumi_uika', bn_ = meChar === 'bin_toplaner', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am || iw || ms || gd || ui_ || bn_) ? [] : ['pas'];
-      const labels = bn_ ? [['路燈', 'atk'], ['剪刀', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ui_ ? [['外圈', 'atk'], ['內圈', 'crit'], ['移速', 'spd'], ['層數', 'reg']] : gd ? [['吐字', 'atk'], ['甩尾', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ms ? [['音律', 'atk'], ['和弦', 'crit'], ['移速', 'spd'], ['護罩', 'reg']] : iw ? [['重擊', 'atk'], ['震波', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
+      const fk = meChar === 'faker', sl = meChar === 'slash_fighter', am = meChar === 'arcane_mage', iw = meChar === 'iron_warrior', ms = meChar === 'melody_support', gd = meChar === 'defense_dragon', ui_ = meChar === 'misumi_uika', bn_ = meChar === 'bin_toplaner', mk_ = meChar === 'hatsune_miku', ab = c.slots.filter((s) => s.slot !== 'jump').map((s) => s.slot), sk = (i) => c.skills[i], pas = (fk || sl || am || iw || ms || gd || ui_ || bn_ || mk_) ? [] : ['pas'];
+      const labels = mk_ ? [['甩蔥', 'atk'], ['音浪', 'crit'], ['移速', 'spd'], ['節奏', 'reg']] : bn_ ? [['路燈', 'atk'], ['剪刀', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ui_ ? [['外圈', 'atk'], ['內圈', 'crit'], ['移速', 'spd'], ['層數', 'reg']] : gd ? [['吐字', 'atk'], ['甩尾', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : ms ? [['音律', 'atk'], ['和弦', 'crit'], ['移速', 'spd'], ['護罩', 'reg']] : iw ? [['重擊', 'atk'], ['震波', 'crit'], ['移速', 'spd'], ['減傷', 'reg']] : am ? [['魔彈', 'atk'], ['爆裂', 'crit'], ['移速', 'spd'], ['詠唱', 'reg']] : sl ? [['斬擊', 'atk'], ['連斬', 'crit'], ['移速', 'spd'], ['爆破', 'reg']] : [[fk ? '脈衝' : '體術', 'atk'], [fk ? '爆頭' : '臨界', 'crit'], ['移速', 'spd'], [fk ? '推力' : '回復', 'reg']];
       skinEl.innerHTML = `${ART_DEFS}<div class="lo">${STATES}<div class="lo-stats">${labels.map(([n, k]) => `<span>${n}</span><b class="q-${k}"></b>`).join('')}</div>
         <div class="lo-face">${c.face}</div>
         <div class="lo-main"><div class="lo-ab">${pas.map(() => `<div class="ab pas v-pas" >${ART[sk(4).icon]}${BOX}</div>`).join('')}${ab.map((k) => `<div class="ab v-${k}${k === 'e' ? ' ult' : ''}">${ART[by[k].icon]}${BOX}${kbd(by[k].keys[0])}<span class="sn">${esc(by[k].name.replace(/(\S)\s+[\x20-\x7e]+$/, "$1").replace(/(\S)《.+》$/, "$1"))}</span></div>`).join('')}</div>
-          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${bn_ ? '宗師之威 0/3' : ui_ ? '焦躁舞步 0 層' : gd ? '上下文' : ms ? '天王返場' : iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
-        <div class="lo-items"><div class="ab v-pun">${bn_ ? ART.lamp : ui_ ? ART.guitar : gd ? ART.token : ms ? ART.note : iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
+          <div class="lb hpb"><s></s><i></i><q></q><b></b><em></em></div><div class="lb rhy"><i></i><u></u><b>${mk_ ? '節奏 0/4' : bn_ ? '宗師之威 0/3' : ui_ ? '焦躁舞步 0 層' : gd ? '上下文' : ms ? '天王返場' : iw ? '開闢蓄力' : am ? '魔力蓄能' : sl ? '瞬步・捌' : fk ? '極限閃現' : '黑閃節奏'}</b></div><div class="chain"><b></b><span></span><i></i></div></div>
+        <div class="lo-items"><div class="ab v-pun">${mk_ ? ART.leek : bn_ ? ART.lamp : ui_ ? ART.guitar : gd ? ART.token : ms ? ART.note : iw ? ART.smash : am ? ART.mbolt : sl ? ART.dismantle : fk ? ART.arc : ART.critical}${BOX}${kbd('左鍵')}</div><div class="ab">${ART.jump}${kbd('空白')}</div></div></div>`;
       for (const k of [...ab, ...pas, 'pun']) skinViews[k] = mkView($(`.v-${k}`, skinEl));
       K = { atk: $('.q-atk', skinEl), crit: $('.q-crit', skinEl), spd: $('.q-spd', skinEl), reg: $('.q-reg', skinEl), hpBar: $('.hpb i', skinEl), hpLag: $('.hpb s', skinEl), hp: $('.hpb b', skinEl), hpr: $('.hpb em', skinEl), hpBox: $('.hpb', skinEl), rhy: $('.rhy', skinEl), chain: $('.chain', skinEl), chainN: $('.chain b', skinEl), chainX: $('.chain span', skinEl), chainBar: $('.chain i', skinEl), rhyBar: $('.rhy i', skinEl), zone: $('.rhy u', skinEl), pun: $('.v-pun', skinEl) };
       F.me.el2 = $('.lo', skinEl);
@@ -499,6 +500,19 @@ export function createUI(rootEl, handlers = {}) {
       put('arm', me.weapon, (v) => { for (const g of new Set(Object.values(K.guns))) g?.classList.toggle('held', g === K.guns[v]); });
       put('dmg', Math.round(me.dealt || 0), (v) => { K.dmg.textContent = v; });
       put('map', s.map, (v) => { K.place.textContent = TRAIN_MAPS.find(([m]) => m === v)?.[1] || ''; });
+    } else if (me.def.leek) {      // 初音未來：節奏條顯示世界第一的節奏 0/4 與音浪狀態
+      const d = me.def, bt = me.mikuBeat || 0, rh = me.mikuRhythm || 0, amp = me.mikuAmp > 0, sonic = me.state === 'sonic';
+      put('atk', d.leek.damage, (v) => { K.atk.textContent = v; });
+      put('crit', `${d.sonic.damage}/段`, (v) => { K.crit.textContent = v; });
+      put('spd', me.speed.toFixed(1), (v) => { K.spd.textContent = v; });
+      put('slow', me.slow > 0 || me.state === 'stun', (v) => K.spd.classList.toggle('few', v));
+      put('reg', amp ? '強化!' : `${bt}/${d.rhythm.hits}`, (v) => { K.reg.textContent = v; });
+      put('hp', `${hp} / ${mx}`, (v) => { K.hp.textContent = v; });
+      put('zone', 1, () => { K.zone.style.display = 'none'; });
+      put('rhyT', sonic ? '超高速音浪中' : rh > 0 ? `世界第一節奏 ${rh.toFixed(1)}s` : amp ? '下擊強化！' : `節奏 ${bt}/${d.rhythm.hits}`, (v) => { $('b', K.rhy).textContent = v; });
+      put('rhy', Math.round(clamp01(sonic ? 1 - (me.t || 0) / d.sonic.dur : rh > 0 ? rh / d.rhythm.dur : bt / d.rhythm.hits) * 100), (v) => { K.rhyBar.style.transform = `scaleX(${v / 100})`; });
+      put('hot', sonic || rh > 0 || amp, (v) => K.rhy.classList.toggle('hot', v));
+      paintCd(skinViews.pun, me.cd.primary || 0, me.cdMax?.primary || 1);
     } else if (me.def.bristle) {      // Bin（世一上）：節奏條顯示宗師之威 0/3、反擊風暴或世一上強化
       const d = me.def, hits = me.binHits || 0, sun = me.sun > 0, spin = me.state === 'spin';
       put('atk', d.lamp.damage, (v) => { K.atk.textContent = v; });
@@ -678,6 +692,8 @@ export function createUI(rootEl, handlers = {}) {
     flag('uboost', d.uBoost > 0);
     flag('binspin', d.state === 'spin' || d.state === 'leap');
     flag('binsun', d.state === 'sun' || d.sun > 0);
+    flag('mikuhop', d.mikuHop > 0);
+    flag('mikurhy', d.mikuRhythm > 0 || d.mikuAmp > 0);
     if (f === F.me) {
       if ((d.state === 'spin' || d.state === 'leap') !== !!f._hSpin) { f._hSpin = d.state === 'spin' || d.state === 'leap'; hud.classList.toggle('is-binspin', f._hSpin); }
       if ((d.state === 'sun' || d.sun > 0) !== !!f._hSun) { f._hSun = d.state === 'sun' || d.sun > 0; hud.classList.toggle('is-binsun', f._hSun); }
@@ -742,15 +758,15 @@ export function createUI(rootEl, handlers = {}) {
       if (screen === 'select') choose({ side });
     },
     quote: (id, key) => CHARS[id]?.[key] || DEFAULT_TEXT[id]?.[key] || '',
-    // 主程式算好的 3D 頭像與武器圖
-    setArt({ faces = {}, guns = {} }) {
+    // 主程式算好的 3D 頭像、武器圖與電競立繪
+    setArt({ faces = {}, guns = {}, splashes = {} }) {
       Object.assign(gunArt, guns);
       for (const [id, url] of Object.entries(faces)) {
         CHARS[id].face = `<img class="i" alt="" src="${url}">`;
         $(`.roster [data-char=${id}] .i`).outerHTML = CHARS[id].face;
       }
       F.me.id = F.foe.id = '';
-      if (screen === 'select') paintPick();
+      if (screen === 'select' && (Object.keys(faces).length || Object.keys(splashes).length)) paintPick();
     },
     charName: (id) => CHARS[id]?.name || '',
     // 句子裡的預設技能名換成 Mod 的名稱
@@ -1011,7 +1027,8 @@ export function createUI(rootEl, handlers = {}) {
   let store = null; try { store = localStorage; } catch { /* 無法使用時只在這次有效 */ }
   ui.record = createRecord({ chars: CHAR_IDS, maps: MAPS.map(([v]) => v), eggs: EGGS.map((g) => g.id) }, store);
   ui.codex = createCodexUI({ $, root, over, sound, record: ui.record, quote: ui.quote, mapArt: MAP_ART, onOpen: () => { waiting = null; } });
-  ui.match = createMatchUI({ $, root, over, chars: CHARS, esc, fmtClock, reduce });
+  const splashOf = (id) => (SPLASH[id] ? `<img class="i sp" alt="" src="${SPLASH[id]}">` : (CHARS[id]?.face || ''));
+  ui.match = createMatchUI({ $, root, over, chars: CHARS, splash: splashOf, esc, fmtClock, reduce });
   ui.lobby = createLobbyUI({ $, root, toast: (t) => ui.toast(t), handlers });
   markTouch();
   buildKeys();

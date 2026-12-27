@@ -8,13 +8,15 @@ import { trainHit } from './practice.js';
 import { REFUSE_TEXT } from '../fx-dragon.js';
 import { voice, justEgg } from './voice.js';
 import { record } from './record.js';
+import { CAST_ON } from '../ui/dialogue.js';
+import { GLOW_COL } from './menu.js';
 
 // ---------------------------------------------------------------- 事件
 export const P = V(), Q = V(), D = V();
 function muzzlePos(i, out) {
   if (i === G.me && G.blend < 0.5) { camera.getWorldDirection(D); return out.copy(camera.position).addScaledVector(D, 0.9).add(P.set(0, -0.16, 0)); }
   const p = G.match.fighters[i];
-  return live.actors[i].boneWorld(p.id === 'jiyue' || p.id === 'faker' || p.id === 'slash_fighter' || p.id === 'arcane_mage' || p.id === 'iron_warrior' || p.id === 'melody_support' || p.id === 'defense_dragon' ? 'palm' : p.weapon === 'deagle' ? 'muzzleD' : p.weapon === 'pistol' ? 'muzzleP' : 'muzzle', out);
+  return live.actors[i].boneWorld(p.id === 'jiyue' || p.id === 'faker' || p.id === 'slash_fighter' || p.id === 'arcane_mage' || p.id === 'iron_warrior' || p.id === 'melody_support' || p.id === 'defense_dragon' || p.id === 'hatsune_miku' ? 'palm' : p.weapon === 'deagle' ? 'muzzleD' : p.weapon === 'pistol' ? 'muzzleP' : 'muzzle', out);
 }
 // 對手開槍或施法時，小地圖短暫標出位置
 const heard = (i, s) => { if (G.spots[i]) G.spots[i].shot = s; };
@@ -24,6 +26,14 @@ export function onEvent(e) {
   const pos = f ? f.pos : null, byMe = e.by === G.me, near = mine || byMe || e.on === G.me || G.match.fighters.length === 2;   // near：和自己有關，才停格
   fx.owner = f ? (e.type === 'hurt' ? G.match.fighters[e.by].id : f.id) : null;
   voice(e); record.event(e);
+  if (stage.setLed) {
+    if (f && CAST_ON[f.id] === e.type) stage.setLed(ui.charName(f.id), ui.quote(f.id, 'cast'), GLOW_COL[f.id], 'ult', f.id);
+    else if (e.type === 'death') {
+      const killer = e.by >= 0 ? G.match.fighters[e.by] : null;
+      if (killer && killer !== f) stage.setLed(`${ui.charName(killer.id)} K.O.!`, ui.quote(killer.id, 'win'), GLOW_COL[killer.id], 'kill', killer.id);
+      else if (f) stage.setLed(`${ui.charName(f.id)} DOWN`, ui.quote(f.id, 'lose'), GLOW_COL[f.id], 'kill', f.id);
+    }
+  }
   switch (e.type) {
     case 'jump': audio.play('jump', { pos, rate: nl ? 0.75 : 1.1 }); a.jolt(nl ? 3.6 : 1.2); fx.dust(pos, { count: nl ? 10 : 5, radius: 0.5, up: 0.6 }); break;
     case 'land': audio.play('land', { pos, gain: clamp(e.speed / 12, 0.3, 1), rate: nl ? 0.8 : 1.15 }); a.jolt(-(nl ? 0.42 : 0.14) * e.speed); fx.dust(pos, { count: nl ? 14 : 6, radius: 0.6, up: 0.5 }); if (mine) G.dipV -= e.speed * (nl ? 0.16 : 0.09); if (nl) fx.shake(0.12 * clamp(1 - dist2me(pos) / 14, 0, 1)); break;
@@ -57,8 +67,8 @@ export function onEvent(e) {
     case 'blinded': if (mine) audio.play('ringing', { gain: clamp(e.time / 2, 0.3, 1) * (e.gold ? 0.55 : 1) }); else if (byMe) ui.toast(`${e.gold ? '日光致盲' : '閃光命中'}：${ui.charName(f.id)}失明 ${e.time.toFixed(1)} 秒`); break;
     // 眼罩老師
     case 'castStart': { const t = f.def.note || f.def.token ? 0.36 : 0.45; a.once('cast', t); if (mine) live.vm.once('fp_cast', t); break; }
-    case 'cast': { const m = muzzlePos(e.f, Q).clone(); if (e.kind === 'token') { fx.tokenCast(m, e.dir); audio.play('token_cast', { pos, rate: 1 + 0.06 * e.n }); if (mine) G.kick += 0.006; else heard(e.f, 1.2); break; } if (e.kind === 'note' || e.kind === 'chord') { const big = e.kind === 'chord'; fx.noteCast(m, e.dir, big); audio.play('note_cast', { pos, rate: big ? 0.8 : 1 }); if (mine) G.kick += big ? 0.02 : 0.012; else heard(e.f, 1.2); break; } if (e.kind === 'mbolt') { fx.mboltCast(m, e.dir); audio.play('mbolt_cast', { pos }); if (mine) G.kick += 0.015; else heard(e.f, 1.2); break; } if (e.kind === 'bolt') { fx.boltCast(m, e.dir); audio.play('arc_cast', { pos }); if (mine) G.kick += 0.012; else heard(e.f, 1.2); break; } fx.orbCast(m, e.dir); audio.play('orb_cast', { pos }); if (mine) G.kick += 0.02; else heard(e.f, 1.2); break; }
-    case 'orbHit': if (e.kind === 'token') { fx.tokenHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('token_hit', { pos: e.pos }); break; } if (e.kind === 'note') { fx.noteHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('note_hit', { pos: e.pos }); break; } if (e.kind === 'chord') { fx.chordBurst(V(e.pos.x, e.pos.y, e.pos.z), f.def.note.blast.radius); audio.play('chord_burst', { pos: e.pos }); fx.shake(0.32 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break; } if (e.kind === 'mbolt') { fx.mboltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('mbolt_hit', { pos: e.pos }); break; } if (e.kind === 'bolt') { fx.boltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('arc_hit', { pos: e.pos }); break; } if (e.kind === 'slash') { fx.slashHit(V(e.pos.x, e.pos.y, e.pos.z), null, e.n); audio.play('slash_hit', { pos: e.pos }); break; } fx.orbBurst(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('orb_hit', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 12, 0, 1)); break;
+    case 'cast': { const m = muzzlePos(e.f, Q).clone(); if (e.kind === 'leek') { fx.mikuCast(m, e.dir, e.amp); audio.play('miku_throw', { pos, rate: e.amp ? 1.18 : 1 }); if (mine) G.kick += e.amp ? 0.018 : 0.01; else heard(e.f, 0.9); break; } if (e.kind === 'token') { fx.tokenCast(m, e.dir); audio.play('token_cast', { pos, rate: 1 + 0.06 * e.n }); if (mine) G.kick += 0.006; else heard(e.f, 1.2); break; } if (e.kind === 'note' || e.kind === 'chord') { const big = e.kind === 'chord'; fx.noteCast(m, e.dir, big); audio.play('note_cast', { pos, rate: big ? 0.8 : 1 }); if (mine) G.kick += big ? 0.02 : 0.012; else heard(e.f, 1.2); break; } if (e.kind === 'mbolt') { fx.mboltCast(m, e.dir); audio.play('mbolt_cast', { pos }); if (mine) G.kick += 0.015; else heard(e.f, 1.2); break; } if (e.kind === 'bolt') { fx.boltCast(m, e.dir); audio.play('arc_cast', { pos }); if (mine) G.kick += 0.012; else heard(e.f, 1.2); break; } fx.orbCast(m, e.dir); audio.play('orb_cast', { pos }); if (mine) G.kick += 0.02; else heard(e.f, 1.2); break; }
+    case 'orbHit': if (e.kind === 'leek') { fx.mikuLeekHit(V(e.pos.x, e.pos.y, e.pos.z), false); audio.play('miku_leek_hit', { pos: e.pos, gain: 0.55, rate: 0.85 }); break; } if (e.kind === 'token') { fx.tokenHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('token_hit', { pos: e.pos }); break; } if (e.kind === 'note') { fx.noteHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('note_hit', { pos: e.pos }); break; } if (e.kind === 'chord') { fx.chordBurst(V(e.pos.x, e.pos.y, e.pos.z), f.def.note.blast.radius); audio.play('chord_burst', { pos: e.pos }); fx.shake(0.32 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break; } if (e.kind === 'mbolt') { fx.mboltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('mbolt_hit', { pos: e.pos }); break; } if (e.kind === 'bolt') { fx.boltHit(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('arc_hit', { pos: e.pos }); break; } if (e.kind === 'slash') { fx.slashHit(V(e.pos.x, e.pos.y, e.pos.z), null, e.n); audio.play('slash_hit', { pos: e.pos }); break; } fx.orbBurst(V(e.pos.x, e.pos.y, e.pos.z), e.n); audio.play('orb_hit', { pos: e.pos }); fx.shake(0.3 * clamp(1.2 - dist2me(e.pos) / 12, 0, 1)); break;
     case 'shield': if (e.on) audio.play('shield_on', { pos }); break;
     case 'blocked': {
       const c = V(pos.x, pos.y + 1, pos.z), n = V(e.pos.x, e.pos.y, e.pos.z).sub(c); if (n.lengthSq() < 0.01) n.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); n.normalize();
@@ -211,6 +221,40 @@ export function onEvent(e) {
     case 'binSunEnd':
       if (mine) ui.toast('「世一上」強化結束');
       break;
+    // 初音未來
+    case 'mikuThrow': {
+      const n = e.step ? 'throw2' : 'throw';
+      a.once(n, 0.34); if (mine) live.vm.once('fp_' + n, 0.34);
+      break;
+    }
+    case 'mikuLeekHit':
+      fx.mikuLeekHit(V(e.pos.x, e.pos.y, e.pos.z), e.amp);
+      audio.play('miku_leek_hit', { pos: e.pos, rate: 0.94 + (e.beat || 0) * 0.08 + (e.amp ? 0.14 : 0) });
+      if (mine && e.amp) fx.shake(0.16);
+      break;
+    case 'mikuDash':
+      fx.mikuDashTrail(V(e.pos.x, e.pos.y, e.pos.z), e.dir);
+      if (mine) ui.toast('音階衝刺・高跳！');
+      break;
+    case 'mikuRhythm':
+      fx.mikuRhythmBurst(V(e.pos.x, e.pos.y, e.pos.z));
+      audio.play('miku_rhythm', { pos: e.pos });
+      if (mine) ui.toast('世界第一的節奏！加速＋強化大蔥');
+      break;
+    case 'mikuSonicStart':
+      audio.play('miku_sonic_start', { pos: e.pos });
+      fx.shake(mine ? 0.35 : 0.28 * clamp(1.3 - dist2me(e.pos) / 16, 0, 1));
+      if (!mine) heard(e.f, 1.8);
+      break;
+    case 'mikuSonicTick': {
+      const m = muzzlePos(e.f, Q).clone();
+      fx.mikuSonicRing(m, e.dir, e.amp);
+      audio.play('miku_sonic_tick', { pos: e.from, gain: e.hit ? 0.9 : 0.55, rate: e.amp ? 1.15 : 1 });
+      if (mine) G.kick += 0.008;
+      break;
+    }
+    case 'mikuSonicEnd':
+      break;
     case 'interrupted': if (f.id === 'arcane_mage') { audio.play('chant_break', { pos }); ui.toast('詠唱被打斷！'); } else if (f.id === 'kangshen') { audio.play('chant_break', { pos, gain: 0.7 }); if (mine || G.match.fighters.length === 2) ui.toast(mine ? '瞄準被打斷！' : `${ui.charName(f.id)}的瞄準被打斷！`); } break;
     // 旋律歌者
     case 'encore': if (e.on) { if (!(mine && G.blend < 0.5)) fx.encoreReady(V(pos.x, pos.y, pos.z)); if (mine) audio.play('encore_ready'); } break;
@@ -288,11 +332,12 @@ export function onEvent(e) {
     case 'gate': fx.splinter(V(e.pos.x, e.pos.y, e.pos.z), e.n); fx.splinter(V(e.out.x, e.out.y, e.out.z), e.m); audio.play('wood_hit', { pos: e.pos }); break;      // 穿過木門：進出兩面都噴木屑
     case 'cone': audio.play('cone_burst', { pos: e.pos }); fx.shockwave(V(e.pos.x, e.pos.y, e.pos.z), e.radius); fx.critHit(V(e.pos.x, e.pos.y + 0.6, e.pos.z), { x: 0, y: 1, z: 0 }); fx.dust(e.pos, { count: 22, radius: 1.2, up: 1.6 }); fx.shake(0.75 * clamp(1.3 - dist2me(e.pos) / 14, 0, 1)); break;
     case 'launch': audio.play('jump', { pos, rate: 0.7 }); a.jolt(6); if (mine) { G.dipV -= 3; ui.setScope(false, 0); } break;
+    case 'padLaunch': stage.padPop?.(e.id); audio.play('dome_lift', { pos: e.pos }); fx.shockwave(V(e.pos.x, e.pos.y + 0.08, e.pos.z), 2.1); a.jolt(5.5); if (mine) { G.dipV -= 2.6; ui.setScope(false, 0); } break;
     case 'fruit': audio.play('fruit_pop', { pos: e.pos }); fx.steady(V(e.pos.x, e.pos.y, e.pos.z)); break;
     case 'sprout': audio.play('leaf_grow', { pos: e.pos }); break;
     case 'ping': stage.ping?.(f); if (mine && G.blend < 0.5) ui.toast('？'); audio.play('ping_what', { pos: mine ? undefined : pos }); break;
     case 'bomb': stage.beep?.(); audio.play('c4_beep', { pos: e.pos }); break;
-    case 'dash': if (f.id === 'faker') fx.goldFlash(V(pos.x, pos.y, pos.z), e.dir, mine && G.blend < 0.5); audio.play({ jiyue: 'blink', faker: 'gold_flash', arcane_mage: 'mage_blink', misumi_uika: 'uika_slide' }[f.id] || 'dash', { pos, gain: f.id === 'niko' ? 0.6 : 1 }); if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods[f.id]?.vfxColors?.afterimage || { jiyue: 0x3fe0cc, niko: 0x54d878, faker: 0xffb52e, slash_fighter: 0xff1e3c, arcane_mage: 0xff2a3c, misumi_uika: 0xc864ff }[f.id] || 0xff3344, life: 0.45, count: 4 }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), { x: e.dir.x, y: 0, z: e.dir.z }); fx.dust(pos, { count: 8, radius: 0.4, up: 0.4 }); break;
+    case 'dash': if (f.id === 'faker') fx.goldFlash(V(pos.x, pos.y, pos.z), e.dir, mine && G.blend < 0.5); audio.play({ jiyue: 'blink', faker: 'gold_flash', arcane_mage: 'mage_blink', misumi_uika: 'uika_slide', hatsune_miku: 'miku_dash' }[f.id] || 'dash', { pos, gain: f.id === 'niko' ? 0.6 : 1 }); if (!(mine && G.blend < 0.5)) fx.afterimage(a.root, { color: mods[f.id]?.vfxColors?.afterimage || { jiyue: 0x3fe0cc, niko: 0x54d878, faker: 0xffb52e, slash_fighter: 0xff1e3c, arcane_mage: 0xff2a3c, misumi_uika: 0xc864ff, hatsune_miku: 0x39c5bb }[f.id] || 0xff3344, life: 0.45, count: 4 }); fx.speedlines(V(pos.x, pos.y + 1, pos.z), { x: e.dir.x, y: 0, z: e.dir.z }); fx.dust(pos, { count: 8, radius: 0.4, up: 0.4 }); break;
     case 'gesture': audio.play('gesture', { pos }); later(0.38, () => { if (f.state !== 'gesture') return; if (mine && G.blend < 0.5) { camera.getWorldDirection(D); fx.gestureFlash(V().copy(camera.position).addScaledVector(D, 1.6), camera); } else fx.gestureFlash(V(f.pos.x + Math.sin(f.yaw) * 0.7, f.pos.y + 1.35, f.pos.z + Math.cos(f.yaw) * 0.7), camera); }); break;
     case 'buff': live.auras[e.f]?.set(true); if (mine) ui.toast(ui.skillText('kangshen', '招牌手勢：下一槍傷害提升')); break;
     case 'buffEnd': if (!f.boss) live.auras[e.f]?.set(false); break;
@@ -320,7 +365,7 @@ export function onEvent(e) {
         const dx = e.from.x - pos.x, dz = e.from.z - pos.z, s = Math.sin(G.yaw), c = Math.cos(G.yaw);
         ui.damageTaken({ angle: Math.atan2(-dx * c + dz * s, dx * s + dz * c), amount: e.amount }); fx.shake(clamp(e.amount / 45, 0.25, 0.8));
         if (f.hp > 0 && f.hp / f.maxHp < 0.3) audio.play('low_hp');
-      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'chord', 'encore', 'finale', 'tail', 'pulse', 'guitarInner', 'guitarOuter', 'log', 'dust', 'lamp', 'snip', 'counter', 'sun'].includes(e.kind) ? undefined : e.part, crit: e.crit });
+      } else if (byMe) ui.hitMarker({ amount: e.amount, big: e.amount >= 25, part: ['orb', 'beam', 'punch', 'well', 'wall', 'cleave', 'shrine', 'fuga', 'mbolt', 'meteor', 'smash', 'quake', 'chop', 'ram', 'haul', 'chord', 'encore', 'finale', 'tail', 'pulse', 'guitarInner', 'guitarOuter', 'log', 'dust', 'lamp', 'snip', 'counter', 'sun', 'sonic'].includes(e.kind) ? undefined : e.part, crit: e.crit });
       break;
     }
     case 'edge': {

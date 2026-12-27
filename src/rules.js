@@ -12,6 +12,7 @@ export const FFA_SPAWNS = {
   shinjuku: [[-18.5, 0], [18.5, 0], [-3, -10], [3, 10]],
   sand_citadel: [[-18.5, 9.5], [19, -12], [-18.5, -12], [18.5, 9.5]],
   emerald_rift: [[-18.5, 0, 0.4], [18.5, 0, 0.4], [16.6, -13, 0.4], [-16.6, 13, 0.4]],      // 第三個數字：地面高度
+  tokyo_dome_live: [[-18.5, 7.5, 0], [18.5, 7.5, 0], [-18.5, -7.5, 0], [18.5, -7.5, 0]],
 };
 // 2v2：同隊不互傷，每回合一條命，對方兩人都倒下就拿下這回合；先贏兩回合獲勝。順序是 [你, 隊友, 對手, 對手]
 export const DUO = { lives: 1, kills: Infinity, wait: 0, safe: 0, teams: [0, 0, 1, 1], hold: 1.6, tough: 1.2 };      // 連續暈眩累積 hold 秒後，免疫暈眩 tough 秒
@@ -20,6 +21,7 @@ export const DUO_SPAWNS = {
   shinjuku: [[-18.5, -1.6], [-18.5, 1.6], [18.5, -1.6], [18.5, 1.6]],
   sand_citadel: [[-18.5, 0.6], [-18.5, 3.6], [18.5, 0.6], [18.5, 3.6]],
   emerald_rift: [[-18.5, -1.6, 0.4], [-18.5, 1.6, 0.4], [18.5, -1.6, 0.4], [18.5, 1.6, 0.4]],
+  tokyo_dome_live: [[-18.8, 5.8, 0], [-18.8, 9.2, 0], [18.8, 5.8, 0], [18.8, 9.2, 0]],
 };
 export const duoLayout = (layout, id) => ffaLayout(layout, id, DUO_SPAWNS);
 export const ffaLayout = (layout, id, table = FFA_SPAWNS) => ({ ...layout, spawns: table[id].map(([x, z, y = 0]) => ({ x, y, z, yaw: Math.atan2(-x, -z) })) });

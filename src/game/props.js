@@ -1,8 +1,9 @@
 // 場上物件：閃光彈、法術、碰撞箱線框
 import * as THREE from 'three';
 import { hitboxes } from '../sim.js';
-import { gltfs, G, nadeMeshes, ui, live } from './core.js';
-import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, binSpinFx, binSunFx, fx, boxLines } from './maps.js';
+import { forward } from '../sim.js';
+import { gltfs, G, nadeMeshes, ui, live, camera } from './core.js';
+import { stage, boltFx, slashFx, fugaFx, shrineFx, guardFx, orbFx, wellFx, shieldFx, mboltFx, runeFx, chantFx, bulwarkFx, noteFx, aegisFx, waveFx, charmFx, beatFx, tokenFx, policyFx, domainFx, muteFx, binSpinFx, binSunFx, leekFx, mikuBeatFx, mikuSonicFx, fx, boxLines } from './maps.js';
 import { P } from './events.js';
 
 // ---------------------------------------------------------------- 閃光彈、碰撞箱、小地圖
@@ -76,6 +77,27 @@ export function drawMagic(m, dt = 1 / 60) {
   });
   while (spn < binSpinFx.length) binSpinFx[spn++].set(false);
   while (ssn < binSunFx.length) binSunFx[ssn++].set(false);
+  // 初音未來：高速旋轉大蔥、腳下青色音符節奏環、超高速電子音浪
+  const leeks = m.orbs.filter(b => b.kind === 'leek');
+  for (let i = 0; i < leekFx.length; i++) { const b = leeks[i]; leekFx[i].set(!!b, b?.pos, b?.vel, !!b?.amp); }
+  let mbn = 0, msn = 0;
+  m.fighters.forEach((f, i) => {
+    if (!f.def.leek) return;
+    const mine = i === G.me && G.blend < 0.5, alive = !f.dead && !f.gone;
+    if (mbn < mikuBeatFx.length) mikuBeatFx[mbn++].set(alive && !f.unseen && f.pos.y > -3, f.view, f.mikuBeat || 0, f.mikuRhythm > 0 || f.mikuAmp > 0);
+    if (msn < mikuSonicFx.length) {
+      const on = alive && f.state === 'sonic';
+      if (on) {
+        const d = forward(mine ? G.yaw : f.yaw, mine ? G.pitch : f.pitch);
+        const o = mine ? { x: camera.position.x + d.x * 0.55, y: camera.position.y + d.y * 0.55 - 0.14, z: camera.position.z + d.z * 0.55 } : m.eyePos(f);
+        const w = m.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, f.def.sonic.range, true);
+        const len = w ? w.t : f.def.sonic.range;
+        mikuSonicFx[msn++].set(true, o, { x: o.x + d.x * len, y: o.y + d.y * len, z: o.z + d.z * len }, !!f.mikuSonicAmp);
+      } else mikuSonicFx[msn++].set(false);
+    }
+  });
+  while (mbn < mikuBeatFx.length) mikuBeatFx[mbn++].set(false);
+  while (msn < mikuSonicFx.length) mikuSonicFx[msn++].set(false);
   fx.syncUika?.(m, dt);
 }
 const PART_COL = { head: [1, 0.12, 0.16], body: [1, 0.78, 0.1], limb: [0.2, 0.65, 1] };

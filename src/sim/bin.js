@@ -3,7 +3,7 @@
 import { wrap } from './defs.js';
 
 const PUSHED = { meteor: 1, fuga: 1, well: 1 };
-const COUNTER_RANGED = { shot: 1, pistol: 1, ak: 1, deagle: 1, spray: 1, bolt: 1, orb: 1, slash: 1, mbolt: 1, note: 1, chord: 1, token: 1 };
+const COUNTER_RANGED = { shot: 1, pistol: 1, ak: 1, deagle: 1, spray: 1, bolt: 1, orb: 1, slash: 1, mbolt: 1, note: 1, chord: 1, token: 1, leek: 1 };
 
 // 向量夾角（防 NaN）：回傳攻擊來源相對於角色正面的 cos 值（< 0 為背後半球）
 function hitDot(f, from, kind, push) {

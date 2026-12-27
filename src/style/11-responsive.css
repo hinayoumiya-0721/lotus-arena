@@ -17,7 +17,7 @@
   .vs-ui .duel { height: 84px; }
   .vs-ui .opt { grid-template-columns: 1fr; }
   .vs-ui .ol { display: none; }
-  .vs-ui .maps label > span { height: 46px; }
+  .vs-ui .maps label > span { height: 38px; }
   .vs-ui .go { min-height: 46px; }
   .vs-ui .lp { bottom: 0; left: auto; right: calc(clamp(196px, 26vw, 236px) + 8px); transform: none; }
   .vs-ui .roster { gap: 4px; }
@@ -60,7 +60,7 @@
   .vs-ui .mt { gap: 7px; }
   .vs-ui .duel { height: 62px; }
   .vs-ui .duel .fc .i { object-position: 50% 30%; }
-  .vs-ui .maps label > span { height: 44px; }
+  .vs-ui .maps label > span { height: 38px; }
   .vs-ui .opt { grid-template-columns: 38px 1fr; }
   .vs-ui :is(.kh, .fan) { display: none; }
 }
@@ -99,6 +99,8 @@
   .vs-ui .l-code, .vs-ui :is(.l-go, .l-copy) { height: 42px; min-height: 42px; }
   .vs-ui[data-lobby=room] .l-leave { min-height: 34px; }
   .vs-ui .slab { padding-top: 26px; } .vs-ui .stat :is(th, td) { padding-block: 2px; } .vs-ui .stat u { width: 20px; height: 20px; }
+  .vs-ui .vsb { height: 104px; bottom: 5%; } .vs-ui .vc u.spwrap { width: 104px; height: 145%; } .vs-ui .vc .vrole { display: none; }
+  .vs-ui .vsb.four { height: 108px; } .vs-ui .vsb.four .vc u.spwrap { height: 126%; }
 }
 .vs-ui.is-touch .ping { top: calc(var(--st) + 112px); }
 .vs-ui.is-touch .kills { top: calc(var(--st) + 140px); }
@@ -124,7 +126,7 @@
   .vs-ui .mid { gap: 5px; } .vs-ui .rn { font-size: 11px; }
   .vs-ui .kills { top: calc(var(--st) + 150px); right: 8px; }
   .vs-ui .rt b, .vs-ui .rt small { font-size: 30px; } .vs-ui .rt { gap: 10px; } .vs-ui .rt[data-kind=ko] b { font-size: 54px; }
-  .vs-ui .rt, .vs-ui .vsb { bottom: 24%; } .vs-ui .vsb { height: 92px; } .vs-ui .vsb .vc u { width: 64px; aspect-ratio: auto; } .vs-ui .vsb.four { grid-template-columns: 1fr 1fr; height: 132px; }
+  .vs-ui .rt, .vs-ui .vsb { bottom: 20%; } .vs-ui .vsb { height: 110px; } .vs-ui .vsb .vc u.spwrap { width: 84px; height: 140%; } .vs-ui .vc .vrole, .vs-ui .vx i { display: none; } .vs-ui .vsb.four { grid-template-columns: 1fr 1fr; height: 168px; gap: 6px; } .vs-ui .vsb.four .vc u.spwrap { height: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

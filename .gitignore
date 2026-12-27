@@ -10,3 +10,5 @@ ref/
 # Blender 檔可由 blender/ 的腳本重新產生
 *.blend
 *.blend1
+# 原始立繪來源圖（僅提交去背後之 assets/splash-*.webp）
+assets/raw-tachie/

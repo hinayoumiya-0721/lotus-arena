@@ -93,6 +93,13 @@ export const SKILL = {
     hard: { react: 0.17, lead: 0.9, noise: 0.02, noiseMove: 0.025, turn: 7.2, respond: 0.94, recover: 0.95, pause: 10, sound: 1.3, tol: 1.0, aimDelay: 0.07, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.65, range: 2.0, avert: 0.65, spinP: 1.5, leapP: 1.4, sunP: 1.5, backP: 0.9 },
     shura: { react: 0.11, lead: 0.96, noise: 0.011, noiseMove: 0.015, turn: 8.8, respond: 0.98, recover: 0.98, pause: 16, sound: 0.85, tol: 0.85, aimDelay: 0.03, near: 2.6, flee: 0, regain: 3.5, edgeFear: 0.75, range: 2.0, avert: 0.85, spinP: 2.1, leapP: 2.0, sunP: 2.2, backP: 0.96 },
   },
+  // 初音未來：高機動甩蔥游擊型（中距繞圈連擲大蔥、音階衝刺躲招上跳、超高速電子音浪掃射）
+  hatsune_miku: {
+    easy: { react: 0.56, lead: 0.22, noise: 0.095, noiseMove: 0.11, turn: 2.4, respond: 0.2, recover: 0.38, pause: 2.2, sound: 4.5, tol: 1.6, aimDelay: 0.42, near: 4.0, flee: 6.0, regain: 10.5, edgeFear: 0.25, range: 10.5, avert: 0.08, dashP: 0.4, sonicP: 0.28, headP: 0.05 },
+    normal: { react: 0.32, lead: 0.58, noise: 0.042, noiseMove: 0.052, turn: 4.5, respond: 0.58, recover: 0.78, pause: 4.2, sound: 2.5, tol: 1.2, aimDelay: 0.18, near: 4.8, flee: 6.8, regain: 11.2, edgeFear: 0.48, range: 10.5, avert: 0.3, dashP: 0.9, sonicP: 0.65, headP: 0.18 },
+    hard: { react: 0.17, lead: 0.9, noise: 0.019, noiseMove: 0.025, turn: 7.2, respond: 0.92, recover: 0.95, pause: 10, sound: 1.3, tol: 1.0, aimDelay: 0.06, near: 5.5, flee: 7.2, regain: 11.8, edgeFear: 0.68, range: 10.5, avert: 0.65, dashP: 1.5, sonicP: 1.2, headP: 0.4 },
+    shura: { react: 0.11, lead: 0.96, noise: 0.011, noiseMove: 0.015, turn: 8.6, respond: 0.97, recover: 0.98, pause: 16, sound: 0.85, tol: 0.85, aimDelay: 0.02, near: 6.0, flee: 7.6, regain: 12.2, edgeFear: 0.75, range: 10.0, avert: 0.85, dashP: 2.2, sonicP: 1.8, headP: 0.6 },
+  },
 };
 /* 對戰係數：遠程角色面對某個對手時，失準與出手間隔的倍率（越大越弱、越慢；1 = 照 SKILL 原值）。
    HANDICAP[地圖類型][難度][自己][對手]；沒列到的組合是 1；edge 有懸崖（蓮華古城）、flat 沒有懸崖（新宿）。由 tools/ai-sim.mjs 反覆對戰調出，讓同難度勝率接近五五波 */

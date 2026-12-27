@@ -7,7 +7,7 @@ import { createMatch, emptyIntent, DEFS } from '../src/sim.js';
 import { EGGS } from '../src/ui/dialogue.js';
 let n = 0;
 const test = (name, fn) => { try { fn(); n++; console.log('  PASS  ' + name); } catch (e) { process.exitCode = 1; console.log('  FAIL  ' + name + '　' + e.message); } };
-const ids = { chars: Object.keys(DEFS), maps: ['lotus', 'shinjuku', 'sand_citadel', 'emerald_rift'], eggs: EGGS.map(g => g.id) };
+const ids = { chars: Object.keys(DEFS), maps: ['lotus', 'shinjuku', 'sand_citadel', 'emerald_rift', 'tokyo_dome_live'], eggs: EGGS.map(g => g.id) };
 const mem = (v) => { const m = new Map(v === undefined ? [] : [[STORE_KEY, v]]); return { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x) }; };
 const duel = (o = {}) => ({ me: 0, chars: ['niko', 'faker'], allies: [true, false], rule: 'duel', map: 'lotus', difficulty: 'normal', online: false, ...o });
 const end = (o = {}) => ({ win: true, dealt: 100, time: 90, won: 2, lost: 0, ...o });
@@ -46,7 +46,7 @@ test('難度、模式、線上各自計算；線上不算難度', () => {
   r.begin(duel({ rule: 'ffa', chars: ['niko', 'faker', 'donk', 'jiyue'], allies: [true, false, false, false] })); r.matchEnd(end()); assert.ok(has(r, 'ffa')); assert.equal(r.state.n.sweep, 2); assert.equal(r.state.chars.donk.beat, 1);
 });
 test('全角色、全地圖、全彩蛋都能達成', () => {
-  const r = createRecord(ids), k = ids.chars.length; ids.chars.forEach((id, i) => { r.begin(duel({ chars: [id, ids.chars[(i + 1) % k]], map: ids.maps[i % 4] })); r.matchEnd(end()); });
+  const r = createRecord(ids), k = ids.chars.length; ids.chars.forEach((id, i) => { r.begin(duel({ chars: [id, ids.chars[(i + 1) % k]], map: ids.maps[i % ids.maps.length] })); r.matchEnd(end()); });
   assert.ok(['maps', 'play', 'master', 'beat'].every(id => has(r, id))); r.begin(duel()); for (const e of ids.eggs) { r.egg(e); r.egg(e); } r.egg('nope'); assert.ok(has(r, 'eggs')); assert.equal(r.state.eggs.length, EGGS.length);
 });
 test('重新整理後紀錄還在；之後增加角色不會收回成就', () => {
@@ -118,11 +118,13 @@ const CASES = {
     [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { kill(r, 'lamp', {}, {}, 1, 1); kill(r, 'lamp', {}, {}, 2, 2); r.roundEnd({ win: true, hp: 60 }); }, quad],
     [['bin_toplaner', 'niko', 'donk', 'faker'], (r) => { for (const f of [2, 3]) kill(r, 'lamp', {}, {}, f, f); kill(r, 'lamp', {}, {}, 4, 2); r.roundEnd({ win: true, hp: 60 }); }, { rule: 'duo' }],
   ],
+  leekspin: [[['hatsune_miku', 'niko'], rep(3, { type: 'mikuRhythm', f: 0 })], [['hatsune_miku', 'niko'], rep(2, { type: 'mikuRhythm', f: 0 })]],
+  disappear: [[['hatsune_miku', 'niko'], K('sonic')], [['hatsune_miku', 'niko'], K('leek')]],
 };
 test('名場面：每項都有測試、每個角色都有、文字齊全', () => { assert.deepEqual(Object.keys(CASES).sort(), MEMES.map(m => m.id).sort()); for (const id of ids.chars) assert.ok(MEMES.some(m => m.char === id), id); assert.ok(MEMES.every(m => m.name && m.desc && m.note)); });
 for (const m of MEMES) test(`名場面「${m.name}」：做到才解鎖`, () => { const [yes, ...no] = CASES[m.id]; assert.ok(has(play(...yes), m.id), '做到了卻沒解鎖'); no.forEach((c, i) => assert.ok(!has(play(...c), m.id), `反例 ${i + 1} 被誤判`)); if (m.id !== 'threepeat') assert.ok(!has(play([m.char === 'donk' ? 'niko' : 'donk', ...yes[0].slice(1)], yes[1], yes[2]), m.id), '換角色也解鎖了'); });
 test('名場面的判定名稱都是遊戲真的會送出的', () => {
-  const src = ['src/sim.js', 'src/sim/dragon.js', 'src/sim/iron.js', 'src/sim/melody.js', 'src/sim/uika.js', 'src/sim/bin.js'].map(p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')).join('\n'), own = readFileSync(new URL('../src/memes.js', import.meta.url), 'utf8');
+  const src = ['src/sim.js', 'src/sim/dragon.js', 'src/sim/iron.js', 'src/sim/melody.js', 'src/sim/uika.js', 'src/sim/bin.js', 'src/sim/miku.js'].map(p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')).join('\n'), own = readFileSync(new URL('../src/memes.js', import.meta.url), 'utf8');
   for (const [, t] of own.matchAll(/case '(\w+)'/g)) assert.ok(src.includes(`emit('${t}'`), t); for (const [, k] of own.matchAll(/k\.kind === '(\w+)'/g)) assert.ok(src.includes(`'${k}'`), k);
 });
 console.log(`${n} 項通過`);

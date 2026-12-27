@@ -101,6 +101,11 @@ export const ICONS = {
   counter: svg(`<circle cx="24" cy="24" r="17" fill="none" stroke="var(--i2)" stroke-width="3" stroke-dasharray="12 6"/><path d="M24 6l4 7h-8ZM42 24l-7 4v-8ZM24 42l-4-7h8ZM6 24l7-4v8Z" fill="currentColor"/><path d="M18 30l12-12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`),
   risingsun: svg(`<circle cx="24" cy="24" r="10" fill="var(--i2)"/><path d="M24 3v7M24 38v7M3 24h7M38 24h7M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>`),
   bristle: svg(`<path d="M24 5l16 8v15c0 9-7 15-16 18-9-3-16-9-16-18V13Z" fill="currentColor"/><path d="M24 5l-5-3M40 13l5-2M40 28l6 3M8 13L3 11M8 28l-6 3" stroke="var(--i2)" stroke-width="3.2" stroke-linecap="round"/><path d="M18 18h12v12H18Z" fill="var(--i3)"/>`),
+  // 初音未來：大蔥、音階衝刺、超高速音浪、節奏
+  leek: svg(`<path d="M12 40L24 28l6 6L18 46Z" fill="#f4fff2"/><path d="M24 28l10-10 6 6-10 10Z" fill="#9ed878"/><path d="M32 18L36 6M34 20l10-6M36 22l8 4" stroke="var(--i2)" stroke-width="4.2" stroke-linecap="round"/><circle cx="15" cy="43" r="3" fill="#e6ffe0"/>`),
+  notedash: svg(`<path d="M4 18h14M2 26h18M6 34h12" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="33" r="5" fill="currentColor"/><circle cx="40" cy="29" r="5" fill="currentColor"/><path d="M32 33V14l12-4v19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>`),
+  sonicbeam: svg(`<circle cx="12" cy="24" r="5" fill="#d8fffc"/><path d="M17 20L46 10M17 24h29M17 28l29 10" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M24 14c4 6 4 14 0 20M34 10c5 9 5 19 0 28" fill="none" stroke="var(--i2)" stroke-width="2.8" stroke-linecap="round"/>`),
+  rhythm: svg(`<path d="M6 26h6l4-12 6 24 6-18 5 12 4-6h5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="12" r="3.5" fill="var(--i2)"/>`),
   blink: svg(`<circle cx="24" cy="24" r="15" fill="none" stroke="var(--i2)" stroke-width="3" stroke-dasharray="6 4"/><path d="m14 17 10 7-10 7M26 17l10 7-10 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`),
   meteor: svg(`<circle cx="24" cy="24" r="10" fill="var(--i2)"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8 8l6 6M34 34l6 6M40 8l-6 6M14 34l-6 6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`),
   // 步槍
@@ -210,6 +215,14 @@ export const FACES = {
     <rect x="11" y="24" width="6" height="12" rx="3" fill="#1a1c22"/><rect x="47" y="24" width="6" height="12" rx="3" fill="#1a1c22"/>
     <circle cx="25.5" cy="32" r="1.9" fill="#1a1614"/><circle cx="38.5" cy="32" r="1.9" fill="#1a1614"/>
     <path d="M27 42h10" stroke="#965c52" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
+  // 初音未來（算圖失敗時的備用圖）
+  hatsune_miku: svg(`<rect width="64" height="64" fill="#103638"/><path d="M0 0h38L18 64H0Z" fill="#1c7a78"/>
+    <path d="M6 24C2 32 0 46 3 60l10-3C10 44 12 32 16 26ZM58 24c4 8 6 22 3 36l-10-3c3-13 1-25-3-31Z" fill="#46dad0"/>
+    <rect x="11" y="13" width="7" height="10" rx="1" fill="#20222a" stroke="#e03c74" stroke-width="1.8"/><rect x="46" y="13" width="7" height="10" rx="1" fill="#20222a" stroke="#e03c74" stroke-width="1.8"/>
+    <path d="M16 26c0-9 7-14 16-14s16 5 16 14v9c0 8-7 14-16 14s-16-6-16-14Z" fill="#fae2d4"/>
+    <path d="M14 27C14 14 22 10 32 10s18 4 18 17l-6-4-4 3-4-4-4 4-4-4-4 4-4-3Z" fill="#4ad8ce"/>
+    <circle cx="25" cy="33" r="3.2" fill="#2cbab8"/><circle cx="39" cy="33" r="3.2" fill="#2cbab8"/>
+    <path d="M27 42q5 3 10 0" fill="none" stroke="#c06c70" stroke-width="2" stroke-linecap="round"/>`, '0 0 64 64'),
   // NiKo：自製徽章（準星＋像素方塊），不使用真實隊徽
   niko: svg(`<rect width="64" height="64" fill="#14502f"/><path d="M0 0h40L18 64H0Z" fill="#1d6b40"/>
     <path d="M48 0h16v16h-8V8h-8ZM40 8h8v8h-8ZM0 48h8v8h8v8H0ZM16 48h8v8h-8Z" fill="#69cf92" opacity=".75"/>
@@ -284,10 +297,13 @@ export const ART = {
   lamp: art('b-gold', `<g filter="url(#a-glow)"><path d="M29 56V22h6v34Z" fill="#8c6239"/><path d="M18 14l14-9 14 9-3 12H21Z" fill="url(#a-gold)"/><circle cx="32" cy="18" r="7" fill="#fff6cf"/></g><path d="M10 46L52 16" stroke="url(#a-teal)" stroke-width="4" stroke-linecap="round" opacity=".8"/>`),
   counter: art('b-teal', `<g filter="url(#a-glow)" fill="none" stroke="url(#a-gold)" stroke-width="4" stroke-dasharray="14 7"><circle cx="32" cy="32" r="22"/></g><path d="M20 44L44 20" stroke="#fff6d0" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="20" r="6" fill="url(#a-core)"/>`),
   risingsun: art('b-gold', `<g filter="url(#a-glow)"><circle cx="32" cy="32" r="14" fill="#fff6cf" stroke="url(#a-gold)" stroke-width="4"/><path d="M32 3v11M32 50v11M3 32h11M50 32h11M11 11l8 8M45 45l8 8M53 11l-8 8M19 45l-8 8" stroke="url(#a-gold)" stroke-width="4.5" stroke-linecap="round"/></g>`),
+  leek: art('b-green', `<g filter="url(#a-glow)"><path d="M14 52L34 32l8 8L22 60Z" fill="#f4fff2"/><path d="M30 34l12-12 8 8-12 12Z" fill="#7ad258"/></g><path d="M41 21l6-14M44 23l14-8M46 26l12 6" stroke="#39c5bb" stroke-width="5" stroke-linecap="round"/>`),
+  notedash: art('b-teal', `<g filter="url(#a-glow)"><path d="M4 22h16M2 32h20M6 42h14" stroke="#8ff8f0" stroke-width="3.4" stroke-linecap="round"/><circle cx="34" cy="44" r="7" fill="#fff"/><circle cx="50" cy="38" r="7" fill="#fff"/><path d="M40 44V16l16-6v28" fill="none" stroke="url(#a-teal)" stroke-width="5" stroke-linejoin="round"/></g>`),
+  sonicbeam: art('b-teal', `<g filter="url(#a-glow)"><circle cx="14" cy="32" r="7" fill="#fff"/><path d="M20 26L60 12M20 32h40M20 38l40 14" stroke="url(#a-teal)" stroke-width="4.5" stroke-linecap="round"/></g><path d="M30 18c6 9 6 19 0 28M44 12c7 12 7 28 0 40" fill="none" stroke="#d8fffc" stroke-width="3.2" stroke-linecap="round"/>`),
 };
 export const HP_ICON = svg('<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13Z" fill="currentColor"/>');
 // 電腦版 HUD 佈局：cs＝射擊遊戲式，lol＝MOBA 式；沒列出的角色與觸控裝置用原本的佈局
-export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol', melody_support: 'lol', defense_dragon: 'lol', misumi_uika: 'lol', bin_toplaner: 'lol' };
-export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e', note: 'primary', chord: 'primary', encore: 'secondary', finale: 'e', token: 'primary', tail: 'secondary', pulse: 'e', guitarInner: 'primary', guitarOuter: 'primary', log: 'e', dust: 'passive', lamp: 'primary', snip: 'primary', counter: 'secondary', sun: 'e' };
+export const SKIN = { kangshen: 'cs', niko: 'cs', donk: 'cs', jiyue: 'lol', faker: 'lol', slash_fighter: 'lol', arcane_mage: 'lol', iron_warrior: 'lol', melody_support: 'lol', defense_dragon: 'lol', misumi_uika: 'lol', bin_toplaner: 'lol', hatsune_miku: 'lol' };
+export const KIND_SKILL = { shot: 'primary', pistol: 'pistol', ak: 'primary', spray: 'primary', deagle: 'e', slap: 'passive', charge: 'primary', slam: 'secondary', punch: 'primary', orb: 'primary', beam: 'e', well: 'g', bolt: 'primary', wall: 'e', slash: 'primary', cleave: 'secondary', shrine: 'e', fuga: 'e', mbolt: 'primary', meteor: 'e', smash: 'primary', quake: 'primary', chop: 'primary', ram: 'secondary', haul: 'e', note: 'primary', chord: 'primary', encore: 'secondary', finale: 'e', token: 'primary', tail: 'secondary', pulse: 'e', guitarInner: 'primary', guitarOuter: 'primary', log: 'e', dust: 'passive', lamp: 'primary', snip: 'primary', counter: 'secondary', sun: 'e', leek: 'primary', sonic: 'e' };
 
 export const icon = (name) => ICONS[name] || '';
