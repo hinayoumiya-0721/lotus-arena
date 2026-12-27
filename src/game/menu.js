@@ -69,10 +69,10 @@ addEventListener('dblclick', e => { if (onStage(e)) spin.yaw = spin.v = 0; });
 export function placeMenuCamera(k) {
   if (G.camReset) { G.camReset = false; k = 1; }
   const t = G.menuT || 0, asp = camera.aspect, tall = asp < 1, big = menuActors[0]?.id === 'nailong' ? 1.18 : 1, p = MENU[G.map], gy = p.y || 0;
-  const back = (tall ? 4.6 : 4.5) * big, px = p.x - back + Math.sin(t * 0.25) * 0.06, pz = p.z + Math.sin(t * 0.2) * 0.12;
+  const back = (tall ? 4.6 : 4.5) * big, px = p.x - back + Math.sin(t * 0.25) * 0.06, side = tall ? 0 : 0.26 * camera.aspect * big, pz = p.z - side + Math.sin(t * 0.2) * 0.12;      // 橫向時左側有選角面板與介紹，人物往右站一點
   camera.position.set(lerp(camera.position.x, px, k), gy + (tall ? 0.9 * big : 1.25), lerp(camera.position.z, pz, k));
   // 直向時角色放在上半部，下半部留給選單
-  camera.up.set(0, 1, 0); camera.lookAt(p.x, gy + (tall ? 0.42 * big : 0.7 * big), p.z);
+  camera.up.set(0, 1, 0); camera.lookAt(p.x, gy + (tall ? 0.42 * big : 0.7 * big), p.z - side);
   menuGlow.update(p, G.menuPick || 0, menuActors[0]?.id);
   camera.fov = 36; camera.updateProjectionMatrix();
 }

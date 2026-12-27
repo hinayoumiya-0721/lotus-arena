@@ -1,31 +1,33 @@
-// 選角畫面的角色列：放不下時左右滑動（滾輪、按住拖曳、手指滑、兩側箭頭），選到的角色會自動捲到看得見的位置
-export function createRoster(box) {
-  const row = box.querySelector('.roster'), arrows = [...box.querySelectorAll('.rs')];
-  let shown = '', drag = null, moved = false;
-  const max = () => row.scrollWidth - row.clientWidth;
-  const paint = () => {
-    const m = max(), l = m > 2 && row.scrollLeft > 2, r = m > 2 && row.scrollLeft < m - 2;
-    row.classList.toggle('more-l', l); row.classList.toggle('more-r', r);
-    arrows[0].disabled = !l; arrows[1].disabled = !r; box.classList.toggle('can-scroll', m > 2);
-  };
+// 選角面板：四欄方格＋職業篩選；放不下時上下捲，選到的角色會自動捲到看得見的位置
+export function createRoster(box, onFilter) {
+  const grid = box.querySelector('.roster'), cells = [...grid.children], tabs = [...box.querySelectorAll('.rf input')];
+  let shown = '';
   const reveal = (id, smooth = true) => {
-    const l = row.querySelector(`[data-char="${id}"]`); if (!l || !row.clientWidth) return;
-    row.scrollTo({ left: l.offsetLeft + l.offsetWidth / 2 - row.clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' });
+    const l = cells.find((q) => q.dataset.char === id); if (!l || l.hidden || !grid.clientHeight) return;
+    const top = l.offsetTop, end = top + l.offsetHeight;
+    if (top >= grid.scrollTop + 2 && end <= grid.scrollTop + grid.clientHeight - 2) return;
+    grid.scrollTo({ top: top + l.offsetHeight / 2 - grid.clientHeight / 2, behavior: smooth ? 'smooth' : 'instant' });
   };
-  row.addEventListener('scroll', paint, { passive: true });
-  row.addEventListener('wheel', (e) => { if (max() <= 2) return; e.preventDefault(); row.scrollLeft += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 32 : 1); }, { passive: false });
-  arrows.forEach((b, i) => b.addEventListener('click', () => row.scrollBy({ left: (i ? 1 : -1) * row.clientWidth * 0.7, behavior: 'smooth' })));
-  // 滑鼠按住拖曳；手指用瀏覽器原生的滑動
-  row.addEventListener('pointerdown', (e) => { moved = false; if (e.pointerType === 'mouse' && e.button === 0 && max() > 2) drag = { x: e.clientX, from: row.scrollLeft }; });
-  addEventListener('pointermove', (e) => {
-    if (!drag) return; if (!(e.buttons & 1)) { drag = null; return; }
-    const d = e.clientX - drag.x; if (!moved && Math.abs(d) < 6) return;
-    moved = true; row.classList.add('dragging'); row.scrollLeft = drag.from - d;
-  });
-  const end = () => { drag = null; row.classList.remove('dragging'); };
-  addEventListener('pointerup', end); addEventListener('pointercancel', end);
-  row.addEventListener('click', (e) => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); } }, true);      // 拖曳放開不算選角
-  row.addEventListener('dragstart', (e) => e.preventDefault());
-  new ResizeObserver(() => { reveal(shown, false); paint(); }).observe(row);
-  return { show(id) { if (id !== shown) { shown = id; reveal(id); } paint(); } };
+  const filter = (role) => {
+    for (const l of cells) l.hidden = role !== 'all' && l.dataset.role !== role;
+    for (const r of tabs) r.checked = r.value === role;
+    grid.scrollTop = 0; reveal(shown, false);
+  };
+  for (const r of tabs) r.addEventListener('change', (e) => { e.stopPropagation(); filter(r.value); onFilter?.(); });
+  new ResizeObserver(() => reveal(shown, false)).observe(grid);
+  return {
+    show(id) {
+      if (id === shown) return;
+      shown = id;
+      if (cells.find((q) => q.dataset.char === id)?.hidden) filter('all');      // 選到篩選以外的角色（換邊、線上同步）：回到全部
+      reveal(id);
+    },
+    // 目前篩選下，從 id 往前或往後走一格；row 為真時上下走一列
+    step(id, d, row) {
+      const list = cells.filter((l) => !l.hidden).map((l) => l.dataset.char), i = list.indexOf(id);
+      if (i < 0) return list[d > 0 ? 0 : list.length - 1];
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length, n = i + (row ? d * cols : d);
+      return row ? list[n] ?? id : list[(n + list.length) % list.length];
+    },
+  };
 }
